@@ -38,6 +38,7 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
         q.notes.trim().split(/\s+/).every(tok => noteRe.test(tok)) &&
         q.choices.length === 4 && q.choices.every(c => c.includes(' — ')) && new Set(q.choices).size === 4));
 
+    check('bouton hôte arrêter partie + confirmation dans la page', (home.match(/⏹️ Arrêter la partie/g)||[]).length>=2 && home.includes("confirm('Arrêter la partie") && home.includes('/api/stop'));
     check('lien invitation rejoindre-seulement dans la page', home.includes('inviteCode') && home.includes('inviteHome') && home.includes('Vous êtes invité à jouer') && home.includes('Ce lien ne sert qu'));
     const inv404 = await fetch(BASE + '/api/invite?code=ZZZZ');
     check('invitation partie introuvable: 404 clair', inv404.status === 404 && (await inv404.json()).exists === false);
@@ -189,6 +190,213 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
     vst = await stateOf(rapide);
     check('vrai/faux: révélation automatique après 3 s sans réponse', vst.phase === 'reveal' && vst.qIndex === 1);
 
+
+    // Arrêt hôte en pleine partie : retour lobby même code, retardataire peut rejoindre, relance à zéro
+    const s1 = (await api('/api/create', { name: 'Admin', count: 3, duration: 10, themes: ['provence'] })).d;
+    const admin = { code: s1.code, playerId: s1.playerId, token: s1.token };
+    const s2 = (await api('/api/join', { code: s1.code, name: 'Invitée' })).d;
+    const invitee = { code: s2.code, playerId: s2.playerId, token: s2.token };
+    await api('/api/start', admin);
+    await api('/api/joker', { ...admin, type: 'double' });
+    await api('/api/joker', { ...invitee, type: 'fifty' });
+    let sst = await stateOf(admin);
+    const sc = correctChoice(sst);
+    await api('/api/answer', { ...admin, choice: sc });
+    await api('/api/answer', { ...invitee, choice: sc });
+    sst = await stateOf(admin);
+    check('arrêt test: scores > 0 avant stop', sst.phase === 'reveal' && sst.players.every(p => p.score > 0));
+    await api('/api/next', admin);
+    check('non-hôte ne peut pas arrêter la partie', (await api('/api/stop', invitee)).status === 403);
+    check('jeton invalide ne peut pas arrêter la partie', (await api('/api/stop', { ...admin, token: 'faux' })).status === 401);
+    const joinDuring = await api('/api/join', { code: s1.code, name: 'TropTôt' });
+    check('rejoindre pendant la partie toujours refusé', joinDuring.status === 409);
+    const stopRes = await api('/api/stop', admin);
+    sst = await stateOf(admin);
+    const gst = await stateOf(invitee);
+    check('hôte arrête mi-partie: retour lobby même code, joueurs conservés',
+      stopRes.status === 200 && stopRes.d.code === s1.code && sst.phase === 'lobby' && sst.code === s1.code && sst.players.length === 2);
+    check('après stop: scores 0, jokers restaurés, question/timer/réponses effacés',
+      sst.players.every(p => p.score === 0) && sst.me.jokers.double && sst.me.jokers.block && sst.me.jokers.fifty &&
+      gst.me.jokers.fifty && sst.question === null && sst.endsAt === null && sst.answeredIds.length === 0 && sst.qIndex === -1);
+    check('après stop: message clair visible par les non-hôtes', /Partie arrêtée par l'hôte/.test(gst.notice || ''));
+    check('après stop: réglages conservés', sst.themes.length === 1 && sst.themes[0] === 'provence' && sst.count === 3 && sst.duration === 10);
+    const invAfterStop = await (await fetch(BASE + '/api/invite?code=' + s1.code)).json();
+    check('après stop: lien invitation de nouveau joignable', invAfterStop.exists && invAfterStop.joinable && invAfterStop.phase === 'lobby');
+    const late = await api('/api/join', { code: s1.code, name: 'Retardataire' });
+    check('nouveau joueur rejoint après stop avec même code', late.status === 200 && late.d.code === s1.code && late.d.state.players.length === 3);
+    const lateSess = { code: late.d.code, playerId: late.d.playerId, token: late.d.token };
+    check('réglages modifiables après stop', (await api('/api/settings', { ...admin, themes: ['provence', 'noel'], count: 2, duration: 10 })).status === 200);
+    await api('/api/start', admin);
+    sst = await stateOf(admin);
+    check('relance après stop: question en cours, scores 0, message effacé, 3 joueurs',
+      sst.phase === 'question' && sst.players.length === 3 && sst.players.every(p => p.score === 0) && !sst.notice);
+    const rc = correctChoice(sst);
+    await api('/api/answer', { ...admin, choice: rc });
+    await api('/api/answer', { ...invitee, choice: rc });
+    await api('/api/answer', { ...lateSess, choice: rc });
+    sst = await stateOf(admin);
+    check('relance après stop: révélation normale', sst.phase === 'reveal');
+    check('hôte peut aussi arrêter pendant la révélation', (await api('/api/stop', admin)).status === 200 && (await stateOf(admin)).phase === 'lobby');
+    check('arrêter dans le lobby refusé clairement', (await api('/api/stop', admin)).status === 409);
+
+
+    // Comptabilité de soirée : 2 manches terminées (catégories différentes), arrêt non compté, reset soirée
+    check('page: cumul soirée, catégories, historique, reset soirée', home.includes('Cumul de la soirée') && home.includes('Classements par catégorie') && home.includes('Détail des manches') && home.includes('resetEvening'));
+    const e1 = (await api('/api/create', { name: 'SoiréeHôte', count: 2, duration: 10, themes: ['provence'] })).d;
+    const hostE = { code: e1.code, playerId: e1.playerId, token: e1.token };
+    const e2 = (await api('/api/join', { code: e1.code, name: 'SoiréeBob' })).d;
+    const bobE = { code: e2.code, playerId: e2.playerId, token: e2.token };
+    async function playRound(winnerSess, sessList, nq) {
+      await api('/api/start', hostE);
+      for (let i = 0; i < nq; i++) {
+        const s = await stateOf(hostE);
+        const c = correctChoice(s);
+        for (const sess of sessList) await api('/api/answer', { ...sess, choice: sess === winnerSess ? c : (c + 1) % s.question.choices.length });
+        await api('/api/next', hostE);
+      }
+      return stateOf(hostE);
+    }
+    let est = await playRound(hostE, [hostE, bobE], 2);
+    check('manche 1 terminée enregistrée (Provence, classement)', est.phase === 'finished' && est.evening.rounds.length === 1 &&
+      est.evening.rounds[0].number === 1 && est.evening.rounds[0].themes[0].id === 'provence' &&
+      est.evening.rounds[0].rankings[0].name === 'SoiréeHôte' && est.evening.rounds[0].rankings[0].score > 0);
+    const hostRound1 = est.evening.totals.find(p => p.name === 'SoiréeHôte').total;
+    check('cumul après manche 1 = points manche 1, 1 manche jouée', hostRound1 === est.evening.rounds[0].rankings[0].score &&
+      est.evening.totals.every(p => p.roundsPlayed === 1));
+    check('catégorie Provence: hôte premier', est.evening.categories.length === 1 && est.evening.categories[0].id === 'provence' &&
+      est.evening.categories[0].rankings[0].name === 'SoiréeHôte' && est.evening.categories[0].rankings[0].points === hostRound1);
+    await api('/api/reset', hostE);
+    est = await stateOf(hostE);
+    check('retour lobby: historique et cumul conservés, scores manche à 0', est.phase === 'lobby' && est.evening.rounds.length === 1 &&
+      est.players.every(p => p.score === 0) && est.evening.totals.find(p => p.name === 'SoiréeHôte').total === hostRound1);
+    const e3 = (await api('/api/join', { code: e1.code, name: 'CharlieTard' })).d;
+    const charlie = { code: e3.code, playerId: e3.playerId, token: e3.token };
+    check('arrivé tardif rejoint entre manches, cumul 0, 0 manche', e3.state.evening.totals.find(p => p.name === 'CharlieTard').total === 0 &&
+      e3.state.evening.totals.find(p => p.name === 'CharlieTard').roundsPlayed === 0);
+    await api('/api/settings', { ...hostE, themes: ['cuisine'], count: 2, duration: 10 });
+    est = await playRound(bobE, [hostE, bobE, charlie], 2);
+    const bobTotal = est.evening.totals.find(p => p.name === 'SoiréeBob').total;
+    const bobRound2 = est.evening.rounds[1].rankings.find(p => p.name === 'SoiréeBob').score;
+    check('manche 2 (Cuisine) enregistrée, Bob premier de la manche', est.evening.rounds.length === 2 &&
+      est.evening.rounds[1].themes[0].id === 'cuisine' && est.evening.rounds[1].rankings[0].name === 'SoiréeBob');
+    check('cumul général = somme des manches, manches jouées indiquées', bobTotal === bobRound2 &&
+      est.evening.totals.find(p => p.name === 'SoiréeHôte').total === hostRound1 &&
+      est.evening.totals.find(p => p.name === 'CharlieTard').roundsPlayed === 1 &&
+      est.evening.totals.find(p => p.name === 'SoiréeHôte').roundsPlayed === 2);
+    check('classements par catégorie séparés (Provence hôte, Cuisine Bob)',
+      est.evening.categories.length === 2 &&
+      est.evening.categories.find(c => c.id === 'provence').rankings[0].name === 'SoiréeHôte' &&
+      est.evening.categories.find(c => c.id === 'cuisine').rankings[0].name === 'SoiréeBob' &&
+      est.evening.categories.find(c => c.id === 'cuisine').rankings[0].points === bobRound2);
+    // Manche 3 arrêtée mi-partie : aucun comptage
+    await api('/api/reset', hostE);
+    await api('/api/settings', { ...hostE, themes: ['noel'], count: 3, duration: 10 });
+    await api('/api/start', hostE);
+    let s3 = await stateOf(hostE);
+    const c3 = correctChoice(s3);
+    for (const sess of [hostE, bobE, charlie]) await api('/api/answer', { ...sess, choice: c3 });
+    s3 = await stateOf(hostE);
+    check('manche 3 en cours: points provisoires > 0, cumul inchangé avant fin', s3.players.every(p => p.score > 0) &&
+      s3.evening.rounds.length === 2 && s3.evening.totals.find(p => p.name === 'SoiréeHôte').total === hostRound1);
+    await api('/api/stop', hostE);
+    est = await stateOf(bobE);
+    check('arrêt mi-partie: manche non enregistrée, cumul et catégories inchangés, message clair',
+      est.phase === 'lobby' && est.evening.rounds.length === 2 && est.evening.categories.length === 2 &&
+      est.evening.totals.find(p => p.name === 'SoiréeHôte').total === hostRound1 &&
+      est.evening.totals.find(p => p.name === 'SoiréeBob').total === bobTotal &&
+      /non comptabilisés dans le cumul/.test(est.notice || ''));
+    check('reset soirée refusé au non-hôte', (await api('/api/reset-evening', bobE)).status === 403);
+    check('reset soirée hôte accepté', (await api('/api/reset-evening', hostE)).status === 200);
+    est = await stateOf(hostE);
+    check('après reset soirée: historique, cumul, catégories, manches jouées à zéro, même code',
+      est.code === e1.code && est.evening.rounds.length === 0 && est.evening.categories.length === 0 &&
+      est.evening.totals.every(p => p.total === 0 && p.roundsPlayed === 0));
+
+
+    // Joker Bloquer : question EN COURS, fenêtre 10 s, jamais la suivante
+    check('page: bloquer 10 premières secondes, compte à rebours, qui bloque qui',
+      home.includes('10 premières secondes') && home.includes('encore ') && home.includes('bloqué par') &&
+      home.includes('a déjà répondu, trop tard') && !home.includes('blocage vaudra pour la question suivante'));
+    const bl1 = (await api('/api/create', { name: 'Bloqueur', count: 3, duration: 30, themes: ['provence'] })).d;
+    const bloqueur = { code: bl1.code, playerId: bl1.playerId, token: bl1.token };
+    const bl2 = (await api('/api/join', { code: bl1.code, name: 'Fort' })).d;
+    const fort = { code: bl2.code, playerId: bl2.playerId, token: bl2.token };
+    const bl3 = (await api('/api/join', { code: bl1.code, name: 'Cible' })).d;
+    const cible = { code: bl3.code, playerId: bl3.playerId, token: bl3.token };
+    await api('/api/start', bloqueur);
+    let bst = await stateOf(bloqueur);
+    check('bloquer: fenêtre 10 s exposée (deadline = début + 10 s)',
+      bst.blockWindowSeconds === 10 && bst.blockDeadline > bst.serverNow && bst.blockDeadline <= bst.serverNow + 10000);
+    // Cible déjà répondu : refus sans consommer, puis blocage d'un autre OK même question
+    await api('/api/answer', { ...fort, choice: correctChoice(bst) });
+    const tooLateTarget = await api('/api/joker', { ...bloqueur, type: 'block', targetId: fort.playerId });
+    bst = await stateOf(bloqueur);
+    check('bloquer un adversaire déjà répondu: refusé 409, joker conservé, message clair',
+      tooLateTarget.status === 409 && /déjà répondu/.test(tooLateTarget.d.error) && bst.me.jokers.block === true &&
+      !bst.blockedIds.includes(fort.playerId));
+    const blockOk = await api('/api/joker', { ...bloqueur, type: 'block', targetId: cible.playerId });
+    const cibleSt = await stateOf(cible);
+    bst = await stateOf(bloqueur);
+    check('bloquer dans le délai: cible bloquée immédiatement sur CETTE question, sait par qui',
+      blockOk.status === 200 && cibleSt.me.blocked === true && cibleSt.me.blockedByName === 'Bloqueur' &&
+      bst.blockedDetails.length === 1 && bst.blockedDetails[0].targetName === 'Cible' && bst.blockedDetails[0].blockerName === 'Bloqueur' &&
+      bst.me.jokers.block === false);
+    check('cible bloquée ne peut pas répondre à cette question', (await api('/api/answer', { ...cible, choice: 0 })).status === 403);
+    const doubleBlock = await api('/api/joker', { ...fort, type: 'block', targetId: cible.playerId });
+    check('bloquer une cible déjà bloquée: refusé, joker conservé',
+      doubleBlock.status === 409 && /déjà bloqué/.test(doubleBlock.d.error) && (await stateOf(fort)).me.jokers.block === true);
+    await api('/api/answer', { ...bloqueur, choice: correctChoice(await stateOf(bloqueur)) });
+    bst = await stateOf(bloqueur);
+    const cibleReveal = bst.reveal.results.find(r => r.id === cible.playerId);
+    check('révélation: cible bloquée par Bloqueur, 0 pt, Fort a gardé sa réponse',
+      bst.phase === 'reveal' && cibleReveal.blocked && cibleReveal.blockedByName === 'Bloqueur' && cibleReveal.gained === 0 &&
+      bst.reveal.results.find(r => r.id === fort.playerId).correct);
+    // Question suivante : aucun report du blocage
+    await api('/api/next', bloqueur);
+    bst = await stateOf(cible);
+    check('question suivante: blocage non reporté, cible peut répondre',
+      bst.phase === 'question' && bst.qIndex === 1 && bst.me.blocked === false && bst.blockedIds.length === 0);
+    await api('/api/answer', { ...cible, choice: correctChoice(bst) });
+    await api('/api/answer', { ...bloqueur, choice: 0 });
+    await api('/api/answer', { ...fort, choice: 0 });
+    bst = await stateOf(bloqueur);
+    check('question suivante: réponse de l\'ex-cible bien prise en compte',
+      bst.phase === 'reveal' && bst.reveal.results.find(r => r.id === cible.playerId).choice !== null);
+
+    // Après 10 s : refus sans consommer, cible peut répondre
+    const bl4 = (await api('/api/create', { name: 'Lent', count: 1, duration: 30, themes: ['provence'] })).d;
+    const lent = { code: bl4.code, playerId: bl4.playerId, token: bl4.token };
+    const bl5 = (await api('/api/join', { code: bl4.code, name: 'Épargné' })).d;
+    const epargne = { code: bl5.code, playerId: bl5.playerId, token: bl5.token };
+    await api('/api/start', lent);
+    await sleep(10500);
+    const lateBlock = await api('/api/joker', { ...lent, type: 'block', targetId: epargne.playerId });
+    let lst = await stateOf(lent);
+    check('bloquer après 10 s: refusé 409 délai dépassé, joker conservé, cible non bloquée',
+      lateBlock.status === 409 && /délai de 10 secondes/.test(lateBlock.d.error) && lst.me.jokers.block === true &&
+      lst.blockedIds.length === 0 && lst.phase === 'question');
+    await api('/api/answer', { ...epargne, choice: correctChoice(lst) });
+    await api('/api/answer', { ...lent, choice: 0 });
+    lst = await stateOf(lent);
+    check('après refus tardif: la cible a pu répondre normalement',
+      lst.phase === 'reveal' && lst.reveal.results.find(r => r.id === epargne.playerId).choice !== null);
+
+    // Vrai ou faux (3 s) : fenêtre = durée de la question, blocage immédiat
+    const bv1 = (await api('/api/create', { name: 'VFbloqueur', count: 1, duration: 30, themes: ['vrai-faux'] })).d;
+    const vfBloqueur = { code: bv1.code, playerId: bv1.playerId, token: bv1.token };
+    const bv2 = (await api('/api/join', { code: bv1.code, name: 'VFcible' })).d;
+    const vfCible = { code: bv2.code, playerId: bv2.playerId, token: bv2.token };
+    await api('/api/start', vfBloqueur);
+    let bvst = await stateOf(vfBloqueur);
+    check('vrai/faux: fenêtre de blocage = 3 s (durée de la question)', bvst.blockWindowSeconds === 3 && bvst.questionDuration === 3);
+    check('vrai/faux: bloquer dans les 3 s accepté',
+      (await api('/api/joker', { ...vfBloqueur, type: 'block', targetId: vfCible.playerId })).status === 200);
+    check('vrai/faux: cible bloquée ne peut pas répondre', (await api('/api/answer', { ...vfCible, choice: 0 })).status === 403);
+    await api('/api/answer', { ...vfBloqueur, choice: correctChoice(await stateOf(vfBloqueur)) });
+    bvst = await stateOf(vfBloqueur);
+    check('vrai/faux: révélation, cible bloquée par VFbloqueur',
+      bvst.phase === 'reveal' && bvst.reveal.results.find(r => r.id === vfCible.playerId).blockedByName === 'VFbloqueur');
+
     // Fichier audio personnel : service /audio/ + requêtes Range, traversée refusée
     const fixture = path.join(__dirname, '..', 'public', 'audio', 'test-son.wav');
     fs.writeFileSync(fixture, Buffer.alloc(2048, 7));
@@ -200,6 +408,13 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
       const traversal = await fetch(BASE + '/audio/..%2f..%2fserver.js');
       check('traversée de chemin refusée', traversal.status === 404);
     } finally { fs.unlinkSync(fixture); }
+    // Photos de famille personnalisées : servies en JPEG, traversée refusée
+    const photo = await fetch(BASE + '/famille/alycia-poney.jpg');
+    check('photo famille servie en JPEG', photo.ok && (photo.headers.get('content-type') || '').includes('image/jpeg') && (await photo.arrayBuffer()).byteLength > 1000);
+    const photoTrav = await fetch(BASE + '/famille/..%2f..%2fserver.js');
+    check('photo famille: traversée refusée', photoTrav.status === 404);
+    const homeHtml = await (await fetch(BASE + '/')).text();
+    check('accueil personnalisé Alycia + vignettes questions', homeHtml.includes('Alycia') && homeHtml.includes('familyBanner') && homeHtml.includes('familyThumb'));
   } finally {
     server.kill();
   }

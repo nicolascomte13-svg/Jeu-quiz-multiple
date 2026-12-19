@@ -47,7 +47,7 @@ function makeGame(hostName, opts = {}) {
   const count = Math.max(1, Math.min(poolFor(themes).length, opts.count || 20));
   const game = { code: code4(), hostId: host.id, players: new Map([[host.id, host]]),
     phase: 'lobby', qIndex: -1, questions: [], duration, count, themes,
-    answers: new Map(), blockedNow: new Set(), blockedNext: new Set(),
+    answers: new Map(), blockedNow: new Set(), blockedBy: new Map(),
     doubleNow: new Set(), fiftyHidden: new Map(), startedAt: 0, endsAt: 0, currentDuration: duration, timer: null, revealTimer: null, lastReveal: null, notice: null,
     history: [], roundPlayerIds: new Set(), roundThemes: [], roundRecorded: false };
   games.set(game.code, game);
@@ -94,10 +94,18 @@ function publicState(game, me) {
     qIndex: game.qIndex, players: leaderboard(game),
     me: me ? { id: me.id, name: me.name, score: me.score, isHost: me.id === game.hostId, jokers: me.jokers,
       answered: game.answers.has(me.id), blocked: game.blockedNow.has(me.id),
+      blockedByName: game.blockedBy.has(me.id) ? (game.players.get(game.blockedBy.get(me.id)) || {}).name || null : null,
       doubleActive: game.doubleNow.has(me.id), fiftyHidden: game.fiftyHidden.get(me.id) || [] } : null,
     notice: game.notice || null,
     evening: eveningState(game), currentRound: game.history.length + 1,
-    blockedIds: [...game.blockedNow], blockedNextIds: [...game.blockedNext],
+    blockedIds: [...game.blockedNow],
+    blockedDetails: [...game.blockedBy.entries()].map(([targetId, blockerId]) => ({
+      targetId, targetName: (game.players.get(targetId) || {}).name || 'Joueur',
+      blockerId, blockerName: (game.players.get(blockerId) || {}).name || 'Joueur' })),
+    // Fenêtre du joker Bloquer : 10 premières secondes de la question
+    // (ou toute la question si elle dure moins, ex. Vrai ou faux : 3 s).
+    blockWindowSeconds: game.phase === 'question' ? Math.min(10, game.currentDuration || game.duration) : null,
+    blockDeadline: game.phase === 'question' ? game.startedAt + Math.min(10, game.currentDuration || game.duration) * 1000 : null,
     answeredIds: [...game.answers.keys()],
     endsAt: game.phase === 'question' ? game.endsAt : null,
     serverNow: Date.now(),
@@ -140,7 +148,8 @@ function startQuestion(game) {
   clearTimeout(game.timer); clearTimeout(game.revealTimer);
   game.phase = 'question';
   game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map();
-  game.blockedNow = new Set(game.blockedNext); game.blockedNext = new Set();
+  // Le blocage ne vaut que pour la question en cours : rien ne se reporte.
+  game.blockedNow = new Set(); game.blockedBy = new Map();
   const q = game.questions[game.qIndex];
   game.currentDuration = q && q.duration ? q.duration : game.duration;
   game.startedAt = Date.now(); game.endsAt = game.startedAt + game.currentDuration * 1000;
@@ -168,7 +177,9 @@ function reveal(game) {
       p.roundThemePoints[q.themeId] = (p.roundThemePoints[q.themeId] || 0) + gained;
     }
     results.push({ id: p.id, name: p.name, choice: a ? a.choice : null, correct: !!(a && a.choice === q.answer),
-      gained, blocked: game.blockedNow.has(p.id), doubled: game.doubleNow.has(p.id) });
+      gained, blocked: game.blockedNow.has(p.id),
+      blockedByName: game.blockedBy.has(p.id) ? (game.players.get(game.blockedBy.get(p.id)) || {}).name || null : null,
+      doubled: game.doubleNow.has(p.id) });
   }
   game.lastReveal = { answer: q.answer, explanation: q.explanation, results };
   game.phase = 'reveal';
@@ -192,7 +203,7 @@ function resetGame(game, notice = null) {
   // Même code, mêmes joueurs et mêmes réglages : retour au lobby, repartir à zéro.
   game.phase = 'lobby'; game.qIndex = -1; game.questions = []; game.lastReveal = null;
   game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map();
-  game.blockedNow = new Set(); game.blockedNext = new Set();
+  game.blockedNow = new Set(); game.blockedBy = new Map();
   game.startedAt = 0; game.endsAt = 0; game.currentDuration = game.duration;
   game.notice = notice;
   broadcast(game);
@@ -241,6 +252,14 @@ const server = http.createServer(async (req, res) => {
         return fs.createReadStream(full, { start, end }).pipe(res);
       }
       res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=3600' });
+      return fs.createReadStream(full).pipe(res);
+    }
+    if (req.method === 'GET' && url.pathname.startsWith('/famille/')) {
+      // Photos de famille personnalisées (public/famille/, JPEG seul, pas de chemin)
+      const file = path.basename(decodeURIComponent(url.pathname.slice('/famille/'.length)));
+      const full = path.join(ROOT, 'public', 'famille', file);
+      if (!/\.jpe?g$/i.test(file) || !fs.existsSync(full)) return json(res, 404, { error: 'Photo introuvable' });
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': fs.statSync(full).size, 'Cache-Control': 'public, max-age=86400' });
       return fs.createReadStream(full).pipe(res);
     }
     if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, games: games.size, questions: ALL_QUESTIONS.length, themes: THEMES.map(t => ({ id: t.id, label: t.label, count: t.questions.length })) });
@@ -342,13 +361,24 @@ const server = http.createServer(async (req, res) => {
           const wrong = shuffle(q.choices.map((_, i) => i).filter(i => i !== q.answer)).slice(0, 2);
           game.fiftyHidden.set(player.id, wrong);
         } else if (type === 'block') {
+          // Bloquer agit immédiatement sur la question EN COURS, uniquement
+          // pendant ses 10 premières secondes (toute la question si elle dure
+          // moins, ex. Vrai ou faux : 3 s), le temps de la lire et de repérer
+          // qui est fort sur ce sujet. Jamais de report sur la question suivante.
+          const windowSeconds = Math.min(10, game.currentDuration || game.duration);
+          if (Date.now() > game.startedAt + windowSeconds * 1000)
+            return json(res, 409, { error: `Trop tard pour bloquer : le délai de ${windowSeconds} secondes après le début de la question est dépassé. Joker conservé.` });
           const target = game.players.get(body.targetId);
           if (!target || target.id === player.id) return json(res, 400, { error: 'Choisissez un adversaire' });
-          if (!game.answers.has(target.id) && !game.blockedNow.has(target.id)) game.blockedNow.add(target.id);
-          else game.blockedNext.add(target.id);
+          if (game.answers.has(target.id))
+            return json(res, 409, { error: `${target.name} a déjà répondu à cette question : trop tard pour le bloquer, joker conservé. Choisissez un autre adversaire.` });
+          if (game.blockedNow.has(target.id))
+            return json(res, 409, { error: `${target.name} est déjà bloqué sur cette question par ${(game.players.get(game.blockedBy.get(target.id)) || {}).name || 'un adversaire'} : joker conservé.` });
+          game.blockedNow.add(target.id);
+          game.blockedBy.set(target.id, player.id);
           player.jokers.block = false;
           broadcast(game); maybeEarlyReveal(game);
-          return json(res, 200, { ok: true, blockedNow: game.blockedNow.has(target.id) });
+          return json(res, 200, { ok: true, blockedNow: true, targetId: target.id, targetName: target.name });
         }
         player.jokers[type] = false;
         broadcast(game);
