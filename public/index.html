@@ -37,10 +37,21 @@ a{color:#166534;font-weight:700}
 @media(max-width:560px){.familyBanner{grid-template-columns:repeat(5,1fr);gap:4px}.familyBanner img{height:64px;border-radius:9px}}
 .qPhoto{float:right;width:104px;height:104px;object-fit:cover;border-radius:14px;margin:0 0 8px 12px;border:3px solid #fde68a;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 @media(max-width:560px){.qPhoto{width:76px;height:76px}}
+.detailBox{margin:10px 0}.detailBox summary{cursor:pointer;list-style:none;background:#166534;color:#fff;border-radius:12px;padding:13px 16px;font-weight:700;text-align:center}.detailBox summary::-webkit-details-marker{display:none}.detailBox .detailText{background:#f0fdf4;border:2px solid #86efac;border-radius:12px;padding:12px;margin-top:8px;line-height:1.5}.detailBox .src{display:inline-block;margin-top:8px}
+.blockedCard{position:relative;overflow:hidden;text-align:center;background:linear-gradient(160deg,#fff7ed,#fee2e2)}
+.blockedCard h2{margin:.15em 0 .35em;color:#991b1b;font-size:1.55rem}
+.blockedPhotoWrap{position:relative;margin:14px auto;max-width:620px;border-radius:20px;overflow:hidden;border:4px solid #fde68a;box-shadow:0 12px 32px rgba(0,0,0,.28);background:#17301f}
+.blockedPhotoWrap img{display:block;width:100%;height:min(58vh,520px);object-fit:cover;animation:blockedPhotoIn 1.25s ease-out both}
+.blockedVeil{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.20) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.20) 1px,transparent 1px);background-size:34px 34px;mix-blend-mode:screen;animation:blockedVeilOut 1.25s ease-out both}
+@keyframes blockedPhotoIn{0%{filter:blur(18px) saturate(.35) brightness(1.25);transform:scale(1.09) rotate(-1deg)}55%{filter:blur(7px) saturate(.75);transform:scale(1.035) rotate(.35deg)}100%{filter:blur(0) saturate(1);transform:scale(1) rotate(0)}}
+@keyframes blockedVeilOut{0%{opacity:.9}100%{opacity:.12}}
+.blockedTimer{font-size:1.15rem;font-weight:800;color:#991b1b;margin:8px 0}.unblockBox{background:#fff;border:3px solid #f59e0b;border-radius:16px;padding:16px;margin:14px auto;max-width:620px}.unblockQ{font-size:1.3rem;font-weight:800;line-height:1.3}.yesNo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yesNo button{margin-top:12px}.yesNo .yes{background:#166534}.yesNo .no{background:#b91c1c}
+@media(max-width:560px){.blockedPhotoWrap img{height:52vh}.blockedCard h2{font-size:1.35rem}}
+@media(prefers-reduced-motion:reduce){.blockedPhotoWrap img,.blockedVeil{animation:none}.blockedPhotoWrap img{filter:none;transform:none}.blockedVeil{opacity:.12}}
 .badge{display:inline-block;background:#166534;color:#fff;border-radius:99px;padding:3px 10px;margin:2px;font-size:.85rem;font-weight:700}
 </style></head><body><main>
 <h1>🎄 Quiz de Noël de la famille</h1>
-<div class="sub">Avec Alycia et toute la famille en photos 📸<br>Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël et blind test musical 🎵<br>30 secondes par question (3 secondes pour Vrai ou faux !), jokers : doubler, bloquer (10 premières secondes de la question), 50/50</div>
+<div class="sub">Avec Alycia et toute la famille en photos 📸<br>Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël et blind test musical 🎵<br>30 secondes par question (12 secondes pour Vrai ou faux !), jokers : doubler, bloquer (10 premières secondes, mini-question pour se débloquer), 50/50</div>
 <div id="app"></div>
 </main>
 <script>
@@ -53,7 +64,24 @@ const params=new URLSearchParams(location.search);
 const inviteCode=/^[A-Z]{4}$/.test((params.get('code')||'').toUpperCase())?(params.get('code')||'').toUpperCase():null;
 const FAMILY_PHOTOS=['alycia-poney.jpg','alycia-casque.jpg','famille-eglise.jpg','alycia-renne.jpg','canape-telephone.jpg','alycia-casque-audio.jpg','canape-grands-parents.jpg','alycia-bras.jpg','alycia-chien.jpg','chevre.jpg','lac-montagne.jpg','alycia-chapeau.jpg','canape-livre.jpg','chat-ordinateur.jpg','poussette.jpg'];
 const familyBanner=()=>`<div class="familyBanner" aria-label="Photos de famille">${['alycia-poney.jpg','alycia-renne.jpg','alycia-casque-audio.jpg','chat-ordinateur.jpg','lac-montagne.jpg'].map(f=>`<img src="/famille/${f}" alt="Photo de famille avec Alycia" loading="lazy">`).join('')}</div>`;
-const familyThumb=seed=>{let h=0;const t=String(seed);for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;const f=FAMILY_PHOTOS[h%FAMILY_PHOTOS.length];return `<img class="qPhoto" src="/famille/${f}" alt="Petite photo de famille" loading="lazy">`;};
+const familyPhotoFile=seed=>{let h=0;const t=String(seed);for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return FAMILY_PHOTOS[h%FAMILY_PHOTOS.length];};
+const familyThumb=seed=>`<img class="qPhoto" src="/famille/${familyPhotoFile(seed)}" alt="Petite photo de famille" loading="lazy">`;
+const blockedScreenHtml=(q,me)=>{const f=familyPhotoFile(state.code+':blocked:'+state.currentRound+':'+state.qIndex);const ch=me.blockChallenge||{status:'photo'};
+  const failed=ch.status==='failed';
+  const mini=ch.status==='pending'&&ch.question?`<div class="unblockBox"><div class="cat">🔓 Mini-question pour se débloquer · un seul essai · aucun point</div>
+    <p class="unblockQ">${esc(ch.question)}</p>
+    <p class="small">Répondez juste pour revenir immédiatement à la question en cours, avec le temps qu'il reste réellement. Si vous vous trompez, vous restez bloqué jusqu'à la révélation.</p>
+    <div class="yesNo"><button class="yes" id="unblockYes" type="button">✅ Oui</button><button class="no" id="unblockNo" type="button">❌ Non</button></div></div>`
+    :failed?`<div class="unblockBox"><p class="unblockQ">😬 Mauvaise réponse à la mini-question…</p><p>Vous restez bloqué jusqu'à la révélation. Regardez la photo, la prochaine question sera pour vous !</p></div>`
+    :`<div class="unblockBox"><p class="unblockQ">📸 La photo se décompose…</p><p>Dans 2 à 3 secondes, une mini-question oui/non apparaîtra pour tenter de vous débloquer.</p></div>`;
+  return `<div class="card blockedCard" role="status" aria-live="polite">
+    <div class="cat">${esc(q.category)} · Question ${state.qIndex+1}/${state.totalQuestions}</div>
+    <h2>🚫 Vous êtes bloqué${me.blockedByName?' par '+esc(me.blockedByName):''} !</h2>
+    <p><b>La question se décompose…</b> ${failed?'La mini-question est ratée.':'Préparez-vous à répondre à la mini-question pour revenir dans le jeu.'}</p>
+    <div class="blockedPhotoWrap"><img src="/famille/${f}" alt="Grande photo de famille avec Alycia pendant que vous êtes bloqué"><div class="blockedVeil" aria-hidden="true"></div></div>
+    <div class="blockedTimer" id="blockedTimer"></div>
+    ${mini}
+    <p class="small">Le minuteur de la question principale continue pendant la photo et la mini-question : plus vous tardez à vous débloquer, moins il restera de temps, et moins une bonne réponse rapportera de points.</p></div>`;};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(path,body){
   const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
@@ -184,7 +212,7 @@ function wireAudio(q,key,autoplay){
 
 const val=id=>document.getElementById(id).value.trim();
 function board(title='Classement'){
-  return `<div class="card"><h3>${title}</h3><ol class="players">${state.players.map((p,i)=>`<li><span><span class="dot ${p.connected?'':'off'}"></span>${i===0&&state.phase!=='lobby'?'🏆 ':''}${esc(p.name)}${p.isHost?' 👑':''}${state.blockedIds.includes(p.id)?' 🚫'+(((state.blockedDetails||[]).find(d=>d.targetId===p.id)||{}).blockerName?' (bloqué par '+esc(state.blockedDetails.find(d=>d.targetId===p.id).blockerName)+')':''):''}${state.answeredIds.includes(p.id)?' ✅':''}</span><b>${p.score} pts</b></li>`).join('')}</ol></div>`;
+  return `<div class="card"><h3>${title}</h3><ol class="players">${state.players.map((p,i)=>`<li><span><span class="dot ${p.connected?'':'off'}"></span>${i===0&&state.phase!=='lobby'?'🏆 ':''}${esc(p.name)}${p.isHost?' 👑':''}${(()=>{const d=(state.blockedDetails||[]).find(x=>x.targetId===p.id);if(!d)return '';const lab=d.status==='unblocked'?' 🔓 (débloqué !)':d.status==='failed'?' 🚫 (mini-question ratée, bloqué par '+esc(d.blockerName)+')':' 🚫 (bloqué par '+esc(d.blockerName)+', tente de se débloquer)';return lab;})()}${state.answeredIds.includes(p.id)?' ✅':''}</span><b>${p.score} pts</b></li>`).join('')}</ol></div>`;
 }
 function eveningHtml(){
   const ev=state.evening; if(!ev||!ev.rounds.length)return '';
@@ -229,7 +257,7 @@ function render(){
     <div><label>Temps par question</label><select id="durSel">${[10,20,30].map(n=>`<option value="${n}" ${n===state.duration?'selected':''}>${n} s</option>`).join('')}</select></div></div>
     <p class="small" id="poolInfo"></p>`
     :`<p>${state.availableThemes.filter(t=>state.themes.includes(t.id)).map(t=>`<span class="badge">${t.icon} ${esc(t.label)}</span>`).join('')}</p>
-    <p class="small">${state.count} questions, ${state.duration} secondes par question (3 secondes pour Vrai ou faux). Attendez que tout le monde soit là.</p>`}
+    <p class="small">${state.count} questions, ${state.duration} secondes par question (12 secondes pour Vrai ou faux). Attendez que tout le monde soit là.</p>`}
     ${me.isHost?`<button id="start">▶️ Lancer la partie (${state.players.length} joueur${state.players.length>1?'s':''})</button>`:'<div class="msg">En attente du lancement par l\'hôte…</div>'}
     <button class="secondary" id="leave">Quitter / changer de partie</button></div>${board('Joueurs')}${eveningHtml()}${resetEveningBtn()?'<div class="card">'+resetEveningBtn()+'</div>':''}`;
     document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(link);e.target.textContent='✅ Lien copié';}catch(_){prompt('Copiez le lien :',link)}};
@@ -251,12 +279,25 @@ function render(){
   }
   if(state.phase==='question'){
     const q=state.question;
+    if(me.blocked){
+      stopSynth(); lastPlayedKey=null; mp3State={key:null,time:0,playing:false}; blockMode=false;
+      app.innerHTML=blockedScreenHtml(q,me)+(me.isHost?'<div class="card"><button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button><p class="small">Vous êtes bloqué sur cette question, mais en tant qu\'hôte vous pouvez toujours arrêter la manche. Même code et même lien, joueurs conservés ; points de la manche arrêtée annulés.</p></div>':'')+board();
+      const stopBtn=document.getElementById('stopGame'); if(stopBtn)stopBtn.onclick=stopGame;
+      const answerMini=async answer=>{const y=document.getElementById('unblockYes'),n=document.getElementById('unblockNo');if(y)y.disabled=true;if(n)n.disabled=true;
+        try{await api('/api/unblock-answer',{...session,answer});}catch(e){alert(e.message);render();}};
+      const uy=document.getElementById('unblockYes'); if(uy)uy.onclick=()=>answerMini(true);
+      const un=document.getElementById('unblockNo'); if(un)un.onclick=()=>answerMini(false);
+      const tickBlocked=()=>{const left=Math.max(0,state.endsAt-Date.now());const el=document.getElementById('blockedTimer');if(el)el.textContent='⏳ Question principale : plus que '+Math.ceil(left/1000)+' s';};
+      tickBlocked(); timerInt=setInterval(tickBlocked,100);
+      return;
+    }
     app.innerHTML=`<div class="card"><div class="cat">${esc(q.category)} · Question ${state.qIndex+1}/${state.totalQuestions}</div>
     ${familyThumb(state.code+':'+state.currentRound+':'+state.qIndex)}<div class="q">${esc(q.question)}</div>
     ${audioBoxHtml(q)}
     <div class="timerWrap"><div class="timer" id="timerBar"></div></div><div class="tnum" id="timerNum"></div>
     ${me.blocked?`<div class="msg err">🚫 Vous êtes bloqué sur cette question${me.blockedByName?' par <b>'+esc(me.blockedByName)+'</b>':''} ! Vous ne pouvez pas répondre à celle-ci (la suivante, si).</div>`:''}
-    ${(state.blockedDetails||[]).filter(d=>d.targetId!==me.id).map(d=>`<div class="msg">🚫 <b>${esc(d.targetName)}</b> est bloqué sur cette question par <b>${esc(d.blockerName)}</b>.</div>`).join('')}
+    ${me.blockChallenge&&me.blockChallenge.status==='unblocked'?'<div class="msg ok">🔓 <b>Débloqué !</b> Vite, répondez à la question avec le temps qu\'il reste.</div>':''}
+    ${(state.blockedDetails||[]).filter(d=>d.targetId!==me.id).map(d=>d.status==='unblocked'?`<div class="msg ok">🔓 <b>${esc(d.targetName)}</b> s'est débloqué et est revenu dans la question !</div>`:d.status==='failed'?`<div class="msg err">🚫 <b>${esc(d.targetName)}</b> a raté sa mini-question et reste bloqué jusqu'à la révélation.</div>`:`<div class="msg">🚫 <b>${esc(d.targetName)}</b> est bloqué par <b>${esc(d.blockerName)}</b> et tente de se débloquer avec une mini-question…</div>`).join('')}
     ${me.answered?'<div class="msg ok">✅ Réponse envoyée. En attente des autres…</div>':''}
     ${me.doubleActive?'<div class="msg">✖️2 Points doublés sur cette question !</div>':''}
     <div class="choices">${q.choices.map((c,i)=>`<button class="choice" data-i="${i}" ${me.answered||me.blocked||me.fiftyHidden.includes(i)?'disabled':''} style="${me.fiftyHidden.includes(i)?'visibility:hidden':''}">${'ABCD'[i]}. ${esc(c)}</button>`).join('')}</div>
@@ -307,8 +348,9 @@ function render(){
     ${audioBoxHtml(q)}
     <div class="choices">${q.choices.map((c,i)=>`<button class="choice ${i===r.answer?'good':(mine&&mine.choice===i?'bad':'')}" disabled>${'ABCD'[i]}. ${esc(c)}${i===r.answer?' ✅':''}</button>`).join('')}</div>
     <div class="msg ok" style="font-size:1.05rem">💡 <b>Pourquoi ?</b> ${esc(r.explanation)}</div>
+    ${r.detail?`<details class="detailBox"><summary>📖 Lire l'explication détaillée</summary><div class="detailText">${esc(r.detail)}${r.source?`<br><a class="src" href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(r.source.label)} (nouvel onglet)</a>`:''}</div></details>`:(r.source?`<p class="small"><a href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(r.source.label)} (nouvel onglet)</a></p>`:'')}
     <h3>Qui a trouvé ?</h3>
-    <ul class="players">${[...r.results].sort((a,b)=>b.gained-a.gained).map(x=>`<li><span>${x.blocked?'🚫':x.correct?'✅':x.choice!==null?'❌':'⏰'} <b>${esc(x.name)}</b>${x.id===me.id?' (vous)':''}<br><span class="small">${x.blocked?'Bloqué sur cette question'+(x.blockedByName?' par '+esc(x.blockedByName):''): x.choice!==null?'A répondu : '+esc(q.choices[x.choice]):'Pas de réponse'}${x.doubled?' · points doublés ✖️2':''}</span></span><b>${x.gained>0?'+'+x.gained+' pts':'0 pt'}</b></li>`).join('')}</ul>
+    <ul class="players">${[...r.results].sort((a,b)=>b.gained-a.gained).map(x=>`<li><span>${x.blocked?'🚫':x.correct?'✅':x.choice!==null?'❌':'⏰'} <b>${esc(x.name)}</b>${x.id===me.id?' (vous)':''}<br><span class="small">${x.unblocked?(x.choice!==null?'S\'est débloqué puis a répondu : '+esc(q.choices[x.choice]):'S\'est débloqué mais trop tard pour répondre'):x.blocked?'Bloqué sur cette question'+(x.blockedByName?' par '+esc(x.blockedByName):'')+(x.blockStatus==='failed'?' (mini-question ratée)':''): x.choice!==null?'A répondu : '+esc(q.choices[x.choice]):'Pas de réponse'}${x.doubled?' · points doublés ✖️2':''}</span></span><b>${x.gained>0?'+'+x.gained+' pts':'0 pt'}</b></li>`).join('')}</ul>
     ${me.isHost?`<button id="next">${state.qIndex+1>=state.totalQuestions?'🏆 Voir le podium':'Question suivante ▶️'}</button><p class="small">Prenez le temps de lire et de discuter : rien ne se lance tout seul, c'est vous qui passez à la suite.</p>`:'<div class="msg">💬 Discutez de la réponse… l\'hôte lancera la question suivante quand tout le monde aura lu.</div>'}
     ${me.isHost?'<button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button><p class="small">Même code et même lien, joueurs conservés : de nouveaux joueurs pourront rejoindre. ⚠️ Manche arrêtée = points annulés, non comptabilisés dans le cumul de soirée.</p>':''}
     </div>${board()}`;

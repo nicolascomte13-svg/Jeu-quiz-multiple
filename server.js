@@ -11,10 +11,10 @@ const questionsData = JSON.parse(fs.readFileSync(path.join(ROOT, 'questions.json
 // Ancien format accepté : { questions: [...] } (regroupé par category)
 const THEMES = Array.isArray(questionsData.themes) ? questionsData.themes.map(t => ({
   id: String(t.id), label: String(t.label || t.id), icon: t.icon || '❓', duration: Number(t.duration) > 0 ? Number(t.duration) : null,
-  questions: (t.questions || []).map(q => ({ ...q, category: q.category || t.label, themeId: String(t.id), themeLabel: String(t.label || t.id), duration: Number(q.duration) > 0 ? Number(q.duration) : (Number(t.duration) > 0 ? Number(t.duration) : null) }))
+  questions: (t.questions || []).map((q, qi) => ({ ...q, qid: String(t.id) + '#' + qi, category: q.category || t.label, themeId: String(t.id), themeLabel: String(t.label || t.id), duration: Number(q.duration) > 0 ? Number(q.duration) : (Number(t.duration) > 0 ? Number(t.duration) : null) }))
 })) : [...new Set((questionsData.questions || []).map(q => q.category || 'Divers'))].map((label, i) => ({
   id: 'theme' + i, label, icon: '❓',
-  questions: questionsData.questions.filter(q => (q.category || 'Divers') === label).map(q => ({ ...q, themeId: 'theme' + i, themeLabel: label }))
+  questions: questionsData.questions.filter(q => (q.category || 'Divers') === label).map((q, qi) => ({ ...q, qid: 'theme' + i + '#' + qi, themeId: 'theme' + i, themeLabel: label }))
 }));
 const ALL_QUESTIONS = THEMES.flatMap(t => t.questions);
 function cleanThemes(list) {
@@ -22,7 +22,50 @@ function cleanThemes(list) {
   return ids.length ? [...new Set(ids)] : THEMES.map(t => t.id);
 }
 function poolFor(themeIds) { return THEMES.filter(t => themeIds.includes(t.id)).flatMap(t => t.questions); }
+// Mini-questions de déblocage : faciles, amusantes, oui/non, sans points.
+// La bonne réponse reste côté serveur ; un seul essai par blocage.
+const UNBLOCK_QUESTIONS = [
+  ['Le soleil se lève-t-il à l’est ?', true], ['Un chat peut-il miauler ?', true],
+  ['La neige est-elle généralement blanche ?', true], ['Un poisson a-t-il besoin d’eau pour nager ?', true],
+  ['Le Père Noël porte-t-il traditionnellement du rouge ?', true], ['Une semaine compte-t-elle sept jours ?', true],
+  ['Le citron est-il un agrume ?', true], ['Un vélo a-t-il habituellement deux roues ?', true],
+  ['La mer Méditerranée borde-t-elle le sud de la France ?', true], ['Un chien peut-il aboyer ?', true],
+  ['Le chocolat peut-il fondre au soleil ?', true], ['Une araignée a-t-elle huit pattes ?', true],
+  ['Le mistral est-il un vent du sud de la France ?', true], ['Un avion peut-il voler ?', true],
+  ['Les olives poussent-elles sur des oliviers ?', true], ['Un bébé peut-il pleurer ?', true],
+  ['La lune brille-t-elle dans le ciel la nuit ?', true], ['Un train peut-il rouler sur des rails ?', true],
+  ['Le fromage peut-il être fait avec du lait ?', true], ['Une grenouille peut-elle sauter ?', true],
+  ['Les pingouins vivent-ils naturellement dans le désert du Sahara ?', false],
+  ['Un éléphant est-il plus petit qu’une souris ?', false],
+  ['Le feu est-il froid au toucher ?', false], ['Une voiture avance-t-elle normalement sans roues ?', false],
+  ['Les poissons respirent-ils avec des poumons comme les humains ?', false],
+  ['Le sucre a-t-il un goût salé ?', false], ['Un oiseau a-t-il quatre ailes ?', false],
+  ['La glace est-elle plus chaude que l’eau bouillante ?', false],
+  ['Les vaches pondent-elles des œufs ?', false], ['Un bateau est-il fait pour rouler sur l’autoroute ?', false],
+  ['Le ciel est-il vert fluo tous les jours ?', false], ['Une banane est-elle bleue à maturité ?', false],
+  ['Les escargots courent-ils plus vite que les guépards ?', false],
+  ['Un livre peut-il se lire tout seul à voix haute sans appareil ?', false],
+  ['La Provence se trouve-t-elle au pôle Nord ?', false], ['Un parapluie sert-il à se protéger de la pluie ?', true],
+  ['Les abeilles peuvent-elles produire du miel ?', true], ['Un cheval peut-il galoper ?', true],
+  ['Les étoiles sont-elles visibles en plein jour depuis une plage ensoleillée ?', false],
+  ['Un croissant est-il une viennoiserie ?', true]
+].map(([question, answer], i) => ({ id: 'unblock#' + i, question, answer }));
+const BLOCK_PHOTO_MS = 2500;
 const games = new Map();
+// Anti-répétition entre parties : historique global (en mémoire serveur) des
+// questions récemment posées, par thème, toutes parties confondues. Une
+// nouvelle partie évite donc aussi les questions de la partie précédente,
+// tant que la réserve du thème n'est pas épuisée. Perdu au redémarrage.
+const globalRecent = new Map(); // themeId -> [qid, ...] du plus ancien au plus récent
+function markGlobalRecent(q) {
+  if (!q || !q.qid) return;
+  const theme = THEMES.find(t => t.id === q.themeId);
+  const cap = theme ? theme.questions.length : 100;
+  const list = (globalRecent.get(q.themeId) || []).filter(x => x !== q.qid);
+  list.push(q.qid);
+  while (list.length > cap) list.shift();
+  globalRecent.set(q.themeId, list);
+}
 
 function id() { return crypto.randomBytes(9).toString('hex'); }
 function code4() {
@@ -47,9 +90,10 @@ function makeGame(hostName, opts = {}) {
   const count = Math.max(1, Math.min(poolFor(themes).length, opts.count || 20));
   const game = { code: code4(), hostId: host.id, players: new Map([[host.id, host]]),
     phase: 'lobby', qIndex: -1, questions: [], duration, count, themes,
-    answers: new Map(), blockedNow: new Set(), blockedBy: new Map(),
+    answers: new Map(), blockedNow: new Set(), blockedBy: new Map(), blockChallenges: new Map(),
     doubleNow: new Set(), fiftyHidden: new Map(), startedAt: 0, endsAt: 0, currentDuration: duration, timer: null, revealTimer: null, lastReveal: null, notice: null,
-    history: [], roundPlayerIds: new Set(), roundThemes: [], roundRecorded: false };
+    history: [], roundPlayerIds: new Set(), roundThemes: [], roundRecorded: false,
+    seenQids: new Set(), lastRoundQids: new Set(), currentRoundQids: new Set() };
   games.set(game.code, game);
   return { game, player: host };
 }
@@ -85,6 +129,18 @@ function recordRound(game) {
   }
   game.history.push({ number: game.history.length + 1, themes: game.roundThemes, count: game.questions.length, rankings });
 }
+function publicBlockChallenge(game, me) {
+  const ch = game.blockChallenges.get(me.id);
+  if (!ch) return null;
+  const ready = ch.status === 'pending' && Date.now() >= ch.availableAt;
+  return { status: ready ? 'pending' : ch.status, availableAt: ch.availableAt,
+    question: ready ? ch.question : null, attemptsLeft: ch.attempted ? 0 : 1 };
+}
+function clearBlockChallenges(game) {
+  for (const ch of game.blockChallenges.values()) clearTimeout(ch.timer);
+  game.blockChallenges = new Map();
+  game.blockedNow = new Set(); game.blockedBy = new Map();
+}
 function publicState(game, me) {
   const q = game.phase === 'question' || game.phase === 'reveal' ? game.questions[game.qIndex] : null;
   const state = {
@@ -95,15 +151,17 @@ function publicState(game, me) {
     me: me ? { id: me.id, name: me.name, score: me.score, isHost: me.id === game.hostId, jokers: me.jokers,
       answered: game.answers.has(me.id), blocked: game.blockedNow.has(me.id),
       blockedByName: game.blockedBy.has(me.id) ? (game.players.get(game.blockedBy.get(me.id)) || {}).name || null : null,
+      blockChallenge: publicBlockChallenge(game, me),
       doubleActive: game.doubleNow.has(me.id), fiftyHidden: game.fiftyHidden.get(me.id) || [] } : null,
     notice: game.notice || null,
     evening: eveningState(game), currentRound: game.history.length + 1,
     blockedIds: [...game.blockedNow],
-    blockedDetails: [...game.blockedBy.entries()].map(([targetId, blockerId]) => ({
+    blockedDetails: [...game.blockChallenges.entries()].map(([targetId, ch]) => ({
       targetId, targetName: (game.players.get(targetId) || {}).name || 'Joueur',
-      blockerId, blockerName: (game.players.get(blockerId) || {}).name || 'Joueur' })),
+      blockerId: ch.blockerId, blockerName: (game.players.get(ch.blockerId) || {}).name || 'Joueur',
+      status: ch.status })),
     // Fenêtre du joker Bloquer : 10 premières secondes de la question
-    // (ou toute la question si elle dure moins, ex. Vrai ou faux : 3 s).
+    // (ou toute la question si elle dure moins ; Vrai ou faux dure 12 s, fenêtre 10 s).
     blockWindowSeconds: game.phase === 'question' ? Math.min(10, game.currentDuration || game.duration) : null,
     blockDeadline: game.phase === 'question' ? game.startedAt + Math.min(10, game.currentDuration || game.duration) * 1000 : null,
     answeredIds: [...game.answers.keys()],
@@ -124,9 +182,27 @@ function sendEvent(player, game) {
 function broadcast(game) { for (const p of game.players.values()) sendEvent(p, game); }
 
 function prepareQuestions(game) {
+  // Anti-répétition entre manches et entre parties : pour chaque thème, on
+  // trie la réserve en paliers, du moins récemment vu au plus récemment vu :
+  //  1. jamais posé dans cette partie ni récemment sur le serveur ;
+  //  2. jamais posé dans cette partie (mais vu dans une autre partie) ;
+  //  3. déjà posé dans cette partie, mais pas à la manche précédente ;
+  //  4. posé à la manche précédente (en dernier recours seulement).
+  // Tant que la réserve d'un thème n'est pas épuisée, une manche ne répète
+  // donc aucune question déjà posée dans la soirée ; réserve épuisée, on
+  // réutilise les plus anciennes en évitant au moins la dernière manche.
+  game.lastRoundQids = game.currentRoundQids;
+  game.currentRoundQids = new Set();
+  const tier = q => {
+    const inGame = game.seenQids.has(q.qid);
+    if (!inGame && !(globalRecent.get(q.themeId) || []).includes(q.qid)) return 1;
+    if (!inGame) return 2;
+    return game.lastRoundQids.has(q.qid) ? 4 : 3;
+  };
   // Mélange équilibré : on pioche à tour de rôle dans chaque thème choisi,
   // pour qu'une partie "tous thèmes" ne soit pas dominée par un seul thème.
-  const decks = THEMES.filter(t => game.themes.includes(t.id)).map(t => shuffle(t.questions));
+  const decks = THEMES.filter(t => game.themes.includes(t.id)).map(t =>
+    shuffle(t.questions).sort((a, b) => tier(a) - tier(b)));
   const picked = [];
   let round = 0;
   while (picked.length < game.count && decks.some(d => d.length > round)) {
@@ -138,8 +214,9 @@ function prepareQuestions(game) {
   }
   game.questions = shuffle(picked).map(q => {
     const order = shuffle(q.choices.map((_, i) => i));
-    return { category: q.category, themeId: q.themeId, themeLabel: q.themeLabel, question: q.question,
+    return { qid: q.qid, category: q.category, themeId: q.themeId, themeLabel: q.themeLabel, question: q.question,
       choices: order.map(i => q.choices[i]), answer: order.indexOf(q.answer), explanation: q.explanation,
+      detail: q.detail || null, source: (q.source && /^https:\/\//.test(q.source.url||'')) ? { label: String(q.source.label||'Source'), url: String(q.source.url) } : null,
       notes: q.notes || null, tempo: q.tempo || null, duration: q.duration || null,
       audio: q.audio ? path.basename(String(q.audio)) : null };
   });
@@ -149,8 +226,9 @@ function startQuestion(game) {
   game.phase = 'question';
   game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map();
   // Le blocage ne vaut que pour la question en cours : rien ne se reporte.
-  game.blockedNow = new Set(); game.blockedBy = new Map();
+  clearBlockChallenges(game);
   const q = game.questions[game.qIndex];
+  if (q && q.qid) { game.seenQids.add(q.qid); game.currentRoundQids.add(q.qid); markGlobalRecent(q); }
   game.currentDuration = q && q.duration ? q.duration : game.duration;
   game.startedAt = Date.now(); game.endsAt = game.startedAt + game.currentDuration * 1000;
   game.timer = setTimeout(() => reveal(game), game.currentDuration * 1000 + 250);
@@ -158,12 +236,17 @@ function startQuestion(game) {
 }
 function maybeEarlyReveal(game) {
   if (game.phase !== 'question') return;
+  // Un joueur bloqué qui peut encore se débloquer retient la révélation
+  // anticipée ; s'il a raté sa mini-question, il ne la retient plus.
+  const waitingUnlock = [...game.blockChallenges.values()].some(ch => ch.status === 'photo' || ch.status === 'pending');
+  if (waitingUnlock) return;
   const active = [...game.players.values()].filter(p => !game.blockedNow.has(p.id));
   if (active.length && active.every(p => game.answers.has(p.id))) reveal(game);
 }
 function reveal(game) {
   if (game.phase !== 'question') return;
   clearTimeout(game.timer);
+  for (const ch of game.blockChallenges.values()) clearTimeout(ch.timer);
   const q = game.questions[game.qIndex];
   const results = [];
   for (const p of game.players.values()) {
@@ -178,10 +261,12 @@ function reveal(game) {
     }
     results.push({ id: p.id, name: p.name, choice: a ? a.choice : null, correct: !!(a && a.choice === q.answer),
       gained, blocked: game.blockedNow.has(p.id),
+      blockStatus: game.blockChallenges.has(p.id) ? game.blockChallenges.get(p.id).status : null,
+      unblocked: game.blockChallenges.has(p.id) && game.blockChallenges.get(p.id).status === 'unblocked',
       blockedByName: game.blockedBy.has(p.id) ? (game.players.get(game.blockedBy.get(p.id)) || {}).name || null : null,
       doubled: game.doubleNow.has(p.id) });
   }
-  game.lastReveal = { answer: q.answer, explanation: q.explanation, results };
+  game.lastReveal = { answer: q.answer, explanation: q.explanation, detail: q.detail || null, source: q.source || null, results };
   game.phase = 'reveal';
   broadcast(game);
   // Révélation commune, sans enchaînement automatique : l'hôte passe à la
@@ -203,7 +288,7 @@ function resetGame(game, notice = null) {
   // Même code, mêmes joueurs et mêmes réglages : retour au lobby, repartir à zéro.
   game.phase = 'lobby'; game.qIndex = -1; game.questions = []; game.lastReveal = null;
   game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map();
-  game.blockedNow = new Set(); game.blockedBy = new Map();
+  clearBlockChallenges(game);
   game.startedAt = 0; game.endsAt = 0; game.currentDuration = game.duration;
   game.notice = notice;
   broadcast(game);
@@ -363,7 +448,7 @@ const server = http.createServer(async (req, res) => {
         } else if (type === 'block') {
           // Bloquer agit immédiatement sur la question EN COURS, uniquement
           // pendant ses 10 premières secondes (toute la question si elle dure
-          // moins, ex. Vrai ou faux : 3 s), le temps de la lire et de repérer
+          // moins ; Vrai ou faux dure 12 s, fenêtre 10 s), le temps de la lire et de repérer
           // qui est fort sur ce sujet. Jamais de report sur la question suivante.
           const windowSeconds = Math.min(10, game.currentDuration || game.duration);
           if (Date.now() > game.startedAt + windowSeconds * 1000)
@@ -376,6 +461,15 @@ const server = http.createServer(async (req, res) => {
             return json(res, 409, { error: `${target.name} est déjà bloqué sur cette question par ${(game.players.get(game.blockedBy.get(target.id)) || {}).name || 'un adversaire'} : joker conservé.` });
           game.blockedNow.add(target.id);
           game.blockedBy.set(target.id, player.id);
+          const mini = UNBLOCK_QUESTIONS[Math.floor(Math.random() * UNBLOCK_QUESTIONS.length)];
+          const challenge = { blockerId: player.id, question: mini.question, answer: mini.answer,
+            status: 'photo', attempted: false, blockedAt: Date.now(), availableAt: Date.now() + BLOCK_PHOTO_MS, timer: null };
+          challenge.timer = setTimeout(() => {
+            if (game.phase === 'question' && game.blockChallenges.get(target.id) === challenge && challenge.status === 'photo') {
+              challenge.status = 'pending'; broadcast(game);
+            }
+          }, BLOCK_PHOTO_MS);
+          game.blockChallenges.set(target.id, challenge);
           player.jokers.block = false;
           broadcast(game); maybeEarlyReveal(game);
           return json(res, 200, { ok: true, blockedNow: true, targetId: target.id, targetName: target.name });
@@ -383,6 +477,23 @@ const server = http.createServer(async (req, res) => {
         player.jokers[type] = false;
         broadcast(game);
         return json(res, 200, { ok: true });
+      }
+      if (url.pathname === '/api/unblock-answer') {
+        if (game.phase !== 'question') return json(res, 409, { error: 'Trop tard : la question principale est terminée' });
+        if (Date.now() > game.endsAt + 250) return json(res, 409, { error: 'Trop tard : le temps de la question principale est écoulé' });
+        const ch = game.blockChallenges.get(player.id);
+        if (!ch || !game.blockedNow.has(player.id)) return json(res, 409, { error: 'Vous n’êtes pas bloqué sur cette question' });
+        if (ch.attempted || ch.status === 'failed') return json(res, 409, { error: 'Mini-question déjà tentée : un seul essai, vous restez bloqué jusqu’à la révélation' });
+        if (ch.status === 'photo' || Date.now() < ch.availableAt) return json(res, 409, { error: 'Regardez encore la photo quelques secondes avant la mini-question' });
+        if (typeof body.answer !== 'boolean') return json(res, 400, { error: 'Répondez par oui ou par non' });
+        ch.attempted = true; clearTimeout(ch.timer);
+        if (body.answer === ch.answer) {
+          ch.status = 'unblocked'; game.blockedNow.delete(player.id);
+          broadcast(game);
+          return json(res, 200, { ok: true, unblocked: true, remainingMs: Math.max(0, game.endsAt - Date.now()) });
+        }
+        ch.status = 'failed'; broadcast(game); maybeEarlyReveal(game);
+        return json(res, 200, { ok: true, unblocked: false, remainingMs: Math.max(0, game.endsAt - Date.now()) });
       }
       if (url.pathname === '/api/next') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut continuer" });
@@ -397,7 +508,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/reset-evening') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut remettre les compteurs de soirée à zéro" });
         if (game.phase !== 'lobby' && game.phase !== 'finished') return json(res, 409, { error: 'Remise à zéro de la soirée possible uniquement dans le lobby ou au podium' });
-        game.history = [];
+        game.history = []; game.seenQids = new Set(); game.lastRoundQids = new Set(); game.currentRoundQids = new Set();
         for (const p of game.players.values()) { p.eveningTotal = 0; p.eveningThemePoints = {}; p.roundsPlayed = 0; }
         game.notice = '🧹 Compteurs de soirée remis à zéro par l\'hôte.';
         broadcast(game);

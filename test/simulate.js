@@ -20,6 +20,9 @@ function correctChoice(state) {
   return state.question.choices.indexOf(q.choices[q.answer]);
 }
 async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, name: 'x' }); return d.state; }
+const serverSrc = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+const UNBLOCK_BANK = [...serverSrc.matchAll(/\['([^']+)', (true|false)\]/g)].map(m => ({ question: m[1], answer: m[2] === 'true' }));
+function miniCorrect(state) { const q = UNBLOCK_BANK.find(x => x.question === state.me.blockChallenge.question); return q && q.answer; }
 
 (async () => {
   const server = spawn('node', ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, PORT: String(PORT) } });
@@ -27,9 +30,12 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
     for (let i = 0; i < 50; i++) { try { const r = await fetch(BASE + '/health'); if (r.ok) break; } catch (_) {} await sleep(200); }
     const health = await (await fetch(BASE + '/health')).json();
     check(`serveur démarré, ${health.questions} questions`, health.ok && health.questions >= 120);
-    check('9 thèmes exposés (dont musique, expressions, cuisine, vrai/faux)', Array.isArray(health.themes) && health.themes.length === 9 && health.themes.every(t => t.count >= 20) && health.themes.some(t => t.id === 'musique' && t.count >= 24));
+    check('10 thèmes exposés (dont musique, expressions, cuisine, sport, vrai/faux)', Array.isArray(health.themes) && health.themes.length === 10 && health.questions === 600 && health.themes.every(t => t.count === 60));
     const home = await (await fetch(BASE + '/')).text();
     check('page HTML servie', home.includes('Quiz de Noël'));
+    check('bouton explication détaillée dépliable dans la page', home.includes('Lire l\'explication détaillée') && home.includes('detailBox') && home.includes('rel="noopener noreferrer"'));
+    const allQ=_qd.themes.flatMap(t=>t.questions);
+    check('detail/source: champs valides, expressions toutes détaillées', _qd.themes.find(t=>t.id==='expressions').questions.every(q=>typeof q.detail==='string'&&q.detail.length>40) && allQ.every(q=>(!q.detail||typeof q.detail==='string')&&(!q.source||(/^https:\/\//.test(q.source.url)&&q.source.label))));
     check('lecteur blind test dans la page (WebAudio + réécoute)', home.includes('playNotes') && home.includes('audioBox') && home.includes('réécoute libre'));
     const music = _qd.themes.find(t => t.id === 'musique');
     const noteRe = /^([A-G](#|b)?\d|R)(:\d+(\.\d+)?)?$/;
@@ -40,6 +46,15 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
 
     check('bouton hôte arrêter partie + confirmation dans la page', (home.match(/⏹️ Arrêter la partie/g)||[]).length>=2 && home.includes("confirm('Arrêter la partie") && home.includes('/api/stop'));
     check('lien invitation rejoindre-seulement dans la page', home.includes('inviteCode') && home.includes('inviteHome') && home.includes('Vous êtes invité à jouer') && home.includes('Ce lien ne sert qu'));
+    // Explication détaillée : absente pendant la question, présente à la révélation (expressions: toutes détaillées)
+    const ex1 = (await api('/api/create', { name: 'Curieux', count: 1, duration: 10, themes: ['expressions'] })).d;
+    const curieux = { code: ex1.code, playerId: ex1.playerId, token: ex1.token };
+    await api('/api/start', curieux);
+    let exSt = await stateOf(curieux);
+    const detailHidden = !JSON.stringify(exSt).includes('"detail"') || exSt.reveal === null;
+    await api('/api/answer', { ...curieux, choice: 0 });
+    exSt = await stateOf(curieux);
+    check('explication détaillée: seulement à la révélation, texte présent', detailHidden && exSt.phase === 'reveal' && typeof exSt.reveal.detail === 'string' && exSt.reveal.detail.length > 40);
     const inv404 = await fetch(BASE + '/api/invite?code=ZZZZ');
     check('invitation partie introuvable: 404 clair', inv404.status === 404 && (await inv404.json()).exists === false);
     const pol = _qd.themes.find(t => t.id === 'politique');
@@ -49,6 +64,42 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
       pol.questions.length >= 48 && Object.keys(candCount).length >= 12 &&
       pol.questions.every(q => q.choices.length === 4 && new Set(q.choices).size === 4));
     check('politique: aucune question en double', new Set(pol.questions.map(q => q.question)).size === pol.questions.length);
+    const sport = _qd.themes.find(t => t.id === 'sport');
+    check('sport: 60 questions, 4 réponses uniques, explications, sans doublon',
+      sport && sport.questions.length === 60 && new Set(sport.questions.map(q => q.question)).size === 60 &&
+      sport.questions.every(q => q.choices.length === 4 && new Set(q.choices).size === 4 &&
+        q.answer >= 0 && q.answer < 4 && typeof q.explanation === 'string' && q.explanation.length > 10));
+
+    // Anti-répétition : 2 manches Sport même partie sans recouvrement, puis
+    // nouvelle partie évitant aussi les questions déjà posées (réserve 30)
+    async function playSportRound(sess, nq) {
+      await api('/api/start', sess);
+      const seen = [];
+      for (let i = 0; i < nq; i++) {
+        const st = await stateOf(sess);
+        seen.push(st.question.question);
+        await api('/api/answer', { ...sess, choice: correctChoice(st) });
+        await api('/api/next', sess);
+      }
+      return seen;
+    }
+    const sp1 = (await api('/api/create', { name: 'Sportif', count: 10, duration: 10, themes: ['sport'] })).d;
+    const sportif = { code: sp1.code, playerId: sp1.playerId, token: sp1.token };
+    const sportR1 = await playSportRound(sportif, 10);
+    await api('/api/reset', sportif);
+    const sportR2 = await playSportRound(sportif, 10);
+    check('anti-répétition: 2 manches Sport même partie, aucun recouvrement (10+10)',
+      new Set(sportR1).size === 10 && new Set(sportR2).size === 10 &&
+      sportR2.every(q => !sportR1.includes(q)));
+    const sp2 = (await api('/api/create', { name: 'Sportif2', count: 10, duration: 10, themes: ['sport'] })).d;
+    const sportif2 = { code: sp2.code, playerId: sp2.playerId, token: sp2.token };
+    const sportR3 = await playSportRound(sportif2, 10);
+    check('anti-répétition: nouvelle partie évite les 20 questions déjà posées sur le serveur',
+      sportR3.every(q => !sportR1.includes(q) && !sportR2.includes(q)));
+    await api('/api/reset', sportif2);
+    const sportR4 = await playSportRound(sportif2, 10);
+    check('anti-répétition réserve épuisée: manche suivante évite au moins la dernière manche',
+      sportR4.every(q => !sportR3.includes(q)));
 
     const a = (await api('/api/create', { name: 'Alice', count: 3, duration: 10, themes: ['provence'] })).d;
     const inv = await (await fetch(BASE + '/api/invite?code=' + a.code)).json();
@@ -104,7 +155,12 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
     check('joker déjà utilisé refusé', (await api('/api/joker', { ...alice, type: 'double' })).status === 409);
     await api('/api/answer', { ...alice, choice: correctChoice(await stateOf(alice)) });
     st = await stateOf(bob);
-    check('révélation Q2 sans attendre Bob bloqué', st.phase === 'reveal' && st.reveal.results.find(r => r.id === bob.playerId).blocked);
+    check('Q2: révélation anticipée attend la mini-question de Bob bloqué', st.phase === 'question' && st.me.blockChallenge.status === 'photo' && !st.me.blockChallenge.question);
+    await sleep(2700); st = await stateOf(bob);
+    check('Q2: mini-question oui/non après photo 2-3 s', st.me.blockChallenge.status === 'pending' && typeof st.me.blockChallenge.question === 'string');
+    const bobMini = await api('/api/unblock-answer', { ...bob, answer: !miniCorrect(st) });
+    st = await stateOf(bob);
+    check('mini-question fausse: Bob reste bloqué, révélation, 0 pt', bobMini.d.unblocked === false && st.phase === 'reveal' && st.reveal.results.find(r => r.id === bob.playerId).blocked && st.reveal.results.find(r => r.id === bob.playerId).blockStatus === 'failed');
 
     // Q3 : réponses fausses, puis podium
     await api('/api/next', alice);
@@ -161,19 +217,19 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
     const joinLate = await api('/api/join', { code: r1.code, name: 'Retardataire' });
     check('rejoindre une partie terminée refusé avec message clair', joinLate.status === 409 && /terminée/.test(joinLate.d.error));
 
-    // Vrai ou faux : 2 choix, 3 secondes imposées, 50/50 refusé sans consommer
+    // Vrai ou faux : 2 choix, 12 secondes imposées, 50/50 refusé sans consommer
     const vf = _qd.themes.find(t => t.id === 'vrai-faux');
-    check('vrai/faux: 30 questions, 2 choix, durée thème 3 s, équilibre 15/15',
-      vf && vf.duration === 3 && vf.questions.length === 30 &&
+    check('vrai/faux: 60 questions, 2 choix, durée thème 12 s, équilibre 30/30',
+      vf && vf.duration === 12 && vf.questions.length === 60 &&
       vf.questions.every(q => q.choices.length === 2 && q.choices[0] === 'Vrai' && q.choices[1] === 'Faux') &&
-      vf.questions.filter(q => q.answer === 0).length === 15);
+      vf.questions.filter(q => q.answer === 0).length === 30);
     const v1 = (await api('/api/create', { name: 'Rapide', count: 2, duration: 30, themes: ['vrai-faux'] })).d;
     const rapide = { code: v1.code, playerId: v1.playerId, token: v1.token };
     const v2 = (await api('/api/join', { code: v1.code, name: 'Éclair' })).d;
     const eclair = { code: v2.code, playerId: v2.playerId, token: v2.token };
     await api('/api/start', rapide);
     let vst = await stateOf(rapide);
-    check('vrai/faux: minuteur 3 s malgré réglage hôte 30 s', vst.questionDuration === 3 && vst.endsAt - vst.serverNow > 2000 && vst.endsAt - vst.serverNow <= 3000 && vst.question.choices.length === 2);
+    check('vrai/faux: minuteur 12 s malgré réglage hôte 30 s', vst.questionDuration === 12 && vst.endsAt - vst.serverNow > 11000 && vst.endsAt - vst.serverNow <= 12000 && vst.question.choices.length === 2);
     const fiftyVF = await api('/api/joker', { ...rapide, type: 'fifty' });
     vst = await stateOf(rapide);
     check('50/50 refusé en vrai/faux, joker conservé', fiftyVF.status === 409 && vst.me.jokers.fifty === true);
@@ -184,11 +240,11 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
     vst = await stateOf(rapide);
     const vr = vst.reveal.results.find(r => r.id === rapide.playerId);
     check('vrai/faux: révélation, points 500-1000 doublés selon rapidité', vst.phase === 'reveal' && vr.correct && vr.gained >= 1000 && vr.gained <= 2000 && vst.reveal.explanation.length > 10);
-    // Expiration automatique après 3 s sur la question suivante
+    // Expiration automatique après 12 s sur la question suivante
     await api('/api/next', rapide);
-    await sleep(3600);
+    await sleep(12600);
     vst = await stateOf(rapide);
-    check('vrai/faux: révélation automatique après 3 s sans réponse', vst.phase === 'reveal' && vst.qIndex === 1);
+    check('vrai/faux: révélation automatique après 12 s sans réponse', vst.phase === 'reveal' && vst.qIndex === 1);
 
 
     // Arrêt hôte en pleine partie : retour lobby même code, retardataire peut rejoindre, relance à zéro
@@ -346,6 +402,10 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
     check('bloquer une cible déjà bloquée: refusé, joker conservé',
       doubleBlock.status === 409 && /déjà bloqué/.test(doubleBlock.d.error) && (await stateOf(fort)).me.jokers.block === true);
     await api('/api/answer', { ...bloqueur, choice: correctChoice(await stateOf(bloqueur)) });
+    bst = await stateOf(cible);
+    check('bloquer: révélation attend mini-question, autres voient tentative déblocage', bst.phase === 'question' && bst.blockedDetails[0].status === 'photo');
+    await sleep(2700); bst = await stateOf(cible);
+    await api('/api/unblock-answer', { ...cible, answer: !miniCorrect(bst) });
     bst = await stateOf(bloqueur);
     const cibleReveal = bst.reveal.results.find(r => r.id === cible.playerId);
     check('révélation: cible bloquée par Bloqueur, 0 pt, Fort a gardé sa réponse',
@@ -381,21 +441,67 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
     check('après refus tardif: la cible a pu répondre normalement',
       lst.phase === 'reveal' && lst.reveal.results.find(r => r.id === epargne.playerId).choice !== null);
 
-    // Vrai ou faux (3 s) : fenêtre = durée de la question, blocage immédiat
+    // Vrai ou faux (12 s) : fenêtre de blocage = 10 s, blocage immédiat
     const bv1 = (await api('/api/create', { name: 'VFbloqueur', count: 1, duration: 30, themes: ['vrai-faux'] })).d;
     const vfBloqueur = { code: bv1.code, playerId: bv1.playerId, token: bv1.token };
     const bv2 = (await api('/api/join', { code: bv1.code, name: 'VFcible' })).d;
     const vfCible = { code: bv2.code, playerId: bv2.playerId, token: bv2.token };
     await api('/api/start', vfBloqueur);
     let bvst = await stateOf(vfBloqueur);
-    check('vrai/faux: fenêtre de blocage = 3 s (durée de la question)', bvst.blockWindowSeconds === 3 && bvst.questionDuration === 3);
-    check('vrai/faux: bloquer dans les 3 s accepté',
+    check('vrai/faux: fenêtre de blocage = 10 s (question de 12 s)', bvst.blockWindowSeconds === 10 && bvst.questionDuration === 12);
+    check('vrai/faux: bloquer dans les 10 s accepté',
       (await api('/api/joker', { ...vfBloqueur, type: 'block', targetId: vfCible.playerId })).status === 200);
     check('vrai/faux: cible bloquée ne peut pas répondre', (await api('/api/answer', { ...vfCible, choice: 0 })).status === 403);
     await api('/api/answer', { ...vfBloqueur, choice: correctChoice(await stateOf(vfBloqueur)) });
+    await sleep(2700); bvst = await stateOf(vfCible);
+    await api('/api/unblock-answer', { ...vfCible, answer: !miniCorrect(bvst) });
     bvst = await stateOf(vfBloqueur);
     check('vrai/faux: révélation, cible bloquée par VFbloqueur',
       bvst.phase === 'reveal' && bvst.reveal.results.find(r => r.id === vfCible.playerId).blockedByName === 'VFbloqueur');
+
+    // Déblocage réussi : retour question principale, temps réel, points réduits
+    const ub1 = (await api('/api/create', { name: 'BloqueurMini', count: 1, duration: 10, themes: ['provence'] })).d;
+    const ubHost = { code: ub1.code, playerId: ub1.playerId, token: ub1.token };
+    const ub2 = (await api('/api/join', { code: ub1.code, name: 'CibleMini' })).d;
+    const ubTarget = { code: ub2.code, playerId: ub2.playerId, token: ub2.token };
+    await api('/api/start', ubHost);
+    let ubSt = await stateOf(ubHost);
+    await api('/api/answer', { ...ubHost, choice: correctChoice(ubSt) });
+    await api('/api/joker', { ...ubHost, type: 'block', targetId: ubTarget.playerId });
+    ubSt = await stateOf(ubTarget);
+    check('déblocage: photo d\'abord, mini-question masquée, réponse principale refusée',
+      ubSt.me.blockChallenge.status === 'photo' && !ubSt.me.blockChallenge.question &&
+      (await api('/api/unblock-answer', { ...ubTarget, answer: true })).status === 409 &&
+      (await api('/api/answer', { ...ubTarget, choice: 0 })).status === 403);
+    await sleep(2700); ubSt = await stateOf(ubTarget);
+    const ubRes = await api('/api/unblock-answer', { ...ubTarget, answer: miniCorrect(ubSt) });
+    ubSt = await stateOf(ubTarget);
+    check('déblocage: mini juste = retour question en cours, autres voient débloqué',
+      ubRes.d.unblocked === true && ubSt.phase === 'question' && ubSt.me.blocked === false &&
+      ubSt.me.blockChallenge.status === 'unblocked' && ubSt.blockedDetails[0].status === 'unblocked');
+    await api('/api/answer', { ...ubTarget, choice: correctChoice(ubSt) });
+    ubSt = await stateOf(ubHost);
+    const ubHostRes = ubSt.reveal.results.find(r => r.id === ubHost.playerId);
+    const ubTargetRes = ubSt.reveal.results.find(r => r.id === ubTarget.playerId);
+    check('déblocage: bonne réponse après retour, points réduits par temps perdu',
+      ubSt.phase === 'reveal' && ubTargetRes.correct && ubTargetRes.unblocked &&
+      ubTargetRes.gained > 500 && ubTargetRes.gained < ubHostRes.gained);
+    check('banque mini-questions: environ 40 oui/non', UNBLOCK_BANK.length >= 40);
+
+    // Expiration pendant mini-question : révélation normale, trop tard
+    const exb1 = (await api('/api/create', { name: 'BloqueurExpire', count: 1, duration: 10, themes: ['provence'] })).d;
+    const exbHost = { code: exb1.code, playerId: exb1.playerId, token: exb1.token };
+    const exb2 = (await api('/api/join', { code: exb1.code, name: 'CibleExpire' })).d;
+    const exbTarget = { code: exb2.code, playerId: exb2.playerId, token: exb2.token };
+    await api('/api/start', exbHost);
+    await api('/api/joker', { ...exbHost, type: 'block', targetId: exbTarget.playerId });
+    await sleep(2700);
+    let exbSt = await stateOf(exbTarget);
+    check('expiration: mini-question en attente avant fin question principale', exbSt.phase === 'question' && exbSt.me.blockChallenge.status === 'pending');
+    await sleep(8200); exbSt = await stateOf(exbTarget);
+    check('expiration: révélation normale, bloqué, mini trop tard refusée',
+      exbSt.phase === 'reveal' && exbSt.reveal.results.find(r => r.id === exbTarget.playerId).blocked &&
+      (await api('/api/unblock-answer', { ...exbTarget, answer: true })).status === 409);
 
     // Fichier audio personnel : service /audio/ + requêtes Range, traversée refusée
     const fixture = path.join(__dirname, '..', 'public', 'audio', 'test-son.wav');
@@ -415,6 +521,10 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
     check('photo famille: traversée refusée', photoTrav.status === 404);
     const homeHtml = await (await fetch(BASE + '/')).text();
     check('accueil personnalisé Alycia + vignettes questions', homeHtml.includes('Alycia') && homeHtml.includes('familyBanner') && homeHtml.includes('familyThumb'));
+    check('écran bloqué: grande photo famille floue/décomposée, reduced-motion, révélation annoncée',
+      homeHtml.includes('blockedScreenHtml') && homeHtml.includes('blockedPhotoWrap') &&
+      homeHtml.includes('Grande photo de famille avec Alycia pendant que vous êtes bloqué') &&
+      homeHtml.includes('prefers-reduced-motion:reduce') && homeHtml.includes('Question principale : plus que') && homeHtml.includes('Mini-question pour se débloquer') && homeHtml.includes('/api/unblock-answer'));
   } finally {
     server.kill();
   }
