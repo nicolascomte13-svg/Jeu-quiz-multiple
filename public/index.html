@@ -11,7 +11,7 @@ label{display:block;font-weight:600;margin:10px 0 4px}
 input,select{width:100%;padding:12px;border:2px solid #cbd5cc;border-radius:10px;font-size:1.05rem;text-transform:none}
 #codeInput{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-weight:700}
 button{cursor:pointer;border:0;border-radius:12px;padding:13px 16px;font-size:1.02rem;font-weight:700;background:#b91c1c;color:#fff;width:100%;margin-top:12px}
-button.secondary{background:#166534}button:disabled{opacity:.45;cursor:not-allowed}
+button.secondary{background:#166534}button.stop{background:#fff;color:#991b1b;border:2px solid #dc2626}button:disabled{opacity:.45;cursor:not-allowed}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.row{grid-template-columns:1fr}}
 .code{font-size:2.4rem;font-weight:800;letter-spacing:.35em;text-align:center;color:#b91c1c}
 .players{list-style:none;padding:0;margin:8px 0}.players li{display:flex;justify-content:space-between;padding:9px 10px;border-bottom:1px solid #e5e7eb}
@@ -178,6 +178,34 @@ const val=id=>document.getElementById(id).value.trim();
 function board(title='Classement'){
   return `<div class="card"><h3>${title}</h3><ol class="players">${state.players.map((p,i)=>`<li><span><span class="dot ${p.connected?'':'off'}"></span>${i===0&&state.phase!=='lobby'?'🏆 ':''}${esc(p.name)}${p.isHost?' 👑':''}${state.blockedIds.includes(p.id)?' 🚫':''}${state.answeredIds.includes(p.id)?' ✅':''}</span><b>${p.score} pts</b></li>`).join('')}</ol></div>`;
 }
+function eveningHtml(){
+  const ev=state.evening; if(!ev||!ev.rounds.length)return '';
+  const medals=['🥇','🥈','🥉'];
+  let h=`<div class="card"><h3>🌙 Cumul de la soirée (${ev.rounds.length} manche${ev.rounds.length>1?'s':''} terminée${ev.rounds.length>1?'s':''})</h3>
+  <ol class="players">${ev.totals.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}${p.isHost?' 👑':''} <span class="small">(${p.roundsPlayed} manche${p.roundsPlayed>1?'s':''} jouée${p.roundsPlayed>1?'s':''})</span></span><b>${p.total} pts</b></li>`).join('')}</ol>`;
+  if(ev.categories.length){
+    h+='<h3>🏅 Classements par catégorie (cumul soirée)</h3>';
+    for(const c of ev.categories){
+      h+=`<p style="margin:10px 0 2px"><b>${c.icon} ${esc(c.label)}</b></p><ol class="players">${c.rankings.map((p,i)=>`<li><span>${medals[i]||'·'} ${esc(p.name)}</span><b>${p.points} pts</b></li>`).join('')}</ol>`;
+    }
+  }
+  h+=`<details><summary style="cursor:pointer;font-weight:700;margin-top:10px">📜 Détail des manches</summary>`;
+  for(const r of [...ev.rounds].reverse()){
+    h+=`<p style="margin:12px 0 2px"><b>Manche ${r.number}</b> · ${r.count} questions · ${r.themes.map(t=>t.icon+' '+esc(t.label)).join(', ')}</p>
+    <ol class="players">${r.rankings.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>`;
+  }
+  h+='</details></div>';
+  return h;
+}
+function resetEveningBtn(){
+  return state.me&&state.me.isHost&&state.evening&&state.evening.rounds.length
+    ? '<button class="stop" id="resetEvening">🧹 Remettre les compteurs de soirée à zéro</button><p class="small">Efface l\'historique des manches, le cumul général et les classements par catégorie. Le code et le lien ne changent pas.</p>' : '';
+}
+function wireResetEvening(){
+  const b=document.getElementById('resetEvening'); if(!b)return;
+  b.onclick=async()=>{ if(!confirm('Remettre les compteurs de soirée à zéro ?\n\nHistorique des manches, cumul général et classements par catégorie seront effacés. Le code et le lien restent les mêmes.'))return;
+    await act('/api/reset-evening'); };
+}
 function render(){
   clearInterval(timerInt);
   if(!state||!state.me)return home();
@@ -186,6 +214,7 @@ function render(){
     const link=location.origin+location.pathname+'?code='+state.code;
     app.innerHTML=`<div class="card"><div class="small" style="text-align:center">Code de la partie</div><div class="code">${state.code}</div>
     <p style="text-align:center">Lien à partager :<br><a href="${link}">${link}</a></p>
+    ${state.notice?`<div class="msg" style="text-align:center">${esc(state.notice)}</div>`:''}
     <button class="secondary" id="copy">📋 Copier le lien d'invitation</button>
     ${me.isHost?`<label>Thèmes de la partie</label><div class="themes">${state.availableThemes.map(t=>`<label class="theme ${state.themes.includes(t.id)?'':'off'}"><input type="checkbox" class="themeBox" value="${t.id}" ${state.themes.includes(t.id)?'checked':''}> ${t.icon} ${esc(t.label)}<span class="n">${t.count} q.${t.duration?' · '+t.duration+' s':''}</span></label>`).join('')}</div>
     <div class="row"><div><label>Nombre de questions</label><select id="countSel">${[10,15,20,30,40,60,90,120].map(n=>`<option ${n===state.count?'selected':''}>${n}</option>`).join('')}</select></div>
@@ -194,7 +223,7 @@ function render(){
     :`<p>${state.availableThemes.filter(t=>state.themes.includes(t.id)).map(t=>`<span class="badge">${t.icon} ${esc(t.label)}</span>`).join('')}</p>
     <p class="small">${state.count} questions, ${state.duration} secondes par question (3 secondes pour Vrai ou faux). Attendez que tout le monde soit là.</p>`}
     ${me.isHost?`<button id="start">▶️ Lancer la partie (${state.players.length} joueur${state.players.length>1?'s':''})</button>`:'<div class="msg">En attente du lancement par l\'hôte…</div>'}
-    <button class="secondary" id="leave">Quitter / changer de partie</button></div>${board('Joueurs')}`;
+    <button class="secondary" id="leave">Quitter / changer de partie</button></div>${board('Joueurs')}${eveningHtml()}${resetEveningBtn()?'<div class="card">'+resetEveningBtn()+'</div>':''}`;
     document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(link);e.target.textContent='✅ Lien copié';}catch(_){prompt('Copiez le lien :',link)}};
     if(me.isHost){
       const pool=()=>state.availableThemes.filter(t=>[...document.querySelectorAll('.themeBox:checked')].some(b=>b.value===t.id)).reduce((a,t)=>a+t.count,0);
@@ -209,6 +238,7 @@ function render(){
     }
     const s=document.getElementById('start'); if(s)s.onclick=()=>act('/api/start');
     document.getElementById('leave').onclick=leave;
+    wireResetEvening();
     return;
   }
   if(state.phase==='question'){
@@ -226,8 +256,9 @@ function render(){
       <button class="joker" id="jFifty" ${!me.jokers.fifty||me.answered||me.blocked||q.choices.length<=2?'disabled':''}>½ 50/50<br><small>${q.choices.length<=2?'inutile en vrai/faux':me.jokers.fifty?'élimine 2 réponses':'utilisé'}</small></button>
       <button class="joker ${blockMode?'active':''}" id="jBlock" ${!me.jokers.block?'disabled':''}>🚫 Bloquer<br><small>${me.jokers.block?'un adversaire':'utilisé'}</small></button>
     </div>
-    <div id="blockList"></div></div>${board()}`;
+    <div id="blockList"></div>${me.isHost?'<button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button><p class="small">Utile si quelqu\'un doit encore rejoindre : même code et même lien, joueurs conservés. ⚠️ Les points de cette manche arrêtée sont annulés et ne comptent pas dans le cumul de soirée.</p>':''}</div>${board()}`;
     document.querySelectorAll('.choice').forEach(b=>b.onclick=async()=>{b.classList.add('picked');try{await api('/api/answer',{...session,choice:+b.dataset.i})}catch(e){alert(e.message)}});
+    const stopBtn=document.getElementById('stopGame'); if(stopBtn)stopBtn.onclick=stopGame;
     const jd=document.getElementById('jDouble'); if(jd)jd.onclick=()=>joker('double');
     const jf=document.getElementById('jFifty'); if(jf)jf.onclick=()=>joker('fifty');
     const jb=document.getElementById('jBlock'); if(jb)jb.onclick=()=>{
@@ -255,23 +286,33 @@ function render(){
     <h3>Qui a trouvé ?</h3>
     <ul class="players">${[...r.results].sort((a,b)=>b.gained-a.gained).map(x=>`<li><span>${x.blocked?'🚫':x.correct?'✅':x.choice!==null?'❌':'⏰'} <b>${esc(x.name)}</b>${x.id===me.id?' (vous)':''}<br><span class="small">${x.blocked?'Bloqué sur cette question':x.choice!==null?'A répondu : '+esc(q.choices[x.choice]):'Pas de réponse'}${x.doubled?' · points doublés ✖️2':''}</span></span><b>${x.gained>0?'+'+x.gained+' pts':'0 pt'}</b></li>`).join('')}</ul>
     ${me.isHost?`<button id="next">${state.qIndex+1>=state.totalQuestions?'🏆 Voir le podium':'Question suivante ▶️'}</button><p class="small">Prenez le temps de lire et de discuter : rien ne se lance tout seul, c'est vous qui passez à la suite.</p>`:'<div class="msg">💬 Discutez de la réponse… l\'hôte lancera la question suivante quand tout le monde aura lu.</div>'}
+    ${me.isHost?'<button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button><p class="small">Même code et même lien, joueurs conservés : de nouveaux joueurs pourront rejoindre. ⚠️ Manche arrêtée = points annulés, non comptabilisés dans le cumul de soirée.</p>':''}
     </div>${board()}`;
     stopSynth(); lastPlayedKey=null; mp3State={key:null,time:0,playing:false};
     wireAudio(q,state.code+':reveal:'+state.qIndex,false);
     const n=document.getElementById('next'); if(n)n.onclick=()=>act('/api/next');
+    const stopBtn=document.getElementById('stopGame'); if(stopBtn)stopBtn.onclick=stopGame;
     return;
   }
   if(state.phase==='finished'){
     const medals=['🥇','🥈','🥉'];
-    app.innerHTML=`<div class="card"><h2 style="text-align:center">🏆 Podium final</h2>
+    const roundNum=state.evening&&state.evening.rounds.length?state.evening.rounds.length:state.currentRound;
+    app.innerHTML=`<div class="card"><h2 style="text-align:center">🏆 Podium de la manche ${roundNum}</h2>
     <ol class="players podium">${state.players.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>
-    ${me.isHost?'<button id="again">🔄 Rejouer avec les mêmes joueurs</button>':'<div class="msg">L\'hôte peut relancer une partie.</div>'}
-    <button class="secondary" id="leave">Quitter</button></div>`;
+    ${me.isHost?'<button id="again">🔄 Manche suivante (même lien, thèmes modifiables)</button>':'<div class="msg">L\'hôte peut lancer la manche suivante, toujours sur le même lien.</div>'}
+    ${resetEveningBtn()}
+    <button class="secondary" id="leave">Quitter</button></div>${eveningHtml()}`;
     const a=document.getElementById('again'); if(a)a.onclick=()=>act('/api/reset');
+    wireResetEvening();
     document.getElementById('leave').onclick=leave;
   }
 }
 async function act(path){try{await api(path,{...session})}catch(e){alert(e.message)}}
+async function stopGame(){
+  if(!confirm('Arrêter la partie en cours et revenir au lobby ?\n\nLe code et le lien d\'invitation restent les mêmes, les joueurs déjà là sont conservés et de nouveaux joueurs pourront rejoindre. Les points de cette manche arrêtée seront annulés et ne compteront pas dans le cumul de soirée.'))return;
+  blockMode=false; stopSynth(); lastPlayedKey=null; mp3State={key:null,time:0,playing:false};
+  await act('/api/stop');
+}
 async function joker(type,targetId){try{await api('/api/joker',{...session,type,targetId})}catch(e){alert(e.message)}}
 function leave(){localStorage.removeItem('quizNoel');session=null;state=null;if(es)es.close();
   if(inviteCode){history.replaceState(null,'',location.pathname+'?code='+inviteCode);inviteHome();}
