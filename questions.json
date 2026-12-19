@@ -388,6 +388,342 @@
           ],
           "answer": 3,
           "explanation": "Raphaël Glucksmann défend un soutien renforcé à l'Ukraine et son intégration européenne."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose une allocation familiale unique de 350 € par mois dès le premier enfant, dégressive selon le revenu ?",
+          "choices": [
+            "Édouard Philippe",
+            "Bruno Retailleau",
+            "Gabriel Attal",
+            "Marine Le Pen"
+          ],
+          "answer": 0,
+          "explanation": "Selon ses positions publiques, Édouard Philippe propose 350 € dès le premier enfant, dégressifs selon le revenu (programme Horizons, nov. 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose trois jours de carence pour tous les arrêts maladie, dans le privé comme dans le public ?",
+          "choices": [
+            "David Lisnard",
+            "Édouard Philippe",
+            "Bruno Retailleau",
+            "Gabriel Attal"
+          ],
+          "answer": 1,
+          "explanation": "Selon ses positions publiques, Édouard Philippe veut trois jours de carence pour tous, privé et public (programme, nov. 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de supprimer l'âge légal de départ à la retraite pour ne garder que la durée de cotisation, avec décote si l'on part tôt et surcote si l'on part tard ?",
+          "choices": [
+            "Édouard Philippe",
+            "Bruno Retailleau",
+            "Gabriel Attal",
+            "Jean-Luc Mélenchon"
+          ],
+          "answer": 2,
+          "explanation": "Selon ses positions publiques, Gabriel Attal supprime la notion d'âge légal et ne garde que la durée de cotisation (livret programme, déc. 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de rétablir un certificat d'études à l'entrée en 6e, avec une année passerelle pour les élèves n'ayant pas le niveau, et de rendre le brevet obligatoire pour passer en seconde ?",
+          "choices": [
+            "Marine Le Pen",
+            "Édouard Philippe",
+            "Raphaël Glucksmann",
+            "Gabriel Attal"
+          ],
+          "answer": 3,
+          "explanation": "Selon ses positions publiques, Gabriel Attal défend cette combinaison : certificat d'études, année passerelle, brevet obligatoire (Le Monde, août 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de plafonner le total des aides sociales non contributives à 70 % du SMIC net par adulte, hors handicap, dépendance et vieillesse, via un « compte social unique » ?",
+          "choices": [
+            "Bruno Retailleau",
+            "Édouard Philippe",
+            "David Lisnard",
+            "Gabriel Attal"
+          ],
+          "answer": 0,
+          "explanation": "Selon ses positions publiques, Bruno Retailleau plafonne ces aides à 70 % du SMIC net, avec les exclusions citées (fiches presse, oct. 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose un « revenu familial » de 240 € par mois et par enfant dès le premier, doublé pour le troisième enfant ?",
+          "choices": [
+            "Édouard Philippe",
+            "Bruno Retailleau",
+            "Marine Le Pen",
+            "Gabriel Attal"
+          ],
+          "answer": 1,
+          "explanation": "Selon ses positions publiques, Bruno Retailleau propose 240 € par enfant dès le premier, 480 € pour le troisième (projet Famille, 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Selon ses déclarations, qui propose que les élus départementaux et régionaux soient les mêmes, en fusionnant ces mandats pour réduire leur nombre d'environ 40 % ?",
+          "choices": [
+            "Bruno Retailleau",
+            "David Lisnard",
+            "Xavier Bertrand",
+            "Dominique de Villepin"
+          ],
+          "answer": 2,
+          "explanation": "Xavier Bertrand, candidature envisagée non encore officialisée fin 2026, défend cette fusion des mandats départementaux et régionaux."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Selon ses déclarations, qui propose de consacrer 1 % du budget de l'État à la culture ?",
+          "choices": [
+            "Raphaël Glucksmann",
+            "Jean-Luc Mélenchon",
+            "Dominique de Villepin",
+            "Xavier Bertrand"
+          ],
+          "answer": 3,
+          "explanation": "Xavier Bertrand a évoqué 1 % du budget de l'État pour la culture (déclarations reprises en 2026) ; sa candidature restait à officialiser fin 2026."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose d'avoir « deux millions d'immigrés en moins à la fin du quinquennat », en expulsant notamment les étrangers au chômage depuis plus de six mois ?",
+          "choices": [
+            "Éric Zemmour",
+            "Marine Le Pen",
+            "Nicolas Dupont-Aignan",
+            "Bruno Retailleau"
+          ],
+          "answer": 0,
+          "explanation": "Selon ses positions publiques, Éric Zemmour vise ce solde de deux millions en moins sur le quinquennat (déclaration, nov. 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de supprimer la CSG sur les revenus d'activité, en promettant « 10 % de salaire en plus pour tout le monde » ?",
+          "choices": [
+            "David Lisnard",
+            "Éric Zemmour",
+            "Édouard Philippe",
+            "Xavier Bertrand"
+          ],
+          "answer": 1,
+          "explanation": "Selon ses positions publiques, Éric Zemmour veut supprimer la CSG sur l'activité (entretien, nov. 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de passer de plus de 400 taxes à seulement neuf impôts, en éteignant les niches fiscales et sociales par paliers sur cinq ans via une loi dite de « Nuit du Quatre Août » ?",
+          "choices": [
+            "Édouard Philippe",
+            "Gabriel Attal",
+            "Dominique de Villepin",
+            "Raphaël Glucksmann"
+          ],
+          "answer": 2,
+          "explanation": "Selon son programme « Réussir à nouveau » (nov. 2026), Dominique de Villepin veut passer de plus de 400 taxes à neuf impôts."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose d'assujettir les consommations de « tokens » d'intelligence artificielle des entreprises à la CSG pour financer la protection sociale ?",
+          "choices": [
+            "Jean-Luc Mélenchon",
+            "Raphaël Glucksmann",
+            "Gabriel Attal",
+            "Dominique de Villepin"
+          ],
+          "answer": 3,
+          "explanation": "C'est la proposition 159 du programme de Dominique de Villepin (nov. 2026) : taxer la consommation de tokens d'IA des entreprises."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de verser 10 000 € à chaque nouveau-né français sur un livret retraite bloqué jusqu'à 60 ans, géré par un fonds public inspiré du fonds souverain norvégien ?",
+          "choices": [
+            "Nicolas Dupont-Aignan",
+            "François Asselineau",
+            "Marine Le Pen",
+            "Éric Zemmour"
+          ],
+          "answer": 0,
+          "explanation": "Selon ses positions publiques, Nicolas Dupont-Aignan propose ce livret de 10 000 € à la naissance, bloqué jusqu'à 60 ans (2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de revenir au septennat présidentiel, avec la possibilité d'un référendum révocatoire d'initiative citoyenne à mi-mandat ?",
+          "choices": [
+            "Édouard Philippe",
+            "Nicolas Dupont-Aignan",
+            "Gabriel Attal",
+            "Xavier Bertrand"
+          ],
+          "answer": 1,
+          "explanation": "Selon le projet de Debout la France, Nicolas Dupont-Aignan couple septennat et référendum révocatoire à mi-mandat."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de supprimer le baccalauréat et de le remplacer par des certifications anonymes par matière, passées régulièrement dès la sixième ?",
+          "choices": [
+            "Gabriel Attal",
+            "Édouard Philippe",
+            "Natacha Polony",
+            "David Lisnard"
+          ],
+          "answer": 2,
+          "explanation": "Natacha Polony l'a déclaré sur BFMTV le 16 décembre 2026 : des certifications anonymes par matière à la place du bac."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose une contribution sociale sur les gains issus de l'intelligence artificielle et de la robotisation lorsqu'ils alimentent les dividendes ?",
+          "choices": [
+            "Dominique de Villepin",
+            "Jean-Luc Mélenchon",
+            "Nathalie Arthaud",
+            "Natacha Polony"
+          ],
+          "answer": 3,
+          "explanation": "C'est la mesure 5 du document « 15 mesures » de Natacha Polony (déc. 2026), distincte de la taxe sur les tokens de Villepin."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose un salaire minimum de 2 200 euros net par mois ?",
+          "choices": [
+            "Nathalie Arthaud",
+            "Jean-Luc Mélenchon",
+            "Raphaël Glucksmann",
+            "Juan Branco"
+          ],
+          "answer": 0,
+          "explanation": "Selon ses positions publiques, Nathalie Arthaud défend un SMIC à 2 200 € net (meeting, sept. 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose l'expropriation « sans indemnité ni rachat » des actionnaires, en commençant par l'industrie pétrolière et les industries de guerre ?",
+          "choices": [
+            "Jean-Luc Mélenchon",
+            "Nathalie Arthaud",
+            "Raphaël Glucksmann",
+            "Natacha Polony"
+          ],
+          "answer": 1,
+          "explanation": "Cette formulation exacte figure dans la brochure de campagne de Lutte ouvrière (juin 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de réserver progressivement une part des émissions de dette publique aux épargnants français ?",
+          "choices": [
+            "Nicolas Dupont-Aignan",
+            "Marine Le Pen",
+            "François Asselineau",
+            "Natacha Polony"
+          ],
+          "answer": 2,
+          "explanation": "Selon ses positions publiques, François Asselineau veut « renationaliser » progressivement la dette auprès des épargnants français (nov. 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose d'inscrire la liberté d'expression dans la Constitution sur le modèle du premier amendement américain ?",
+          "choices": [
+            "Éric Zemmour",
+            "Nicolas Dupont-Aignan",
+            "David Lisnard",
+            "François Asselineau"
+          ],
+          "answer": 3,
+          "explanation": "Selon son discours de rentrée (sept. 2026), François Asselineau veut sanctuariser la liberté d'expression dans la Constitution."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de créer pour dix ans un « Tribunal populaire » chargé de juger des faits passés d'atteinte à la probité, de violence politique et de forfaiture ?",
+          "choices": [
+            "Juan Branco",
+            "Jean-Luc Mélenchon",
+            "Marine Le Pen",
+            "Éric Zemmour"
+          ],
+          "answer": 0,
+          "explanation": "Selon son programme « La Voie » (déc. 2026), Juan Branco prévoit ce tribunal spécial limité à dix ans."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose que de grands propriétaires de médias nommément cités rétrocèdent gratuitement leurs participations, afin de transformer les médias en coopératives ?",
+          "choices": [
+            "Jean-Luc Mélenchon",
+            "Juan Branco",
+            "Raphaël Glucksmann",
+            "Natacha Polony"
+          ],
+          "answer": 1,
+          "explanation": "Selon son programme « La Voie » (déc. 2026), Juan Branco vise les grands actionnaires de médias, via un référendum."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de produire en France un million de petits véhicules électriques par an, vendus environ 10 000 euros après aides de l'État ?",
+          "choices": [
+            "Marine Le Pen",
+            "Raphaël Glucksmann",
+            "Fabien Roussel",
+            "Édouard Philippe"
+          ],
+          "answer": 2,
+          "explanation": "Selon les positions publiques du PCF (oct. 2026), Fabien Roussel défend ce million de petits véhicules électriques à environ 10 000 € après aides."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de créer 60 000 postes de policiers, gendarmes et douaniers de proximité, notamment contre le narcotrafic ?",
+          "choices": [
+            "Bruno Retailleau",
+            "Marine Le Pen",
+            "Éric Zemmour",
+            "Fabien Roussel"
+          ],
+          "answer": 3,
+          "explanation": "Selon ses positions publiques, Fabien Roussel a présenté ce plan de 60 000 postes de proximité (franceinfo, nov. 2026)."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose un moratoire « total et définitif » sur l'éolien et le démantèlement des éoliennes déjà installées ?",
+          "choices": [
+            "Florian Philippot",
+            "Marine Le Pen",
+            "Éric Zemmour",
+            "Nicolas Dupont-Aignan"
+          ],
+          "answer": 0,
+          "explanation": "Selon le projet des Patriotes (2026-2027), Florian Philippot veut arrêter l'éolien et démanteler les installations existantes."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de sortir de l'Organisation mondiale de la santé et de dénoncer le traité mondial sur les pandémies ?",
+          "choices": [
+            "Éric Zemmour",
+            "Florian Philippot",
+            "Marine Le Pen",
+            "Natacha Polony"
+          ],
+          "answer": 1,
+          "explanation": "Selon le projet des Patriotes (2026-2027), Florian Philippot défend la sortie de l'OMS."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui s'engage à interdire le Black Friday en le reconnaissant comme une pratique commerciale agressive et trompeuse ?",
+          "choices": [
+            "Jean-Luc Mélenchon",
+            "Raphaël Glucksmann",
+            "Delphine Batho",
+            "Natacha Polony"
+          ],
+          "answer": 2,
+          "explanation": "Selon son communiqué de campagne (nov. 2026), Delphine Batho veut interdire le Black Friday et revenir aux soldes légaux."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de créer un ministère régalien de la résilience et de la sécurité civile, avec 20 000 pompiers professionnels et 50 000 pompiers volontaires supplémentaires ?",
+          "choices": [
+            "Raphaël Glucksmann",
+            "Édouard Philippe",
+            "Dominique de Villepin",
+            "Delphine Batho"
+          ],
+          "answer": 3,
+          "explanation": "Selon ses positions publiques (sept. 2026), Delphine Batho défend ce ministère et ces renforts de pompiers."
         }
       ]
     },
@@ -2283,6 +2619,1048 @@
           "explanation": "L'hymne britannique, mélodie traditionnelle publiée en 1744, auteur inconnu.",
           "notes": "G4:1 G4:1 A4:1 F#4:1 G4:1 A4:1 B4:1.5 B4:0.5 C5:1 B4:1 A4:1 G4:1 A4:1 G4:1 F#4:1 G4:2",
           "tempo": 84
+        }
+      ]
+    },
+    {
+      "id": "expressions",
+      "label": "Expressions françaises",
+      "icon": "🗣️",
+      "questions": [
+        {
+          "category": "Expressions françaises",
+          "question": "Que signifie « poser un lapin » à quelqu’un ?",
+          "choices": [
+            "Lui offrir un animal de compagnie",
+            "Ne pas venir à un rendez-vous prévu",
+            "Lui raconter une histoire incroyable",
+            "Le laisser gagner facilement"
+          ],
+          "answer": 1,
+          "explanation": "On laisse l’autre attendre en vain. L’origine exacte de l’expression reste incertaine."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Avoir le cafard, c’est…",
+          "choices": [
+            "Être très en colère",
+            "Avoir très faim",
+            "Être triste ou déprimé",
+            "Être particulièrement rusé"
+          ],
+          "answer": 2,
+          "explanation": "L’insecte noir évoque les idées noires ; l’expression s’est répandue au XIXe siècle."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Que fait-on quand on « baye aux corneilles » ?",
+          "choices": [
+            "On regarde distraitement en l’air, bouche bée",
+            "On crie pour faire fuir les oiseaux",
+            "On écoute attentivement une conversation",
+            "On attend patiemment son tour"
+          ],
+          "answer": 0,
+          "explanation": "« Bayer » signifie rester bouche ouverte ; on a l’air absent et rêveur."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Avoir un chat dans la gorge signifie…",
+          "choices": [
+            "Avoir très soif",
+            "Ne pas oser parler",
+            "Avoir avalé de travers",
+            "Être enroué"
+          ],
+          "answer": 3,
+          "explanation": "La voix est voilée ou enrouée. L’origine de cette image est incertaine."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Si un objet « coûte les yeux de la tête », il est…",
+          "choices": [
+            "Très fragile",
+            "Très cher",
+            "Très rare mais gratuit",
+            "Très difficile à transporter"
+          ],
+          "answer": 1,
+          "explanation": "L’expression exagère son prix, comme s’il fallait donner ce qu’on a de plus précieux."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Avoir la tête dans les nuages, c’est être…",
+          "choices": [
+            "Très organisé",
+            "Très fatigué",
+            "Distrait et rêveur",
+            "Particulièrement fier"
+          ],
+          "answer": 2,
+          "explanation": "On semble loin de la réalité, perdu dans ses pensées."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "« Mettre la charrue avant les bœufs » signifie…",
+          "choices": [
+            "Faire les choses dans le mauvais ordre",
+            "Travailler plus vite que prévu",
+            "Refuser de commencer un travail",
+            "Demander de l’aide avant d’essayer"
+          ],
+          "answer": 0,
+          "explanation": "Normalement, les bœufs tirent la charrue : il faut respecter l’ordre logique des étapes."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Vendre la mèche, c’est…",
+          "choices": [
+            "Changer d’avis au dernier moment",
+            "Faire semblant de ne rien savoir",
+            "Éteindre une bougie trop tôt",
+            "Révéler un secret"
+          ],
+          "answer": 3,
+          "explanation": "L’image vient des mines ou des canons : révéler la mèche, c’était trahir un dispositif secret."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Prendre ses jambes à son cou signifie…",
+          "choices": [
+            "S’asseoir pour se reposer",
+            "S’enfuir très vite",
+            "Danser de façon acrobatique",
+            "Marcher sans but précis"
+          ],
+          "answer": 1,
+          "explanation": "L’image impossible de porter ses jambes souligne la rapidité de la fuite."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Avoir un poil dans la main, c’est être…",
+          "choices": [
+            "Très maladroit",
+            "Très généreux",
+            "Très paresseux",
+            "Très méfiant"
+          ],
+          "answer": 2,
+          "explanation": "Le poil imaginaire empêcherait de travailler : c’est une moquerie envers les paresseux."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Ne pas avoir la langue dans sa poche signifie…",
+          "choices": [
+            "Dire franchement ce que l’on pense",
+            "Parler plusieurs langues",
+            "Répéter tout ce qu’on entend",
+            "Avoir une voix très forte"
+          ],
+          "answer": 0,
+          "explanation": "La personne s’exprime sans détour, parfois avec un peu trop de franchise."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Avoir le cœur sur la main, c’est être…",
+          "choices": [
+            "Très courageux",
+            "Très amoureux",
+            "Très sensible aux critiques",
+            "Très généreux"
+          ],
+          "answer": 3,
+          "explanation": "Le cœur offert dans la main symbolise la générosité et la bienveillance."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Que signifie « passer l’éponge » ?",
+          "choices": [
+            "Nettoyer avant de partir",
+            "Pardonner et oublier une faute",
+            "Refuser de répondre",
+            "Recommencer un travail raté"
+          ],
+          "answer": 1,
+          "explanation": "Comme on efface une ardoise avec une éponge, on efface le différend."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Jeter l’éponge signifie…",
+          "choices": [
+            "Commencer un grand ménage",
+            "Provoquer quelqu’un",
+            "Abandonner",
+            "Changer de stratégie"
+          ],
+          "answer": 2,
+          "explanation": "En boxe, jeter l’éponge signalait l’abandon du combat."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Avoir d’autres chats à fouetter signifie…",
+          "choices": [
+            "Avoir des choses plus importantes à faire",
+            "Être débordé par ses animaux",
+            "Chercher quelqu’un à punir",
+            "Éviter un travail désagréable"
+          ],
+          "answer": 0,
+          "explanation": "On a d’autres priorités. L’origine précise de l’image reste incertaine."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Chercher midi à quatorze heures, c’est…",
+          "choices": [
+            "Être toujours en retard",
+            "Vouloir déjeuner très tard",
+            "Refuser une évidence",
+            "Compliquer inutilement les choses"
+          ],
+          "answer": 3,
+          "explanation": "Midi est facile à trouver : inutile de chercher une difficulté là où il n’y en a pas."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Mettre de l’eau dans son vin signifie…",
+          "choices": [
+            "Devenir plus exigeant",
+            "Modérer ses exigences ou sa colère",
+            "Cacher la vérité",
+            "Faire une mauvaise affaire"
+          ],
+          "answer": 1,
+          "explanation": "Diluer le vin le rend moins fort, comme on adoucit sa position."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Avoir un coup de foudre, c’est…",
+          "choices": [
+            "Être frappé par une idée géniale",
+            "Perdre soudainement connaissance",
+            "Tomber amoureux brusquement",
+            "Recevoir une très mauvaise nouvelle"
+          ],
+          "answer": 2,
+          "explanation": "L’amour arrive soudainement, avec la force et la rapidité de la foudre."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Rouler quelqu’un dans la farine signifie…",
+          "choices": [
+            "Le tromper",
+            "Le féliciter chaleureusement",
+            "Le faire attendre longtemps",
+            "L’aider à cuisiner"
+          ],
+          "answer": 0,
+          "explanation": "On le dupe par une ruse. L’origine exacte de l’image est incertaine."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Mettre les pieds dans le plat, c’est…",
+          "choices": [
+            "Arriver en retard à table",
+            "Aborder maladroitement un sujet délicat",
+            "Faire une promesse impossible",
+            "Refuser de participer à une discussion"
+          ],
+          "answer": 1,
+          "explanation": "On dit franchement ou maladroitement ce qu’il aurait fallu éviter. L’origine est incertaine."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Donner sa langue au chat signifie…",
+          "choices": [
+            "Révéler un secret",
+            "Renoncer à deviner une réponse",
+            "Ne plus vouloir parler",
+            "Demander conseil à un animal"
+          ],
+          "answer": 1,
+          "explanation": "On abandonne la devinette et on demande la solution. L’origine reste incertaine."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Avoir une faim de loup, c’est…",
+          "choices": [
+            "Manger uniquement de la viande",
+            "Refuser de partager son repas",
+            "Avoir très faim",
+            "Avoir peur de manquer de nourriture"
+          ],
+          "answer": 2,
+          "explanation": "Le loup symbolise un appétit énorme et pressant."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Prendre le taureau par les cornes signifie…",
+          "choices": [
+            "Affronter directement un problème",
+            "Provoquer quelqu’un de plus fort",
+            "Prendre un risque inutile",
+            "S’occuper d’un animal dangereux"
+          ],
+          "answer": 0,
+          "explanation": "On s’attaque courageusement à la difficulté au lieu de l’éviter."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Être au bout du rouleau signifie…",
+          "choices": [
+            "Avoir terminé un livre",
+            "Être sur le point de réussir",
+            "Ne plus savoir quoi inventer",
+            "Être épuisé ou à bout de ressources"
+          ],
+          "answer": 3,
+          "explanation": "On n’en peut plus, physiquement, moralement ou financièrement. L’origine est incertaine."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Filer à l’anglaise signifie…",
+          "choices": [
+            "Parler anglais très vite",
+            "Partir discrètement sans dire au revoir",
+            "Voyager sans bagages",
+            "Éviter de payer l’addition"
+          ],
+          "answer": 1,
+          "explanation": "Petit clin d’œil : en anglais, on dit « take French leave », filer à la française."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Faire la sourde oreille, c’est…",
+          "choices": [
+            "Écouter très attentivement",
+            "Ne pas entendre à cause du bruit",
+            "Faire semblant de ne pas entendre",
+            "Demander de répéter plus fort"
+          ],
+          "answer": 2,
+          "explanation": "On entend très bien, mais on choisit d’ignorer la demande ou la remarque."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Avoir les yeux plus gros que le ventre signifie…",
+          "choices": [
+            "Se servir plus qu’on ne peut manger",
+            "Regarder sans écouter",
+            "Être très curieux",
+            "Avoir une excellente vue"
+          ],
+          "answer": 0,
+          "explanation": "L’envie dépasse la capacité réelle, surtout devant une assiette bien remplie."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "« Tu me casses les pieds ! » signifie…",
+          "choices": [
+            "Tu me fais très mal",
+            "Tu m’empêches de marcher",
+            "Tu me surprends beaucoup",
+            "Tu m’énerves"
+          ],
+          "answer": 3,
+          "explanation": "C’est une façon familière de dire que quelqu’un agace ou importune. L’origine est incertaine."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Mettre la main à la pâte signifie…",
+          "choices": [
+            "Goûter avant les autres",
+            "Participer activement à un travail",
+            "Faire une erreur de cuisine",
+            "Prendre la part des autres"
+          ],
+          "answer": 1,
+          "explanation": "Comme le boulanger qui pétrit, on ne se contente pas de regarder : on aide."
+        },
+        {
+          "category": "Expressions françaises",
+          "question": "Tirer les vers du nez à quelqu’un, c’est…",
+          "choices": [
+            "Le soigner sans son accord",
+            "Lui faire perdre patience",
+            "Lui soutirer des informations",
+            "Le persuader de changer d’avis"
+          ],
+          "answer": 2,
+          "explanation": "On lui arrache peu à peu ce qu’il ne voulait pas dire. L’origine exacte est incertaine."
+        }
+      ]
+    },
+    {
+      "id": "cuisine",
+      "label": "Cuisine et gourmandises",
+      "icon": "🍳",
+      "questions": [
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Que symbolisent les 13 desserts de Noël en Provence ?",
+          "choices": [
+            "Jésus et les douze apôtres",
+            "Les treize régions de France",
+            "Les treize jours de fête",
+            "Les treize ingrédients du repas"
+          ],
+          "answer": 0,
+          "explanation": "Ils représentent Jésus entouré des douze apôtres."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "De quelle ville la bouillabaisse est-elle originaire ?",
+          "choices": [
+            "Nice",
+            "Marseille",
+            "Toulon",
+            "Sète"
+          ],
+          "answer": 1,
+          "explanation": "Cette soupe de poissons au safran est marseillaise."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quel ingrédient ne fait pas partie de la ratatouille traditionnelle ?",
+          "choices": [
+            "Aubergine",
+            "Courgette",
+            "Pomme de terre",
+            "Poivron"
+          ],
+          "answer": 2,
+          "explanation": "Elle associe notamment aubergine, courgette, poivron, tomate et oignon."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Avec quelle farine prépare-t-on la socca niçoise ?",
+          "choices": [
+            "Farine de blé",
+            "Farine de maïs",
+            "Farine de riz",
+            "Farine de pois chiches"
+          ],
+          "answer": 3,
+          "explanation": "La socca est une galette de farine de pois chiches et d’huile d’olive."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quelle ville est réputée pour ses calissons ?",
+          "choices": [
+            "Aix-en-Provence",
+            "Avignon",
+            "Arles",
+            "Antibes"
+          ],
+          "answer": 0,
+          "explanation": "Le calisson d’Aix associe amandes broyées et melon confit."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quel est l’ingrédient principal de la tapenade ?",
+          "choices": [
+            "Tomate séchée",
+            "Olive",
+            "Poivron rouge",
+            "Aubergine"
+          ],
+          "answer": 1,
+          "explanation": "La tapenade est principalement composée d’olives, avec câpres et anchois."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quel ingrédient donne son goût caractéristique à l’aïoli ?",
+          "choices": [
+            "Citron",
+            "Persil",
+            "Ail",
+            "Moutarde"
+          ],
+          "answer": 2,
+          "explanation": "L’aïoli est une émulsion d’ail et d’huile d’olive."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Que trouve-t-on traditionnellement sur une pissaladière niçoise ?",
+          "choices": [
+            "Tomates et mozzarella",
+            "Champignons et crème",
+            "Pommes de terre et lardons",
+            "Oignons confits, anchois et olives noires"
+          ],
+          "answer": 3,
+          "explanation": "La pissaladière est garnie d’oignons confits, d’anchois et d’olives noires."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quelle viande mijote dans une daube provençale ?",
+          "choices": [
+            "Bœuf",
+            "Poulet",
+            "Canard",
+            "Agneau"
+          ],
+          "answer": 0,
+          "explanation": "La daube provençale est un bœuf mijoté longuement au vin rouge."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quel aromate est indispensable dans le pistou provençal ?",
+          "choices": [
+            "Menthe",
+            "Basilic",
+            "Coriandre",
+            "Estragon"
+          ],
+          "answer": 1,
+          "explanation": "Le pistou associe basilic, ail et huile d’olive."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quel parfum caractérise les navettes de Marseille ?",
+          "choices": [
+            "Vanille",
+            "Citron",
+            "Fleur d’oranger",
+            "Cannelle"
+          ],
+          "answer": 2,
+          "explanation": "Ces biscuits en forme de barque sont parfumés à la fleur d’oranger."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quel ingrédient donne son nom à la pompe à huile provençale ?",
+          "choices": [
+            "Beurre",
+            "Crème fraîche",
+            "Saindoux",
+            "Huile d’olive"
+          ],
+          "answer": 3,
+          "explanation": "Cette brioche de Noël est préparée à l’huile d’olive et souvent parfumée à l’anis."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Comment se présente la panisse marseillaise ?",
+          "choices": [
+            "En bâtonnets frits de pois chiches",
+            "En soupe de légumes",
+            "En tarte aux oignons",
+            "En gratin de pommes de terre"
+          ],
+          "answer": 0,
+          "explanation": "La pâte de pois chiches refroidie est découpée puis frite."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Qu’est-ce qu’un tian provençal ?",
+          "choices": [
+            "Un fromage de chèvre",
+            "Un gratin de légumes cuit au four",
+            "Une soupe de poisson",
+            "Un dessert aux fruits confits"
+          ],
+          "answer": 1,
+          "explanation": "Le tian désigne à la fois le plat en terre et le gratin de légumes."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quel poisson compose la brandade de Nîmes ?",
+          "choices": [
+            "Thon",
+            "Sardine",
+            "Morue",
+            "Maquereau"
+          ],
+          "answer": 2,
+          "explanation": "La brandade est une émulsion de morue et d’huile d’olive."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quelle viande entre dans la gardiane camarguaise ?",
+          "choices": [
+            "Porc",
+            "Veau",
+            "Mouton",
+            "Taureau"
+          ],
+          "answer": 3,
+          "explanation": "La gardiane est un ragoût de taureau mijoté au vin rouge."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quel légume sec est au cœur du cassoulet ?",
+          "choices": [
+            "Haricot blanc",
+            "Lentille verte",
+            "Pois cassé",
+            "Fève"
+          ],
+          "answer": 0,
+          "explanation": "Le cassoulet repose sur des haricots blancs mijotés avec des viandes."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "La choucroute alsacienne est préparée à partir de quel légume fermenté ?",
+          "choices": [
+            "Carotte",
+            "Chou",
+            "Navet",
+            "Poireau"
+          ],
+          "answer": 1,
+          "explanation": "Le chou émincé fermente dans une saumure avant d’être cuisiné."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Avec quoi sert-on traditionnellement la raclette ?",
+          "choices": [
+            "Riz et petits pois",
+            "Pâtes et tomates",
+            "Pommes de terre et charcuterie",
+            "Pain grillé et confiture"
+          ],
+          "answer": 2,
+          "explanation": "Le fromage fondu accompagne pommes de terre, charcuterie et cornichons."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Dans quel liquide mijote le bœuf bourguignon ?",
+          "choices": [
+            "Cidre",
+            "Bière blonde",
+            "Bouillon de volaille",
+            "Vin rouge"
+          ],
+          "answer": 3,
+          "explanation": "Le bœuf bourguignon mijote longuement dans du vin rouge."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quel ingrédient garnit la quiche lorraine traditionnelle ?",
+          "choices": [
+            "Lardons",
+            "Saumon fumé",
+            "Thon",
+            "Jambon cru"
+          ],
+          "answer": 0,
+          "explanation": "Elle associe pâte brisée, lardons, œufs et crème."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quel fruit parfume la crêpe Suzette ?",
+          "choices": [
+            "Pomme",
+            "Orange",
+            "Poire",
+            "Fraise"
+          ],
+          "answer": 1,
+          "explanation": "Elle est nappée d’un beurre sucré à l’orange."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quelle particularité distingue la tarte Tatin ?",
+          "choices": [
+            "Elle est garnie de meringue",
+            "Elle contient de la crème pâtissière",
+            "Elle est démoulée à l’envers",
+            "Elle est cuite sans pâte"
+          ],
+          "answer": 2,
+          "explanation": "Les pommes caramélisées cuisent sous la pâte, puis la tarte est retournée."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quelle pâte compose un mille-feuille ?",
+          "choices": [
+            "Pâte brisée",
+            "Pâte sablée",
+            "Pâte à choux",
+            "Pâte feuilletée"
+          ],
+          "answer": 3,
+          "explanation": "Il alterne pâte feuilletée croustillante et crème pâtissière."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quelle pâte utilise-t-on pour préparer un éclair ?",
+          "choices": [
+            "Pâte à choux",
+            "Pâte feuilletée",
+            "Pâte levée",
+            "Pâte sablée"
+          ],
+          "answer": 0,
+          "explanation": "L’éclair est un chou allongé garni de crème et glacé."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Combien de temps faut-il environ pour cuire un œuf dur dans l’eau bouillante ?",
+          "choices": [
+            "3 minutes",
+            "9 à 10 minutes",
+            "15 minutes",
+            "20 minutes"
+          ],
+          "answer": 1,
+          "explanation": "Neuf à dix minutes suffisent pour un jaune bien cuit."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Que signifie « al dente » pour des pâtes ?",
+          "choices": [
+            "Très molles",
+            "Cuites au four",
+            "Encore légèrement fermes sous la dent",
+            "Sans sel"
+          ],
+          "answer": 2,
+          "explanation": "Les pâtes al dente restent fermes sans être crues."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Avec quoi prépare-t-on une sauce béchamel ?",
+          "choices": [
+            "Œufs et citron",
+            "Crème et champignons",
+            "Tomates et basilic",
+            "Beurre, farine et lait"
+          ],
+          "answer": 3,
+          "explanation": "On délaye un roux beurre-farine avec du lait chaud."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "Quel ingrédient permet l’émulsion d’une mayonnaise maison ?",
+          "choices": [
+            "Jaune d’œuf",
+            "Blanc d’œuf",
+            "Lait",
+            "Farine"
+          ],
+          "answer": 0,
+          "explanation": "Le jaune d’œuf lie progressivement l’huile versée en filet."
+        },
+        {
+          "category": "Cuisine et gourmandises",
+          "question": "De quel lait est fait le roquefort ?",
+          "choices": [
+            "Lait de vache",
+            "Lait de brebis",
+            "Lait de chèvre",
+            "Lait de bufflonne"
+          ],
+          "answer": 1,
+          "explanation": "Le roquefort est un fromage de lait de brebis affiné dans des caves."
+        }
+      ]
+    },
+    {
+      "id": "vrai-faux",
+      "label": "Vrai ou faux",
+      "icon": "✅❌",
+      "duration": 3,
+      "questions": [
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : la tour Eiffel peut grandir d’environ 15 centimètres en été ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. Sous l’effet de la chaleur, le fer se dilate et la tour peut gagner jusqu’à une quinzaine de centimètres."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : un poisson rouge ne se souvient de rien pendant plus de trois secondes ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Des expériences montrent qu’il peut mémoriser des informations pendant plusieurs mois."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : une pieuvre possède trois cœurs ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. Deux cœurs envoient le sang vers les branchies et le troisième le distribue au reste du corps."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : les chauves-souris sont aveugles ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Elles voient, et beaucoup utilisent aussi l’écholocation pour se repérer dans l’obscurité."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : Cléopâtre a vécu plus près, dans le temps, de l’invention du smartphone que de la construction de la grande pyramide de Gizeh ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. La pyramide date d’environ 2560 av. J.-C., Cléopâtre du Ier siècle av. J.-C. et le smartphone du XXIe siècle."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : la Grande Muraille de Chine est visible à l’œil nu depuis la Lune ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Elle est beaucoup trop étroite pour être distinguée à l’œil nu à cette distance."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : les requins sont apparus avant les arbres ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. Les premiers requins datent d’environ 450 millions d’années, contre environ 390 millions pour les premiers arbres."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : nous n’utilisons que 10 % de notre cerveau ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. L’imagerie cérébrale montre que pratiquement toutes les régions du cerveau sont actives au cours d’une journée."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : les crottes du wombat ont une forme cubique ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. Leur forme particulière est produite dans la dernière partie de son intestin."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : la couleur rouge met les taureaux en colère ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Les taureaux distinguent mal le rouge ; ce sont surtout les mouvements du tissu qui attirent leur attention."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : botaniquement, la banane est une baie, mais pas la fraise ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. La banane répond à la définition botanique d’une baie, tandis que la fraise est un fruit complexe."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : les autruches enterrent leur tête dans le sable lorsqu’elles ont peur ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Elles peuvent baisser la tête ou s’occuper de leurs œufs au sol, mais elles ne l’enterrent pas pour se cacher."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : la Lune s’éloigne de la Terre d’environ 3,8 centimètres chaque année ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. Cette distance est mesurée précisément grâce à des réflecteurs posés sur la Lune."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : il fait chaud en été parce que la Terre est alors beaucoup plus proche du Soleil ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Les saisons sont principalement causées par l’inclinaison de l’axe de rotation de la Terre."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : on enseignait déjà à l’université d’Oxford avant la fondation de la capitale aztèque Tenochtitlan ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. L’enseignement à Oxford est attesté dès 1096, alors que Tenochtitlan a été fondée en 1325."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : Napoléon était exceptionnellement petit pour son époque ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Il mesurait environ 1,68 m, une taille proche de la moyenne des hommes français de son temps."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : l’Australie est plus large que le diamètre de la Lune ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. L’Australie mesure environ 4 000 km d’est en ouest, contre 3 475 km pour le diamètre lunaire."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : le verre des vitraux anciens coule lentement comme un liquide, ce qui explique son épaisseur irrégulière ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Ces irrégularités viennent surtout des méthodes anciennes de fabrication du verre."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : une girafe possède le même nombre de vertèbres cervicales qu’un humain ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. Elles en ont généralement sept, mais chacune est beaucoup plus longue que chez l’humain."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : la foudre ne frappe jamais deux fois au même endroit ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Les bâtiments élevés, comme l’Empire State Building, peuvent être frappés plusieurs fois par an."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : la densité moyenne de Saturne est inférieure à celle de l’eau ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. Sa densité moyenne est d’environ 0,69 g/cm³, contre environ 1 g/cm³ pour l’eau."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : les Vikings portaient des casques à cornes au combat ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Aucune preuve archéologique ne montre qu’ils portaient de tels casques pendant les batailles."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : des tardigrades ont survécu à une exposition directe au vide spatial ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. Lors d’une expérience menée en 2007, certains ont survécu puis se sont reproduits après leur retour sur Terre."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : nous avalons en moyenne huit araignées par an pendant notre sommeil ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Cette affirmation très répandue n’est appuyée par aucune étude sérieuse."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : une rotation complète de Vénus dure plus longtemps que son année ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. Vénus met environ 243 jours terrestres à tourner sur elle-même et 225 jours à faire le tour du Soleil."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : la face cachée de la Lune est toujours plongée dans l’obscurité ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Elle reçoit autant de lumière solaire que l’autre face ; elle est simplement invisible depuis la Terre."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : le sommet du Chimborazo est plus éloigné du centre de la Terre que celui de l’Everest ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. Bien qu’il soit moins haut au-dessus du niveau de la mer, le Chimborazo profite du renflement équatorial de la Terre."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : manger beaucoup de carottes donne une vision nocturne exceptionnelle ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. La vitamine A aide à éviter certains troubles de la vision, mais elle ne procure pas une vision nocturne surhumaine."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : du miel conservé à l’abri de l’humidité peut rester comestible pendant des milliers d’années ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 0,
+          "explanation": "Vrai. Sa faible teneur en eau et son acidité empêchent la plupart des micro-organismes de s’y développer."
+        },
+        {
+          "category": "Vrai ou faux",
+          "question": "Vrai ou faux : Albert Einstein était mauvais en mathématiques à l’école ?",
+          "choices": [
+            "Vrai",
+            "Faux"
+          ],
+          "answer": 1,
+          "explanation": "Faux. Il excellait en mathématiques et avait appris le calcul différentiel et intégral dès l’adolescence."
         }
       ]
     }

@@ -27,7 +27,7 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
     for (let i = 0; i < 50; i++) { try { const r = await fetch(BASE + '/health'); if (r.ok) break; } catch (_) {} await sleep(200); }
     const health = await (await fetch(BASE + '/health')).json();
     check(`serveur démarré, ${health.questions} questions`, health.ok && health.questions >= 120);
-    check('6 thèmes exposés (dont musique)', Array.isArray(health.themes) && health.themes.length === 6 && health.themes.every(t => t.count >= 20) && health.themes.some(t => t.id === 'musique' && t.count >= 24));
+    check('9 thèmes exposés (dont musique, expressions, cuisine, vrai/faux)', Array.isArray(health.themes) && health.themes.length === 9 && health.themes.every(t => t.count >= 20) && health.themes.some(t => t.id === 'musique' && t.count >= 24));
     const home = await (await fetch(BASE + '/')).text();
     check('page HTML servie', home.includes('Quiz de Noël'));
     check('lecteur blind test dans la page (WebAudio + réécoute)', home.includes('playNotes') && home.includes('audioBox') && home.includes('réécoute libre'));
@@ -38,7 +38,20 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
         q.notes.trim().split(/\s+/).every(tok => noteRe.test(tok)) &&
         q.choices.length === 4 && q.choices.every(c => c.includes(' — ')) && new Set(q.choices).size === 4));
 
+    check('lien invitation rejoindre-seulement dans la page', home.includes('inviteCode') && home.includes('inviteHome') && home.includes('Vous êtes invité à jouer') && home.includes('Ce lien ne sert qu'));
+    const inv404 = await fetch(BASE + '/api/invite?code=ZZZZ');
+    check('invitation partie introuvable: 404 clair', inv404.status === 404 && (await inv404.json()).exists === false);
+    const pol = _qd.themes.find(t => t.id === 'politique');
+    const candCount = {};
+    pol.questions.forEach(q => { const c = q.choices[q.answer]; candCount[c] = (candCount[c] || 0) + 1; });
+    check(`politique élargie: ${pol.questions.length} questions, ${Object.keys(candCount).length} candidats bonnes réponses`,
+      pol.questions.length >= 48 && Object.keys(candCount).length >= 12 &&
+      pol.questions.every(q => q.choices.length === 4 && new Set(q.choices).size === 4));
+    check('politique: aucune question en double', new Set(pol.questions.map(q => q.question)).size === pol.questions.length);
+
     const a = (await api('/api/create', { name: 'Alice', count: 3, duration: 10, themes: ['provence'] })).d;
+    const inv = await (await fetch(BASE + '/api/invite?code=' + a.code)).json();
+    check('invitation valide: partie joignable, hôte nommé', inv.exists && inv.joinable && inv.hostName === 'Alice' && inv.players === 1);
     const alice = { code: a.code, playerId: a.playerId, token: a.token };
     check('partie créée, code 4 lettres', /^[A-Z]{4}$/.test(a.code));
     const b = (await api('/api/join', { code: a.code, name: 'Bob' })).d;
@@ -129,6 +142,52 @@ async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, n
       mst.phase === 'reveal' && mst.reveal.explanation.length > 10 &&
       mst.reveal.results.find(r => r.id === melo.playerId).correct &&
       !mst.reveal.results.find(r => r.id === audi.playerId).correct);
+
+    // Tirage aléatoire sans répétition : 10 questions politique, toutes distinctes
+    const r1 = (await api('/api/create', { name: 'Hasard', count: 10, duration: 10, themes: ['politique'] })).d;
+    const hasard = { code: r1.code, playerId: r1.playerId, token: r1.token };
+    await api('/api/start', hasard);
+    const seenQ = [];
+    for (let i = 0; i < 10; i++) {
+      const s = await stateOf(hasard);
+      seenQ.push(s.question.question);
+      await api('/api/answer', { ...hasard, choice: correctChoice(s) });
+      await api('/api/next', hasard);
+    }
+    check('tirage aléatoire sans répétition dans une partie (10 questions distinctes)', new Set(seenQ).size === 10);
+    const invStarted = await (await fetch(BASE + '/api/invite?code=' + r1.code)).json();
+    check('invitation partie terminée: non joignable', invStarted.exists && !invStarted.joinable && invStarted.phase === 'finished');
+    const joinLate = await api('/api/join', { code: r1.code, name: 'Retardataire' });
+    check('rejoindre une partie terminée refusé avec message clair', joinLate.status === 409 && /terminée/.test(joinLate.d.error));
+
+    // Vrai ou faux : 2 choix, 3 secondes imposées, 50/50 refusé sans consommer
+    const vf = _qd.themes.find(t => t.id === 'vrai-faux');
+    check('vrai/faux: 30 questions, 2 choix, durée thème 3 s, équilibre 15/15',
+      vf && vf.duration === 3 && vf.questions.length === 30 &&
+      vf.questions.every(q => q.choices.length === 2 && q.choices[0] === 'Vrai' && q.choices[1] === 'Faux') &&
+      vf.questions.filter(q => q.answer === 0).length === 15);
+    const v1 = (await api('/api/create', { name: 'Rapide', count: 2, duration: 30, themes: ['vrai-faux'] })).d;
+    const rapide = { code: v1.code, playerId: v1.playerId, token: v1.token };
+    const v2 = (await api('/api/join', { code: v1.code, name: 'Éclair' })).d;
+    const eclair = { code: v2.code, playerId: v2.playerId, token: v2.token };
+    await api('/api/start', rapide);
+    let vst = await stateOf(rapide);
+    check('vrai/faux: minuteur 3 s malgré réglage hôte 30 s', vst.questionDuration === 3 && vst.endsAt - vst.serverNow > 2000 && vst.endsAt - vst.serverNow <= 3000 && vst.question.choices.length === 2);
+    const fiftyVF = await api('/api/joker', { ...rapide, type: 'fifty' });
+    vst = await stateOf(rapide);
+    check('50/50 refusé en vrai/faux, joker conservé', fiftyVF.status === 409 && vst.me.jokers.fifty === true);
+    check('doubler accepté en vrai/faux', (await api('/api/joker', { ...rapide, type: 'double' })).status === 200);
+    const vc = correctChoice(vst);
+    await api('/api/answer', { ...rapide, choice: vc });
+    await api('/api/answer', { ...eclair, choice: (vc + 1) % 2 });
+    vst = await stateOf(rapide);
+    const vr = vst.reveal.results.find(r => r.id === rapide.playerId);
+    check('vrai/faux: révélation, points 500-1000 doublés selon rapidité', vst.phase === 'reveal' && vr.correct && vr.gained >= 1000 && vr.gained <= 2000 && vst.reveal.explanation.length > 10);
+    // Expiration automatique après 3 s sur la question suivante
+    await api('/api/next', rapide);
+    await sleep(3600);
+    vst = await stateOf(rapide);
+    check('vrai/faux: révélation automatique après 3 s sans réponse', vst.phase === 'reveal' && vst.qIndex === 1);
 
     // Fichier audio personnel : service /audio/ + requêtes Range, traversée refusée
     const fixture = path.join(__dirname, '..', 'public', 'audio', 'test-son.wav');

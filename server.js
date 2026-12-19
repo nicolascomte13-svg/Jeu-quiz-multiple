@@ -10,8 +10,8 @@ const questionsData = JSON.parse(fs.readFileSync(path.join(ROOT, 'questions.json
 // Format actuel : { themes: [{ id, label, icon, questions: [...] }] }
 // Ancien format accepté : { questions: [...] } (regroupé par category)
 const THEMES = Array.isArray(questionsData.themes) ? questionsData.themes.map(t => ({
-  id: String(t.id), label: String(t.label || t.id), icon: t.icon || '❓',
-  questions: (t.questions || []).map(q => ({ ...q, category: q.category || t.label, themeId: String(t.id), themeLabel: String(t.label || t.id) }))
+  id: String(t.id), label: String(t.label || t.id), icon: t.icon || '❓', duration: Number(t.duration) > 0 ? Number(t.duration) : null,
+  questions: (t.questions || []).map(q => ({ ...q, category: q.category || t.label, themeId: String(t.id), themeLabel: String(t.label || t.id), duration: Number(q.duration) > 0 ? Number(q.duration) : (Number(t.duration) > 0 ? Number(t.duration) : null) }))
 })) : [...new Set((questionsData.questions || []).map(q => q.category || 'Divers'))].map((label, i) => ({
   id: 'theme' + i, label, icon: '❓',
   questions: questionsData.questions.filter(q => (q.category || 'Divers') === label).map(q => ({ ...q, themeId: 'theme' + i, themeLabel: label }))
@@ -57,8 +57,8 @@ function leaderboard(game) {
 function publicState(game, me) {
   const q = game.phase === 'question' || game.phase === 'reveal' ? game.questions[game.qIndex] : null;
   const state = {
-    code: game.code, phase: game.phase, hostId: game.hostId, duration: game.duration, count: game.count,
-    themes: game.themes, availableThemes: THEMES.map(t => ({ id: t.id, label: t.label, icon: t.icon, count: t.questions.length })),
+    code: game.code, phase: game.phase, hostId: game.hostId, duration: game.duration, questionDuration: game.currentDuration || game.duration, count: game.count,
+    themes: game.themes, availableThemes: THEMES.map(t => ({ id: t.id, label: t.label, icon: t.icon, count: t.questions.length, duration: t.duration })),
     totalQuestions: game.questions.length || game.count,
     qIndex: game.qIndex, players: leaderboard(game),
     me: me ? { id: me.id, name: me.name, score: me.score, isHost: me.id === game.hostId, jokers: me.jokers,
@@ -99,7 +99,7 @@ function prepareQuestions(game) {
     const order = shuffle(q.choices.map((_, i) => i));
     return { category: q.category, themeId: q.themeId, themeLabel: q.themeLabel, question: q.question,
       choices: order.map(i => q.choices[i]), answer: order.indexOf(q.answer), explanation: q.explanation,
-      notes: q.notes || null, tempo: q.tempo || null,
+      notes: q.notes || null, tempo: q.tempo || null, duration: q.duration || null,
       audio: q.audio ? path.basename(String(q.audio)) : null };
   });
 }
@@ -108,8 +108,10 @@ function startQuestion(game) {
   game.phase = 'question';
   game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map();
   game.blockedNow = new Set(game.blockedNext); game.blockedNext = new Set();
-  game.startedAt = Date.now(); game.endsAt = game.startedAt + game.duration * 1000;
-  game.timer = setTimeout(() => reveal(game), game.duration * 1000 + 250);
+  const q = game.questions[game.qIndex];
+  game.currentDuration = q && q.duration ? q.duration : game.duration;
+  game.startedAt = Date.now(); game.endsAt = game.startedAt + game.currentDuration * 1000;
+  game.timer = setTimeout(() => reveal(game), game.currentDuration * 1000 + 250);
   broadcast(game);
 }
 function maybeEarlyReveal(game) {
@@ -126,7 +128,7 @@ function reveal(game) {
     const a = game.answers.get(p.id);
     let gained = 0;
     if (a && a.choice === q.answer) {
-      const ratio = Math.max(0, Math.min(1, 1 - (a.at - game.startedAt) / (game.duration * 1000)));
+      const ratio = Math.max(0, Math.min(1, 1 - (a.at - game.startedAt) / ((game.currentDuration || game.duration) * 1000)));
       gained = Math.round(500 + 500 * ratio);
       if (game.doubleNow.has(p.id)) gained *= 2;
       p.score += gained;
@@ -203,6 +205,17 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, games: games.size, questions: ALL_QUESTIONS.length, themes: THEMES.map(t => ({ id: t.id, label: t.label, count: t.questions.length })) });
 
+    if (req.method === 'GET' && url.pathname === '/api/invite') {
+      // Lien d'invitation : permet à la page de savoir si la partie existe et
+      // si on peut encore la rejoindre, sans rien révéler d'autre.
+      const game = games.get(String(url.searchParams.get('code') || '').toUpperCase());
+      if (!game) return json(res, 404, { exists: false, error: 'Cette partie n\'existe plus (ou le code est faux). Demandez un nouveau lien à l\'hôte.' });
+      const host = game.players.get(game.hostId);
+      return json(res, 200, { exists: true, code: game.code, phase: game.phase,
+        joinable: game.phase === 'lobby' && game.players.size < 30,
+        players: game.players.size, hostName: host ? host.name : null });
+    }
+
     if (req.method === 'GET' && url.pathname === '/events') {
       const game = games.get(String(url.searchParams.get('code') || '').toUpperCase());
       const player = auth(game, { playerId: url.searchParams.get('playerId'), token: url.searchParams.get('token') });
@@ -223,13 +236,14 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { code: game.code, playerId: player.id, token: player.token, state: publicState(game, player) });
       }
       const game = games.get(String(body.code || '').toUpperCase());
-      if (!game) return json(res, 404, { error: 'Code de partie introuvable' });
+      if (!game) return json(res, 404, { error: 'Cette partie n\'existe plus (ou le code est faux). Demandez un nouveau lien à l\'hôte.' });
 
       if (url.pathname === '/api/join') {
         // Reconnexion si playerId+token valides, sinon nouveau joueur (lobby uniquement)
         const existing = auth(game, body);
         if (existing) { broadcast(game); return json(res, 200, { code: game.code, playerId: existing.id, token: existing.token, state: publicState(game, existing) }); }
-        if (game.phase !== 'lobby') return json(res, 409, { error: 'La partie a déjà commencé' });
+        if (game.phase === 'finished') return json(res, 409, { error: 'Cette partie est terminée. Demandez à l\'hôte de relancer et de vous renvoyer le lien.' });
+        if (game.phase !== 'lobby') return json(res, 409, { error: 'La partie a déjà commencé, on ne peut plus la rejoindre. Attendez la prochaine manche.' });
         if (game.players.size >= 30) return json(res, 409, { error: 'Partie complète (30 joueurs max)' });
         const player = newPlayer(body.name);
         game.players.set(player.id, player); broadcast(game);
@@ -262,7 +276,8 @@ const server = http.createServer(async (req, res) => {
         if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué sur cette question' });
         if (game.answers.has(player.id)) return json(res, 409, { error: 'Réponse déjà envoyée' });
         const choice = Number(body.choice);
-        if (!Number.isInteger(choice) || choice < 0 || choice > 3) return json(res, 400, { error: 'Choix invalide' });
+        const qNow = game.questions[game.qIndex];
+        if (!Number.isInteger(choice) || choice < 0 || choice >= qNow.choices.length) return json(res, 400, { error: 'Choix invalide' });
         game.answers.set(player.id, { choice, at: Date.now() });
         broadcast(game); maybeEarlyReveal(game);
         return json(res, 200, { ok: true });
@@ -279,7 +294,8 @@ const server = http.createServer(async (req, res) => {
         } else if (type === 'fifty') {
           if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué' });
           const q = game.questions[game.qIndex];
-          const wrong = shuffle([0, 1, 2, 3].filter(i => i !== q.answer)).slice(0, 2);
+          if (q.choices.length <= 2) return json(res, 409, { error: '50/50 impossible sur une question Vrai ou faux (2 choix) : joker conservé' });
+          const wrong = shuffle(q.choices.map((_, i) => i).filter(i => i !== q.answer)).slice(0, 2);
           game.fiftyHidden.set(player.id, wrong);
         } else if (type === 'block') {
           const target = game.players.get(body.targetId);

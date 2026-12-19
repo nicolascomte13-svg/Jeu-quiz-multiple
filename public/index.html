@@ -35,7 +35,7 @@ a{color:#166534;font-weight:700}
 .badge{display:inline-block;background:#166534;color:#fff;border-radius:99px;padding:3px 10px;margin:2px;font-size:.85rem;font-weight:700}
 </style></head><body><main>
 <h1>🎄 Quiz de Noël</h1>
-<div class="sub">Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël et blind test musical 🎵<br>30 secondes par question, jokers : doubler, bloquer, 50/50</div>
+<div class="sub">Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël et blind test musical 🎵<br>30 secondes par question (3 secondes pour Vrai ou faux !), jokers : doubler, bloquer, 50/50</div>
 <div id="app"></div>
 </main>
 <script>
@@ -43,6 +43,9 @@ const app=document.getElementById('app');
 let session=JSON.parse(localStorage.getItem('quizNoel')||'null');
 let state=null, es=null, timerInt=null, blockMode=false;
 const params=new URLSearchParams(location.search);
+// Lien d'invitation (?code=XXXX) : rejoindre UNIQUEMENT cette partie.
+// Aucune création possible depuis ce lien, code verrouillé.
+const inviteCode=/^[A-Z]{4}$/.test((params.get('code')||'').toUpperCase())?(params.get('code')||'').toUpperCase():null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(path,body){
   const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
@@ -57,7 +60,32 @@ function connect(){
   es.onmessage=e=>{state=JSON.parse(e.data);render();};
   es.onerror=()=>{/* EventSource reconnecte tout seul */};
 }
+async function inviteHome(error=''){
+  clearInterval(timerInt);
+  let info=null;
+  try{const r=await fetch('/api/invite?code='+inviteCode);info=await r.json();}catch(_){}
+  const joinable=info&&info.exists&&info.joinable;
+  const status=!info?'Impossible de vérifier la partie, réessayez dans un instant.'
+    :!info.exists?info.error
+    :info.phase==='finished'?'Cette partie est terminée. Demandez à l\'hôte de relancer et de vous renvoyer le lien.'
+    :info.phase!=='lobby'?'La partie a déjà commencé, on ne peut plus la rejoindre. Attendez la prochaine manche.'
+    :info.players>=30?'Cette partie est complète (30 joueurs).'
+    :`Partie de ${esc(info.hostName||'l\'hôte')} · ${info.players} joueur${info.players>1?'s':''} déjà là.`;
+  app.innerHTML=`<div class="card">
+    <h2 style="text-align:center;margin:.2em 0">🎉 Vous êtes invité à jouer !</h2>
+    <div class="small" style="text-align:center">Code de la partie</div><div class="code">${inviteCode}</div>
+    <div class="msg ${joinable?'ok':'err'}" style="text-align:center">${status}</div>
+    ${error?`<div class="msg err">${esc(error)}</div>`:''}
+    <label>Votre prénom / pseudo</label><input id="name" maxlength="24" placeholder="Ex. Marie" autocomplete="nickname" ${joinable?'':'disabled'}>
+    <button class="secondary" id="joinInvite" ${joinable?'':'disabled'}>▶️ Rejoindre la partie</button>
+    <p class="small" style="text-align:center">Ce lien ne sert qu'à rejoindre cette partie. L'hôte lancera le jeu quand tout le monde sera là.</p></div>`;
+  const btn=document.getElementById('joinInvite');
+  if(btn)btn.onclick=async()=>{try{
+    const d=await api('/api/join',{name:val('name'),code:inviteCode});saveSession(d);
+  }catch(e){inviteHome(e.message)}};
+}
 function home(error=''){
+  if(inviteCode)return inviteHome(error);
   clearInterval(timerInt);
   app.innerHTML=`<div class="card">
     ${error?`<div class="msg err">${esc(error)}</div>`:''}
@@ -159,12 +187,12 @@ function render(){
     app.innerHTML=`<div class="card"><div class="small" style="text-align:center">Code de la partie</div><div class="code">${state.code}</div>
     <p style="text-align:center">Lien à partager :<br><a href="${link}">${link}</a></p>
     <button class="secondary" id="copy">📋 Copier le lien d'invitation</button>
-    ${me.isHost?`<label>Thèmes de la partie</label><div class="themes">${state.availableThemes.map(t=>`<label class="theme ${state.themes.includes(t.id)?'':'off'}"><input type="checkbox" class="themeBox" value="${t.id}" ${state.themes.includes(t.id)?'checked':''}> ${t.icon} ${esc(t.label)}<span class="n">${t.count} q.</span></label>`).join('')}</div>
+    ${me.isHost?`<label>Thèmes de la partie</label><div class="themes">${state.availableThemes.map(t=>`<label class="theme ${state.themes.includes(t.id)?'':'off'}"><input type="checkbox" class="themeBox" value="${t.id}" ${state.themes.includes(t.id)?'checked':''}> ${t.icon} ${esc(t.label)}<span class="n">${t.count} q.${t.duration?' · '+t.duration+' s':''}</span></label>`).join('')}</div>
     <div class="row"><div><label>Nombre de questions</label><select id="countSel">${[10,15,20,30,40,60,90,120].map(n=>`<option ${n===state.count?'selected':''}>${n}</option>`).join('')}</select></div>
     <div><label>Temps par question</label><select id="durSel">${[10,20,30].map(n=>`<option value="${n}" ${n===state.duration?'selected':''}>${n} s</option>`).join('')}</select></div></div>
     <p class="small" id="poolInfo"></p>`
     :`<p>${state.availableThemes.filter(t=>state.themes.includes(t.id)).map(t=>`<span class="badge">${t.icon} ${esc(t.label)}</span>`).join('')}</p>
-    <p class="small">${state.count} questions, ${state.duration} secondes par question. Attendez que tout le monde soit là.</p>`}
+    <p class="small">${state.count} questions, ${state.duration} secondes par question (3 secondes pour Vrai ou faux). Attendez que tout le monde soit là.</p>`}
     ${me.isHost?`<button id="start">▶️ Lancer la partie (${state.players.length} joueur${state.players.length>1?'s':''})</button>`:'<div class="msg">En attente du lancement par l\'hôte…</div>'}
     <button class="secondary" id="leave">Quitter / changer de partie</button></div>${board('Joueurs')}`;
     document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(link);e.target.textContent='✅ Lien copié';}catch(_){prompt('Copiez le lien :',link)}};
@@ -195,7 +223,7 @@ function render(){
     <div class="choices">${q.choices.map((c,i)=>`<button class="choice" data-i="${i}" ${me.answered||me.blocked||me.fiftyHidden.includes(i)?'disabled':''} style="${me.fiftyHidden.includes(i)?'visibility:hidden':''}">${'ABCD'[i]}. ${esc(c)}</button>`).join('')}</div>
     <div class="jokers">
       <button class="joker ${me.doubleActive?'active':''}" id="jDouble" ${!me.jokers.double||me.answered||me.blocked?'disabled':''}>✖️2 Doubler<br><small>${me.jokers.double?'1 fois par partie':'utilisé'}</small></button>
-      <button class="joker" id="jFifty" ${!me.jokers.fifty||me.answered||me.blocked?'disabled':''}>½ 50/50<br><small>${me.jokers.fifty?'élimine 2 réponses':'utilisé'}</small></button>
+      <button class="joker" id="jFifty" ${!me.jokers.fifty||me.answered||me.blocked||q.choices.length<=2?'disabled':''}>½ 50/50<br><small>${q.choices.length<=2?'inutile en vrai/faux':me.jokers.fifty?'élimine 2 réponses':'utilisé'}</small></button>
       <button class="joker ${blockMode?'active':''}" id="jBlock" ${!me.jokers.block?'disabled':''}>🚫 Bloquer<br><small>${me.jokers.block?'un adversaire':'utilisé'}</small></button>
     </div>
     <div id="blockList"></div></div>${board()}`;
@@ -212,9 +240,9 @@ function render(){
       }
     };
     const tick=()=>{const left=Math.max(0,state.endsAt-Date.now());const bar=document.getElementById('timerBar'),num=document.getElementById('timerNum');
-      if(bar)bar.style.width=(100*left/(state.duration*1000))+'%'; if(num)num.textContent=Math.ceil(left/1000)+' s';};
+      if(bar)bar.style.width=(100*left/((state.questionDuration||state.duration)*1000))+'%'; if(num)num.textContent=Math.ceil(left/1000)+' s';};
     wireAudio(q,state.code+':'+state.qIndex,true);
-    tick(); timerInt=setInterval(tick,200);
+    tick(); timerInt=setInterval(tick,100);
     return;
   }
   if(state.phase==='reveal'){
@@ -245,11 +273,17 @@ function render(){
 }
 async function act(path){try{await api(path,{...session})}catch(e){alert(e.message)}}
 async function joker(type,targetId){try{await api('/api/joker',{...session,type,targetId})}catch(e){alert(e.message)}}
-function leave(){localStorage.removeItem('quizNoel');session=null;state=null;if(es)es.close();history.replaceState(null,'',location.pathname);home();}
+function leave(){localStorage.removeItem('quizNoel');session=null;state=null;if(es)es.close();
+  if(inviteCode){history.replaceState(null,'',location.pathname+'?code='+inviteCode);inviteHome();}
+  else{history.replaceState(null,'',location.pathname);home();}}
 (async()=>{
+  // Lien d'invitation vers une AUTRE partie que la session mémorisée :
+  // on oublie l'ancienne session, l'invitation prime (rejoindre seulement).
+  if(inviteCode&&session&&session.code!==inviteCode){localStorage.removeItem('quizNoel');session=null;}
   if(session){
     try{const d=await api('/api/join',{...session,name:'Reconnexion'});saveSession(d);return;}
-    catch(e){localStorage.removeItem('quizNoel');session=null;}
+    catch(e){localStorage.removeItem('quizNoel');session=null;
+      if(inviteCode)return inviteHome('Cette partie n\'existe plus (ou elle a été relancée). Demandez un nouveau lien à l\'hôte.');}
   }
   home();
 })();

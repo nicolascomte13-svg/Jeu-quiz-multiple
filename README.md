@@ -1,16 +1,19 @@
 # 🎄 Quiz de Noël — jeu multijoueur par navigateur
 
-Quiz en direct pour la famille, en **6 thèmes** (182 questions) que l'hôte choisit dans le lobby — un thème, plusieurs, ou tous mélangés :
+Quiz en direct pour la famille, en **9 thèmes** (300 questions) que l'hôte choisit dans le lobby — un thème, plusieurs, ou tous mélangés :
 
-- 🗳️ **Politique / programmes** (32) : une proposition est présentée, il faut deviner **qui** la propose parmi Mélenchon, Le Pen, Lisnard et Glucksmann (8 questions par candidat, ton neutre).
+- 🗳️ **Politique / programmes** (60) : une proposition est présentée, il faut deviner **qui** la propose parmi 18 candidats déclarés ou envisagés à la présidentielle 2027 (Mélenchon, Le Pen, Lisnard, Glucksmann, Philippe, Attal, Retailleau, Bertrand, Zemmour, Villepin, Dupont-Aignan, Polony — dont la suppression du bac —, Arthaud, Asselineau, Branco, Roussel, Philippot, Batho), ton neutre, propositions vérifiées dans leurs positions publiques de 2026.
 - ⚖️ **Vie courante / lois** (32) : lois existantes que presque personne ne connaît (congés payés et maladie, Sécu, route, voiture électrique, logement…).
 - 💡 **Technique du quotidien / Sud** (32) : électricité, mistral, cigales, calanques, voiture électrique… ancré à Fuveau, Aix et Marseille.
 - 🌞 **Histoire / Provence** (32) : Marseille, Aix, Fuveau, traditions et personnages provençaux.
 - 🎄 **Noël / traditions** (24) : 13 desserts, santons, Sainte-Barbe, réveillon…
+- 🗣️ **Expressions françaises** (30) : sens et origine d'expressions (« poser un lapin », « avoir le cafard », « bayer aux corneilles »…), explications amusantes, origines incertaines signalées comme telles.
+- 🍳 **Cuisine et gourmandises** (30) : plats régionaux, ingrédients, temps de cuisson et desserts, avec le Sud en bonne place (13 desserts, bouillabaisse, socca, calissons, navettes, pompe à huile…).
+- ✅❌ **Vrai ou faux** (30) : affirmations incroyables, **2 choix seulement (Vrai / Faux) et 3 secondes pour répondre**, quel que soit le temps réglé par l'hôte. Le joker 50/50 y est désactivé (inutile sur 2 choix, il n'est pas consommé) ; doubler et bloquer fonctionnent.
 - 🎵 **Musique / blind test** (30) : un extrait est joué sur chaque téléphone, il faut trouver **le titre et l'interprète/compositeur** (réponses combinées « Interprète — Titre »). Les extraits fournis sont **synthétisés par le jeu** (petit piano électronique dans le navigateur) et uniquement des mélodies **du domaine public** : chansons traditionnelles, hymnes, grands classiques, chants de Noël anciens. Aucun enregistrement protégé n'est inclus. Réécoute libre et illimitée pendant la question.
 
 - Tout le monde joue depuis son téléphone, **sans compte ni application** : un lien + un code de partie à 4 lettres.
-- **30 secondes par question** (réglable : 10 / 20 / 30 s), points selon la rapidité (500 à 1 000 pts).
+- **30 secondes par question** (réglable : 10 / 20 / 30 s), **sauf Vrai ou faux : 3 secondes imposées**. Points selon la rapidité (500 à 1 000 pts, proportionnels au temps restant, donc même barème en 3 secondes).
 - **Jokers, 1 fois chacun par partie** : ✖️2 Doubler ses points, 🚫 Bloquer un adversaire (question en cours, ou suivante s'il a déjà répondu), ½ 50/50.
 - Classement après chaque question, podium final, reconnexion automatique si le téléphone se déconnecte.
 - **Zéro dépendance** : Node.js seul, aucun `npm install` nécessaire.
@@ -62,9 +65,9 @@ Fly.io fonctionne aussi (`fly launch`, port lu depuis la variable `PORT`), mais 
 
 ## Comment jouer
 
-1. L'hôte ouvre l'URL, saisit son pseudo et clique **Créer une partie**. Dans le lobby, il coche les **thèmes** voulus, le nombre de questions (10 à 120, dans la limite des thèmes choisis) et le temps par question. Les autres joueurs voient les thèmes choisis. Quand plusieurs thèmes sont cochés, les questions sont mélangées de façon équilibrée entre thèmes, et le thème de chaque question s'affiche pendant la partie.
+1. L'hôte ouvre l'URL **sans code** (page d'accueil : création d'une partie, ou rejoindre avec un code), saisit son pseudo et clique **Créer une partie**. Dans le lobby, il coche les **thèmes** voulus, le nombre de questions (10 à 120, dans la limite des thèmes choisis) et le temps par question. Les autres joueurs voient les thèmes choisis. Quand plusieurs thèmes sont cochés, les questions sont mélangées de façon équilibrée entre thèmes, et le thème de chaque question s'affiche pendant la partie. **Tirage aléatoire à chaque partie** : les questions sont piochées au hasard sans répétition dans une même partie (relancer une partie retire un nouveau tirage), et l'ordre des 4 réponses est lui aussi mélangé à chaque fois.
 2. Il partage le lien d'invitation (il contient déjà le code) ou le code à 4 lettres.
-3. Chacun ouvre le lien, saisit un pseudo, rejoint. L'hôte clique **Lancer la partie**.
+3. Chacun ouvre le lien : il ne peut **que rejoindre cette partie** (prénom/pseudo + bouton « Rejoindre la partie », code verrouillé, aucune création d'une autre partie possible depuis ce lien ; si la partie n'existe plus, a commencé ou est terminée, un message clair l'explique). L'hôte clique **Lancer la partie**.
 4. À chaque question : répondez avant la fin du minuteur. Les jokers se jouent pendant la question, avant de répondre (le blocage peut aussi se jouer après avoir répondu).
 5. À la fin des 30 secondes (ou dès que tout le monde a répondu), la question s'arrête **pour tous en même temps** : écran de révélation commun avec la bonne réponse, qui a bien/mal répondu (réponse de chacun et points gagnés) et une explication claire pour s'instruire. **Aucun enchaînement automatique** : l'hôte passe à la question suivante avec le bouton, quand tout le monde a lu et discuté.
 6. Podium final, puis l'hôte peut relancer une partie avec les mêmes joueurs.
@@ -96,7 +99,7 @@ Fly.io fonctionne aussi (`fly launch`, port lu depuis la variable `PORT`), mais 
 
 Pour ajouter une question, copiez un bloc question dans le thème voulu. Pour créer un thème, copiez un bloc thème entier avec un nouvel `id` (sans espace ni accent) : il apparaîtra automatiquement dans le lobby.
 
-- `choices` : exactement 4 réponses.
+- `choices` : 4 réponses en général, 2 pour un thème vrai/faux. Un thème peut porter `"duration": 3` pour imposer son temps par question (en secondes), qui remplace le réglage de l'hôte.
 - `answer` : numéro de la bonne réponse en comptant **à partir de 0** (0 = première, 1 = deuxième, etc.). L'ordre des réponses est mélangé automatiquement à chaque partie, et la bonne réponse n'est jamais envoyée aux téléphones avant la fin de la question.
 - `explanation` : affichée après la question, gardez-la courte.
 - Attention aux virgules entre les questions et à ne pas en mettre après la dernière.
