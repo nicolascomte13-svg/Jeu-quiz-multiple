@@ -1,0 +1,155 @@
+# 🎄 Quiz de Noël — jeu multijoueur par navigateur
+
+Quiz en direct pour la famille, en **6 thèmes** (182 questions) que l'hôte choisit dans le lobby — un thème, plusieurs, ou tous mélangés :
+
+- 🗳️ **Politique / programmes** (32) : une proposition est présentée, il faut deviner **qui** la propose parmi Mélenchon, Le Pen, Lisnard et Glucksmann (8 questions par candidat, ton neutre).
+- ⚖️ **Vie courante / lois** (32) : lois existantes que presque personne ne connaît (congés payés et maladie, Sécu, route, voiture électrique, logement…).
+- 💡 **Technique du quotidien / Sud** (32) : électricité, mistral, cigales, calanques, voiture électrique… ancré à Fuveau, Aix et Marseille.
+- 🌞 **Histoire / Provence** (32) : Marseille, Aix, Fuveau, traditions et personnages provençaux.
+- 🎄 **Noël / traditions** (24) : 13 desserts, santons, Sainte-Barbe, réveillon…
+- 🎵 **Musique / blind test** (30) : un extrait est joué sur chaque téléphone, il faut trouver **le titre et l'interprète/compositeur** (réponses combinées « Interprète — Titre »). Les extraits fournis sont **synthétisés par le jeu** (petit piano électronique dans le navigateur) et uniquement des mélodies **du domaine public** : chansons traditionnelles, hymnes, grands classiques, chants de Noël anciens. Aucun enregistrement protégé n'est inclus. Réécoute libre et illimitée pendant la question.
+
+- Tout le monde joue depuis son téléphone, **sans compte ni application** : un lien + un code de partie à 4 lettres.
+- **30 secondes par question** (réglable : 10 / 20 / 30 s), points selon la rapidité (500 à 1 000 pts).
+- **Jokers, 1 fois chacun par partie** : ✖️2 Doubler ses points, 🚫 Bloquer un adversaire (question en cours, ou suivante s'il a déjà répondu), ½ 50/50.
+- Classement après chaque question, podium final, reconnexion automatique si le téléphone se déconnecte.
+- **Zéro dépendance** : Node.js seul, aucun `npm install` nécessaire.
+
+## Lancer en local (pour tester)
+
+```bash
+cd jeu-noel-quiz
+node server.js
+```
+
+Ouvrez http://localhost:3000 dans le navigateur. Pour tester à plusieurs sur le même réseau Wi-Fi, utilisez l'adresse IP de l'ordinateur, par exemple `http://192.168.1.20:3000`.
+
+Test automatique (simule 2 joueurs, une partie complète) :
+
+```bash
+npm test
+```
+
+## Déployer gratuitement sur Render (recommandé)
+
+1. Créez un compte gratuit sur https://render.com (avec votre e-mail ou GitHub).
+2. Mettez ce dossier dans un dépôt GitHub (ou utilisez « Deploy an existing image » — le plus simple reste GitHub) :
+   - créez un dépôt, par exemple `jeu-noel-quiz` ;
+   - envoyez-y les fichiers de ce dossier (`server.js`, `package.json`, `questions.json`, `public/` — y compris `public/audio/` si vous y avez mis vos extraits —, `README.md`).
+3. Sur Render : **New + → Web Service**, connectez le dépôt.
+4. Réglages :
+   - **Build Command** : laissez vide (ou `echo ok`) — aucune dépendance à installer ;
+   - **Start Command** : `npm start` ;
+   - **Instance Type** : Free.
+5. Cliquez **Create Web Service**. Au bout de 1 à 2 minutes, Render vous donne une URL du type `https://jeu-noel-quiz.onrender.com`.
+6. Ouvrez cette URL, créez une partie, puis partagez le **lien d'invitation** (bouton « Copier le lien ») ou le code à 4 lettres.
+
+⚠️ Sur l'offre gratuite de Render, le serveur « s'endort » après environ 15 minutes sans visite : la première ouverture peut prendre 30 à 60 secondes. Ouvrez le lien quelques minutes avant de jouer pour le réveiller.
+
+## Déployer sur Railway (alternative)
+
+1. Compte gratuit sur https://railway.app.
+2. **New Project → Deploy from GitHub repo**, choisissez le dépôt du jeu.
+3. Railway détecte Node.js tout seul ; la commande de démarrage est `npm start` (définie dans `package.json`).
+4. Dans **Settings → Networking**, cliquez **Generate Domain** pour obtenir l'URL publique.
+5. Partagez l'URL comme ci-dessus.
+
+Fly.io fonctionne aussi (`fly launch`, port lu depuis la variable `PORT`), mais demande l'installation de son outil en ligne de commande.
+
+## Variables d'environnement
+
+- `PORT` : port d'écoute. Render/Railway/Fly le définissent automatiquement ; en local, défaut `3000`. Rien d'autre à configurer.
+
+## Comment jouer
+
+1. L'hôte ouvre l'URL, saisit son pseudo et clique **Créer une partie**. Dans le lobby, il coche les **thèmes** voulus, le nombre de questions (10 à 120, dans la limite des thèmes choisis) et le temps par question. Les autres joueurs voient les thèmes choisis. Quand plusieurs thèmes sont cochés, les questions sont mélangées de façon équilibrée entre thèmes, et le thème de chaque question s'affiche pendant la partie.
+2. Il partage le lien d'invitation (il contient déjà le code) ou le code à 4 lettres.
+3. Chacun ouvre le lien, saisit un pseudo, rejoint. L'hôte clique **Lancer la partie**.
+4. À chaque question : répondez avant la fin du minuteur. Les jokers se jouent pendant la question, avant de répondre (le blocage peut aussi se jouer après avoir répondu).
+5. À la fin des 30 secondes (ou dès que tout le monde a répondu), la question s'arrête **pour tous en même temps** : écran de révélation commun avec la bonne réponse, qui a bien/mal répondu (réponse de chacun et points gagnés) et une explication claire pour s'instruire. **Aucun enchaînement automatique** : l'hôte passe à la question suivante avec le bouton, quand tout le monde a lu et discuté.
+6. Podium final, puis l'hôte peut relancer une partie avec les mêmes joueurs.
+
+## Modifier ou ajouter des questions
+
+Éditez le fichier **`questions.json`** (un simple éditeur de texte suffit). Il est organisé **par thème** :
+
+```json
+{
+  "themes": [
+    {
+      "id": "lois",
+      "label": "Vie courante / lois",
+      "icon": "⚖️",
+      "questions": [
+        {
+          "category": "Vie courante / lois",
+          "question": "Quelle est la durée légale hebdomadaire du travail en France ?",
+          "choices": ["32 heures", "35 heures", "39 heures", "40 heures"],
+          "answer": 1,
+          "explanation": "La durée légale est de 35 heures par semaine."
+        }
+      ]
+    }
+  ]
+}
+```
+
+Pour ajouter une question, copiez un bloc question dans le thème voulu. Pour créer un thème, copiez un bloc thème entier avec un nouvel `id` (sans espace ni accent) : il apparaîtra automatiquement dans le lobby.
+
+- `choices` : exactement 4 réponses.
+- `answer` : numéro de la bonne réponse en comptant **à partir de 0** (0 = première, 1 = deuxième, etc.). L'ordre des réponses est mélangé automatiquement à chaque partie, et la bonne réponse n'est jamais envoyée aux téléphones avant la fin de la question.
+- `explanation` : affichée après la question, gardez-la courte.
+- Attention aux virgules entre les questions et à ne pas en mettre après la dernière.
+- Après modification, redéployez (sur Render/Railway : un nouvel envoi sur GitHub redéploie automatiquement).
+
+### Questions musicales : notes synthétisées
+
+Une question du thème musique porte en plus deux champs :
+
+```json
+{
+  "category": "Musique / blind test",
+  "question": "🎵 Écoutez l'extrait (grand classique) : quel est le titre, et de qui est cette musique ?",
+  "choices": ["Ludwig van Beethoven — Ode à la joie", "Wolfgang Amadeus Mozart — Marche turque", "Jean-Sébastien Bach — Toccata en ré mineur", "Franz Gruber — Douce nuit"],
+  "answer": 0,
+  "explanation": "Le thème final de la 9e Symphonie de Beethoven.",
+  "notes": "E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:0.5 D4:2",
+  "tempo": 108
+}
+```
+
+- `notes` : suite de notes séparées par des espaces, notation anglaise (`C`=do, `D`=ré, `E`=mi, `F`=fa, `G`=sol, `A`=la, `B`=si), `#` dièse, `b` bémol, chiffre = octave (`C4` = do du milieu du piano), `R` = silence. `:durée` en temps après la note (`E4:2` = 2 temps, `E4:0.5` = un demi-temps ; sans durée = 1 temps).
+- `tempo` : battements par minute.
+- L'extrait démarre automatiquement à l'affichage de la question pour tous les joueurs, en même temps que le compte à rebours. Si un navigateur bloque le son automatique, le bouton **▶️ Écouter l'extrait** le lance ; la réécoute est libre et illimitée pendant la question.
+- ⚠️ **Droits** : n'écrivez en notes que des mélodies du **domaine public** (traditionnelles, ou compositeur mort depuis plus de 70 ans en France). Une chanson récente, même rejouée note à note par le synthétiseur, reste une œuvre protégée.
+
+### Ajouter vos propres extraits MP3
+
+Vous pouvez créer vos propres questions blind test avec **vos fichiers audio** (par exemple des débuts de chansons que vous avez chez vous, pour un usage familial) :
+
+1. Déposez le fichier dans le dossier **`public/audio/`**, avec un nom simple sans accent ni espace, par exemple `extrait-01.mp3` (formats acceptés : MP3, OGG, WAV, M4A). Préparez un extrait court, 10 à 20 secondes du début, avec un logiciel gratuit comme Audacity.
+2. Ajoutez la question dans `questions.json`, dans le thème `musique` (ou un thème à vous), avec le champ `audio` à la place de `notes` :
+
+```json
+{
+  "category": "Musique / blind test",
+  "question": "🎵 Écoutez l'extrait : quel est le titre, et qui chante ?",
+  "choices": ["Interprète A — Titre A", "Interprète B — Titre B", "Interprète C — Titre C", "Interprète D — Titre D"],
+  "answer": 0,
+  "explanation": "Petite anecdote à raconter à la révélation.",
+  "audio": "extrait-01.mp3"
+}
+```
+
+3. Redéployez (envoi GitHub : pensez à inclure `public/audio/`). Attention, GitHub refuse les fichiers de plus de 100 Mo : des extraits courts en MP3 restent très légers.
+4. ⚠️ **Droits** : le jeu ne fournit aucun extrait protégé. Si vous ajoutez des chansons encore protégées, gardez-les pour votre cercle familial, ne publiez pas le lien du jeu publiquement avec ces fichiers, et retirez-les si on vous le demande.
+
+⚠️ Les questions « programmes » reflètent les positions publiques connues des candidats au moment de l'écriture. Les programmes évoluent : **relisez-les et mettez-les à jour avant la partie** si besoin. La formulation « selon ses positions publiques » est volontaire.
+
+## Limites connues
+
+- Les parties vivent **en mémoire** : si le serveur redémarre (mise en veille Render, redéploiement), les parties en cours sont perdues. Il suffit d'en recréer une.
+- 30 joueurs maximum par partie, plusieurs parties peuvent coexister sur le même serveur.
+- Pas de mot de passe : toute personne ayant le code peut rejoindre le lobby avant le lancement. C'est voulu pour un jeu de famille.
+- Anti-triche basique : la bonne réponse reste côté serveur jusqu'à la révélation ; le minuteur et les scores sont calculés par le serveur.
+- Blind test : chaque téléphone joue l'extrait de son côté au lancement de la question ; selon les téléphones, il peut y avoir un léger décalage d'une fraction de seconde entre joueurs. Pensez à monter le son, et au bouton ▶️ si le navigateur bloque le son automatique.

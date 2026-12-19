@@ -1,0 +1,5 @@
+Dossier des extraits audio personnels (MP3, OGG, WAV, M4A).
+Déposez ici vos fichiers, par exemple : mon-extrait.mp3
+Puis ajoutez une question dans questions.json avec "audio": "mon-extrait.mp3".
+Voir la section « Ajouter vos propres extraits MP3 » du README.
+N'utilisez que des fichiers que vous avez le droit d'utiliser dans votre cadre familial.

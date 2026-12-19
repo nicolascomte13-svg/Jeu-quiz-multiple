@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz de Noël 🎄 Politique, lois, technique, Provence, musique</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#123524,#1d5c3a 55%,#7a1f1f);color:#fff;min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:1.7rem;text-align:center;margin:.4em 0}.sub{text-align:center;opacity:.9;margin-bottom:18px}
+.card{background:rgba(255,255,255,.96);color:#17301f;border-radius:16px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.35);margin-bottom:14px}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input,select{width:100%;padding:12px;border:2px solid #cbd5cc;border-radius:10px;font-size:1.05rem;text-transform:none}
+#codeInput{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-weight:700}
+button{cursor:pointer;border:0;border-radius:12px;padding:13px 16px;font-size:1.02rem;font-weight:700;background:#b91c1c;color:#fff;width:100%;margin-top:12px}
+button.secondary{background:#166534}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+.code{font-size:2.4rem;font-weight:800;letter-spacing:.35em;text-align:center;color:#b91c1c}
+.players{list-style:none;padding:0;margin:8px 0}.players li{display:flex;justify-content:space-between;padding:9px 10px;border-bottom:1px solid #e5e7eb}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-right:7px}.off{background:#d1d5db}
+.cat{font-size:.85rem;font-weight:700;text-transform:uppercase;color:#166534;letter-spacing:.06em}
+.q{font-size:1.35rem;font-weight:750;line-height:1.3;margin:8px 0 14px}
+.timerWrap{height:14px;background:#e5e7eb;border-radius:99px;overflow:hidden}.timer{height:100%;background:#f59e0b;transition:width .2s linear}
+.tnum{text-align:center;font-weight:800;font-size:1.2rem;margin:6px 0}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}@media(max-width:560px){.choices{grid-template-columns:1fr}}
+.choice{margin:0;text-align:left;color:#fff;min-height:64px}.choice:nth-child(1){background:#dc2626}.choice:nth-child(2){background:#2563eb}.choice:nth-child(3){background:#d97706}.choice:nth-child(4){background:#059669}
+.choice.picked{outline:4px solid #111827}.choice.good{outline:5px solid #16a34a;filter:brightness(1.15)}.choice.bad{opacity:.55}
+.jokers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}@media(max-width:560px){.jokers{grid-template-columns:1fr}}
+.joker{background:#fff7ed;color:#9a3412;border:2px solid #fdba74;margin:0}.joker.active{background:#f97316;color:#fff}
+.msg{padding:12px;border-radius:10px;background:#fef3c7;color:#92400e;font-weight:650;margin:10px 0}
+.err{background:#fee2e2;color:#991b1b}.ok{background:#dcfce7;color:#166534}
+.small{font-size:.9rem;opacity:.85}.podium{font-size:1.25rem}.podium li{padding:10px}
+a{color:#166534;font-weight:700}
+.themes{display:grid;gap:8px;margin:8px 0}.theme{display:flex;align-items:center;gap:10px;border:2px solid #cbd5cc;border-radius:12px;padding:11px 12px;font-weight:650;cursor:pointer}
+.theme input{width:auto;transform:scale(1.35)}.theme .n{margin-left:auto;opacity:.65;font-weight:600}
+.theme.off{opacity:.5}.audioBox{background:#ede9fe;border:2px solid #c4b5fd;border-radius:12px;padding:12px;margin:10px 0;text-align:center}.audioBox .listen{font-weight:800;color:#5b21b6;font-size:1.05rem}.audioBox button{background:#7c3aed}.audioBox audio{width:100%;margin-top:8px}
+.badge{display:inline-block;background:#166534;color:#fff;border-radius:99px;padding:3px 10px;margin:2px;font-size:.85rem;font-weight:700}
+</style></head><body><main>
+<h1>🎄 Quiz de Noël</h1>
+<div class="sub">Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël et blind test musical 🎵<br>30 secondes par question, jokers : doubler, bloquer, 50/50</div>
+<div id="app"></div>
+</main>
+<script>
+const app=document.getElementById('app');
+let session=JSON.parse(localStorage.getItem('quizNoel')||'null');
+let state=null, es=null, timerInt=null, blockMode=false;
+const params=new URLSearchParams(location.search);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,body){
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error||'Erreur');
+  return d;
+}
+function saveSession(d){session={code:d.code,playerId:d.playerId,token:d.token};localStorage.setItem('quizNoel',JSON.stringify(session));history.replaceState(null,'','?code='+d.code);connect();}
+function connect(){
+  if(es)es.close();
+  es=new EventSource(`/events?code=${session.code}&playerId=${session.playerId}&token=${session.token}`);
+  es.onmessage=e=>{state=JSON.parse(e.data);render();};
+  es.onerror=()=>{/* EventSource reconnecte tout seul */};
+}
+function home(error=''){
+  clearInterval(timerInt);
+  app.innerHTML=`<div class="card">
+    ${error?`<div class="msg err">${esc(error)}</div>`:''}
+    <label>Votre pseudo</label><input id="name" maxlength="24" placeholder="Ex. Nicolas" autocomplete="nickname">
+    <div class="row"><div><label>Nombre de questions</label><select id="count"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>40</option><option>60</option></select></div>
+    <div><label>Temps par question</label><select id="duration"><option value="10">10 s (rapide)</option><option value="20">20 s</option><option value="30" selected>30 s</option></select></div></div>
+    <button id="create">🎅 Créer une partie (je suis l'hôte)</button>
+    <hr style="margin:20px 0;border:0;border-top:1px solid #e5e7eb">
+    <label>Code de la partie</label><input id="codeInput" maxlength="4" value="${esc((params.get('code')||'').toUpperCase())}" placeholder="ABCD">
+    <button class="secondary" id="join">Rejoindre la partie</button>
+    <p class="small">L'hôte crée la partie, choisit les thèmes dans le lobby et partage le lien ou le code. Chacun joue depuis son téléphone, sans compte ni application.</p></div>`;
+  document.getElementById('create').onclick=async()=>{try{
+    const d=await api('/api/create',{name:val('name'),count:+val('count'),duration:+val('duration')});saveSession(d);
+  }catch(e){home(e.message)}};
+  document.getElementById('join').onclick=async()=>{try{
+    const d=await api('/api/join',{name:val('name'),code:val('codeInput').toUpperCase()});saveSession(d);
+  }catch(e){home(e.message)}};
+}
+
+// ---------- Blind test musical ----------
+// Notes synthétisées (WebAudio) pour les mélodies du domaine public, ou fichier
+// audio personnel (public/audio/). Lecture automatique au lancement de la
+// question ; si le navigateur bloque l'autoplay, le bouton ▶️ joue l'extrait.
+// Réécoute libre et illimitée pendant la question (et à la révélation).
+let audioCtx=null, playingNodes=[], lastPlayedKey=null, mp3State={key:null,time:0,playing:false};
+function ensureAudio(){try{
+  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+}catch(_){}}
+document.addEventListener('click',ensureAudio,true);
+function stopSynth(){playingNodes.forEach(n=>{try{n.stop()}catch(_){}});playingNodes=[];}
+function noteFreq(name){
+  const m=/^([A-G])(#|b)?(\d)$/.exec(name); if(!m)return null;
+  const base={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);
+  const midi=base+(Number(m[3])+1)*12;
+  return 440*Math.pow(2,(midi-69)/12);
+}
+function playNotes(notes,tempo){
+  ensureAudio(); if(!audioCtx)return false;
+  stopSynth();
+  const beat=60/(tempo||100); let t=audioCtx.currentTime+0.08;
+  for(const tok of String(notes).trim().split(/\s+/)){
+    const [name,durStr]=tok.split(':'); const dur=(parseFloat(durStr)||1)*beat;
+    if(name!=='R'){
+      const f=noteFreq(name);
+      if(f){
+        // Timbre simple et agréable : fondamentale triangle + harmonique douce
+        const g=audioCtx.createGain();
+        g.gain.setValueAtTime(0,t);
+        g.gain.linearRampToValueAtTime(0.32,t+0.03);
+        g.gain.exponentialRampToValueAtTime(0.001,t+Math.max(dur,0.25));
+        g.connect(audioCtx.destination);
+        for(const [mult,amp] of [[1,1],[2,0.35],[3,0.12]]){
+          const o=audioCtx.createOscillator(); o.type=mult===1?'triangle':'sine';
+          o.frequency.value=f*mult;
+          const og=audioCtx.createGain(); og.gain.value=amp;
+          o.connect(og); og.connect(g); o.start(t); o.stop(t+Math.max(dur,0.25)+0.05);
+          playingNodes.push(o);
+        }
+      }
+    }
+    t+=dur;
+  }
+  return true;
+}
+function audioBoxHtml(q){
+  if(!q||(!q.notes&&!q.audio))return '';
+  return `<div class="audioBox"><div class="listen">🎵 Écoutez l'extrait… titre et interprète/compositeur ?</div>
+  ${q.audio?`<audio id="mp3" controls preload="auto" src="/audio/${encodeURIComponent(q.audio)}"></audio>`:''}
+  <button id="replay" type="button">▶️ ${q.audio?'Relire':'Écouter'} l'extrait (réécoute libre)</button></div>`;
+}
+function wireAudio(q,key,autoplay){
+  const btn=document.getElementById('replay'); if(!btn)return;
+  const mp3=document.getElementById('mp3');
+  const play=()=>{
+    if(q.audio&&mp3){mp3.currentTime=0;const pr=mp3.play();if(pr)pr.catch(()=>{});}
+    else if(q.notes)playNotes(q.notes,q.tempo);
+  };
+  btn.onclick=play;
+  if(mp3){
+    mp3.ontimeupdate=()=>{mp3State={key,time:mp3.currentTime,playing:!mp3.paused};};
+    mp3.onpause=()=>{mp3State.playing=false;};
+    // Rendu refait (réponse d'un autre joueur…) : on reprend où on en était
+    if(mp3State.key===key&&mp3State.time>0){mp3.currentTime=mp3State.time;if(mp3State.playing){const pr=mp3.play();if(pr)pr.catch(()=>{});}}
+  }
+  if(autoplay&&lastPlayedKey!==key){lastPlayedKey=key;mp3State={key,time:0,playing:false};play();}
+}
+
+const val=id=>document.getElementById(id).value.trim();
+function board(title='Classement'){
+  return `<div class="card"><h3>${title}</h3><ol class="players">${state.players.map((p,i)=>`<li><span><span class="dot ${p.connected?'':'off'}"></span>${i===0&&state.phase!=='lobby'?'🏆 ':''}${esc(p.name)}${p.isHost?' 👑':''}${state.blockedIds.includes(p.id)?' 🚫':''}${state.answeredIds.includes(p.id)?' ✅':''}</span><b>${p.score} pts</b></li>`).join('')}</ol></div>`;
+}
+function render(){
+  clearInterval(timerInt);
+  if(!state||!state.me)return home();
+  const me=state.me;
+  if(state.phase==='lobby'){
+    const link=location.origin+location.pathname+'?code='+state.code;
+    app.innerHTML=`<div class="card"><div class="small" style="text-align:center">Code de la partie</div><div class="code">${state.code}</div>
+    <p style="text-align:center">Lien à partager :<br><a href="${link}">${link}</a></p>
+    <button class="secondary" id="copy">📋 Copier le lien d'invitation</button>
+    ${me.isHost?`<label>Thèmes de la partie</label><div class="themes">${state.availableThemes.map(t=>`<label class="theme ${state.themes.includes(t.id)?'':'off'}"><input type="checkbox" class="themeBox" value="${t.id}" ${state.themes.includes(t.id)?'checked':''}> ${t.icon} ${esc(t.label)}<span class="n">${t.count} q.</span></label>`).join('')}</div>
+    <div class="row"><div><label>Nombre de questions</label><select id="countSel">${[10,15,20,30,40,60,90,120].map(n=>`<option ${n===state.count?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div><label>Temps par question</label><select id="durSel">${[10,20,30].map(n=>`<option value="${n}" ${n===state.duration?'selected':''}>${n} s</option>`).join('')}</select></div></div>
+    <p class="small" id="poolInfo"></p>`
+    :`<p>${state.availableThemes.filter(t=>state.themes.includes(t.id)).map(t=>`<span class="badge">${t.icon} ${esc(t.label)}</span>`).join('')}</p>
+    <p class="small">${state.count} questions, ${state.duration} secondes par question. Attendez que tout le monde soit là.</p>`}
+    ${me.isHost?`<button id="start">▶️ Lancer la partie (${state.players.length} joueur${state.players.length>1?'s':''})</button>`:'<div class="msg">En attente du lancement par l\'hôte…</div>'}
+    <button class="secondary" id="leave">Quitter / changer de partie</button></div>${board('Joueurs')}`;
+    document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(link);e.target.textContent='✅ Lien copié';}catch(_){prompt('Copiez le lien :',link)}};
+    if(me.isHost){
+      const pool=()=>state.availableThemes.filter(t=>[...document.querySelectorAll('.themeBox:checked')].some(b=>b.value===t.id)).reduce((a,t)=>a+t.count,0);
+      const updInfo=()=>{const el=document.getElementById('poolInfo'); if(el)el.textContent=pool()+' questions disponibles dans les thèmes choisis.';};
+      updInfo();
+      const saveSettings=async()=>{const themes=[...document.querySelectorAll('.themeBox:checked')].map(b=>b.value);
+        if(!themes.length){alert('Choisissez au moins un thème.');render();return;}
+        try{await api('/api/settings',{...session,themes,count:+document.getElementById('countSel').value,duration:+document.getElementById('durSel').value});}catch(e){alert(e.message)}};
+      document.querySelectorAll('.themeBox').forEach(b=>b.onchange=()=>{updInfo();saveSettings();});
+      document.getElementById('countSel').onchange=saveSettings;
+      document.getElementById('durSel').onchange=saveSettings;
+    }
+    const s=document.getElementById('start'); if(s)s.onclick=()=>act('/api/start');
+    document.getElementById('leave').onclick=leave;
+    return;
+  }
+  if(state.phase==='question'){
+    const q=state.question;
+    app.innerHTML=`<div class="card"><div class="cat">${esc(q.category)} · Question ${state.qIndex+1}/${state.totalQuestions}</div>
+    <div class="q">${esc(q.question)}</div>
+    ${audioBoxHtml(q)}
+    <div class="timerWrap"><div class="timer" id="timerBar"></div></div><div class="tnum" id="timerNum"></div>
+    ${me.blocked?'<div class="msg err">🚫 Vous êtes bloqué sur cette question par un adversaire !</div>':''}
+    ${me.answered?'<div class="msg ok">✅ Réponse envoyée. En attente des autres…</div>':''}
+    ${me.doubleActive?'<div class="msg">✖️2 Points doublés sur cette question !</div>':''}
+    <div class="choices">${q.choices.map((c,i)=>`<button class="choice" data-i="${i}" ${me.answered||me.blocked||me.fiftyHidden.includes(i)?'disabled':''} style="${me.fiftyHidden.includes(i)?'visibility:hidden':''}">${'ABCD'[i]}. ${esc(c)}</button>`).join('')}</div>
+    <div class="jokers">
+      <button class="joker ${me.doubleActive?'active':''}" id="jDouble" ${!me.jokers.double||me.answered||me.blocked?'disabled':''}>✖️2 Doubler<br><small>${me.jokers.double?'1 fois par partie':'utilisé'}</small></button>
+      <button class="joker" id="jFifty" ${!me.jokers.fifty||me.answered||me.blocked?'disabled':''}>½ 50/50<br><small>${me.jokers.fifty?'élimine 2 réponses':'utilisé'}</small></button>
+      <button class="joker ${blockMode?'active':''}" id="jBlock" ${!me.jokers.block?'disabled':''}>🚫 Bloquer<br><small>${me.jokers.block?'un adversaire':'utilisé'}</small></button>
+    </div>
+    <div id="blockList"></div></div>${board()}`;
+    document.querySelectorAll('.choice').forEach(b=>b.onclick=async()=>{b.classList.add('picked');try{await api('/api/answer',{...session,choice:+b.dataset.i})}catch(e){alert(e.message)}});
+    const jd=document.getElementById('jDouble'); if(jd)jd.onclick=()=>joker('double');
+    const jf=document.getElementById('jFifty'); if(jf)jf.onclick=()=>joker('fifty');
+    const jb=document.getElementById('jBlock'); if(jb)jb.onclick=()=>{
+      blockMode=!blockMode; render();
+      if(blockMode){
+        const el=document.getElementById('blockList');
+        el.innerHTML='<div class="msg">Qui voulez-vous bloquer ? S\'il a déjà répondu, le blocage vaudra pour la question suivante.</div>'+
+          state.players.filter(p=>p.id!==me.id).map(p=>`<button class="secondary" data-target="${p.id}">🚫 Bloquer ${esc(p.name)}</button>`).join('');
+        el.querySelectorAll('[data-target]').forEach(b=>b.onclick=async()=>{blockMode=false;await joker('block',b.dataset.target);});
+      }
+    };
+    const tick=()=>{const left=Math.max(0,state.endsAt-Date.now());const bar=document.getElementById('timerBar'),num=document.getElementById('timerNum');
+      if(bar)bar.style.width=(100*left/(state.duration*1000))+'%'; if(num)num.textContent=Math.ceil(left/1000)+' s';};
+    wireAudio(q,state.code+':'+state.qIndex,true);
+    tick(); timerInt=setInterval(tick,200);
+    return;
+  }
+  if(state.phase==='reveal'){
+    const q=state.question,r=state.reveal,mine=r.results.find(x=>x.id===me.id);
+    app.innerHTML=`<div class="card"><div class="cat">${esc(q.category)} · Question ${state.qIndex+1}/${state.totalQuestions}</div>
+    <div class="q">${esc(q.question)}</div>
+    ${audioBoxHtml(q)}
+    <div class="choices">${q.choices.map((c,i)=>`<button class="choice ${i===r.answer?'good':(mine&&mine.choice===i?'bad':'')}" disabled>${'ABCD'[i]}. ${esc(c)}${i===r.answer?' ✅':''}</button>`).join('')}</div>
+    <div class="msg ok" style="font-size:1.05rem">💡 <b>Pourquoi ?</b> ${esc(r.explanation)}</div>
+    <h3>Qui a trouvé ?</h3>
+    <ul class="players">${[...r.results].sort((a,b)=>b.gained-a.gained).map(x=>`<li><span>${x.blocked?'🚫':x.correct?'✅':x.choice!==null?'❌':'⏰'} <b>${esc(x.name)}</b>${x.id===me.id?' (vous)':''}<br><span class="small">${x.blocked?'Bloqué sur cette question':x.choice!==null?'A répondu : '+esc(q.choices[x.choice]):'Pas de réponse'}${x.doubled?' · points doublés ✖️2':''}</span></span><b>${x.gained>0?'+'+x.gained+' pts':'0 pt'}</b></li>`).join('')}</ul>
+    ${me.isHost?`<button id="next">${state.qIndex+1>=state.totalQuestions?'🏆 Voir le podium':'Question suivante ▶️'}</button><p class="small">Prenez le temps de lire et de discuter : rien ne se lance tout seul, c'est vous qui passez à la suite.</p>`:'<div class="msg">💬 Discutez de la réponse… l\'hôte lancera la question suivante quand tout le monde aura lu.</div>'}
+    </div>${board()}`;
+    stopSynth(); lastPlayedKey=null; mp3State={key:null,time:0,playing:false};
+    wireAudio(q,state.code+':reveal:'+state.qIndex,false);
+    const n=document.getElementById('next'); if(n)n.onclick=()=>act('/api/next');
+    return;
+  }
+  if(state.phase==='finished'){
+    const medals=['🥇','🥈','🥉'];
+    app.innerHTML=`<div class="card"><h2 style="text-align:center">🏆 Podium final</h2>
+    <ol class="players podium">${state.players.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>
+    ${me.isHost?'<button id="again">🔄 Rejouer avec les mêmes joueurs</button>':'<div class="msg">L\'hôte peut relancer une partie.</div>'}
+    <button class="secondary" id="leave">Quitter</button></div>`;
+    const a=document.getElementById('again'); if(a)a.onclick=()=>act('/api/reset');
+    document.getElementById('leave').onclick=leave;
+  }
+}
+async function act(path){try{await api(path,{...session})}catch(e){alert(e.message)}}
+async function joker(type,targetId){try{await api('/api/joker',{...session,type,targetId})}catch(e){alert(e.message)}}
+function leave(){localStorage.removeItem('quizNoel');session=null;state=null;if(es)es.close();history.replaceState(null,'',location.pathname);home();}
+(async()=>{
+  if(session){
+    try{const d=await api('/api/join',{...session,name:'Reconnexion'});saveSession(d);return;}
+    catch(e){localStorage.removeItem('quizNoel');session=null;}
+  }
+  home();
+})();
+</script></body></html>

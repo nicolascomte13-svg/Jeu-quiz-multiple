@@ -1,0 +1,2290 @@
+{
+  "themes": [
+    {
+      "id": "politique",
+      "label": "Politique / programmes",
+      "icon": "🗳️",
+      "questions": [
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de convoquer une assemblée constituante pour passer à une 6e République ?",
+          "choices": [
+            "Marine Le Pen",
+            "Jean-Luc Mélenchon",
+            "Raphaël Glucksmann",
+            "David Lisnard"
+          ],
+          "answer": 1,
+          "explanation": "C'est une proposition centrale de L'Avenir en commun, le programme de La France insoumise."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose d'inscrire une priorité nationale pour l'accès au logement social et aux aides au logement ?",
+          "choices": [
+            "David Lisnard",
+            "Raphaël Glucksmann",
+            "Marine Le Pen",
+            "Jean-Luc Mélenchon"
+          ],
+          "answer": 2,
+          "explanation": "La priorité nationale dans l'accès aux prestations et au logement figure dans les positions publiques du Rassemblement national."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Selon ses positions publiques, qui veut réduire la dépense publique d'environ 200 milliards d'euros ?",
+          "choices": [
+            "Raphaël Glucksmann",
+            "Jean-Luc Mélenchon",
+            "David Lisnard",
+            "Marine Le Pen"
+          ],
+          "answer": 2,
+          "explanation": "David Lisnard défend, avec Nouvelle Énergie, une baisse importante de la dépense publique et de la bureaucratie."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de supprimer le droit de veto des États membres pour décider plus souvent à la majorité dans l'Union européenne ?",
+          "choices": [
+            "Jean-Luc Mélenchon",
+            "Marine Le Pen",
+            "David Lisnard",
+            "Raphaël Glucksmann"
+          ],
+          "answer": 3,
+          "explanation": "Raphaël Glucksmann défend une Europe plus intégrée, où les décisions ne seraient plus bloquées par un seul État."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose un référendum d'initiative citoyenne permettant aussi de révoquer des élus en cours de mandat ?",
+          "choices": [
+            "Raphaël Glucksmann",
+            "David Lisnard",
+            "Jean-Luc Mélenchon",
+            "Marine Le Pen"
+          ],
+          "answer": 2,
+          "explanation": "Le RIC, y compris révocatoire, est une proposition historique du programme de La France insoumise."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose un référendum sur l'immigration prévoyant notamment la fin du droit du sol ?",
+          "choices": [
+            "Marine Le Pen",
+            "Raphaël Glucksmann",
+            "Jean-Luc Mélenchon",
+            "David Lisnard"
+          ],
+          "answer": 0,
+          "explanation": "Le Rassemblement national propose de soumettre sa politique migratoire à référendum, avec la fin du droit du sol."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Selon ses positions publiques, qui veut supprimer les impôts de production comme la CVAE et la C3S ?",
+          "choices": [
+            "Jean-Luc Mélenchon",
+            "David Lisnard",
+            "Marine Le Pen",
+            "Raphaël Glucksmann"
+          ],
+          "answer": 1,
+          "explanation": "David Lisnard propose de supprimer ces impôts qui pèsent sur les entreprises avant même qu'elles fassent des bénéfices."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose un fonds européen de défense de 500 milliards d'euros ?",
+          "choices": [
+            "David Lisnard",
+            "Marine Le Pen",
+            "Raphaël Glucksmann",
+            "Jean-Luc Mélenchon"
+          ],
+          "answer": 2,
+          "explanation": "Raphaël Glucksmann défend un effort commun européen massif pour la défense, financé à l'échelle de l'Union."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de porter le SMIC à 1 700 euros net par mois ?",
+          "choices": [
+            "Raphaël Glucksmann",
+            "Marine Le Pen",
+            "David Lisnard",
+            "Jean-Luc Mélenchon"
+          ],
+          "answer": 3,
+          "explanation": "Le programme de La France insoumise prévoit un SMIC à 1 700 euros net."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de baisser la TVA sur l'énergie à 5,5 % ?",
+          "choices": [
+            "Jean-Luc Mélenchon",
+            "Raphaël Glucksmann",
+            "Marine Le Pen",
+            "David Lisnard"
+          ],
+          "answer": 2,
+          "explanation": "La TVA à 5,5 % sur l'énergie fait partie des mesures de pouvoir d'achat défendues par le Rassemblement national."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de regrouper les aides sociales en une allocation sociale unique plafonnée ?",
+          "choices": [
+            "Marine Le Pen",
+            "Jean-Luc Mélenchon",
+            "Raphaël Glucksmann",
+            "David Lisnard"
+          ],
+          "answer": 3,
+          "explanation": "David Lisnard défend une allocation unique, plafonnée, pour simplifier le système d'aides."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de porter le SMIC à 1 600 euros net en deux ans ?",
+          "choices": [
+            "David Lisnard",
+            "Raphaël Glucksmann",
+            "Marine Le Pen",
+            "Jean-Luc Mélenchon"
+          ],
+          "answer": 1,
+          "explanation": "Raphaël Glucksmann a proposé un SMIC à 1 600 euros net, atteint en deux ans."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Selon ses positions publiques, qui veut bloquer les prix des produits de première nécessité ?",
+          "choices": [
+            "Jean-Luc Mélenchon",
+            "David Lisnard",
+            "Raphaël Glucksmann",
+            "Marine Le Pen"
+          ],
+          "answer": 0,
+          "explanation": "Le blocage des prix des produits essentiels figure dans le programme de La France insoumise."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose une TVA à 0 % sur une centaine de produits de première nécessité ?",
+          "choices": [
+            "Raphaël Glucksmann",
+            "Marine Le Pen",
+            "David Lisnard",
+            "Jean-Luc Mélenchon"
+          ],
+          "answer": 1,
+          "explanation": "Le Rassemblement national propose de supprimer la TVA sur 100 produits de première nécessité."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose d'exiger cinq ans de résidence en France avant de toucher les prestations sociales non contributives ?",
+          "choices": [
+            "David Lisnard",
+            "Jean-Luc Mélenchon",
+            "Marine Le Pen",
+            "Raphaël Glucksmann"
+          ],
+          "answer": 0,
+          "explanation": "David Lisnard défend une condition de cinq ans de résidence pour les prestations non contributives."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de taxer davantage les 1 % de plus gros héritages pour pouvoir baisser la CSG ?",
+          "choices": [
+            "Marine Le Pen",
+            "David Lisnard",
+            "Jean-Luc Mélenchon",
+            "Raphaël Glucksmann"
+          ],
+          "answer": 3,
+          "explanation": "Raphaël Glucksmann propose de mieux taxer les méga-héritages afin d'alléger les prélèvements sur le travail."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose que la Sécurité sociale rembourse 100 % des soins prescrits ?",
+          "choices": [
+            "David Lisnard",
+            "Raphaël Glucksmann",
+            "Jean-Luc Mélenchon",
+            "Marine Le Pen"
+          ],
+          "answer": 2,
+          "explanation": "Le « 100 % Sécu » est une proposition du programme de La France insoumise."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose d'exonérer d'impôt sur le revenu les jeunes de moins de 30 ans ?",
+          "choices": [
+            "Raphaël Glucksmann",
+            "Jean-Luc Mélenchon",
+            "David Lisnard",
+            "Marine Le Pen"
+          ],
+          "answer": 3,
+          "explanation": "L'exonération d'impôt sur le revenu avant 30 ans figure dans les propositions du Rassemblement national."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Selon ses positions publiques, qui veut transformer l'aide médicale d'État en aide médicale d'urgence ?",
+          "choices": [
+            "Jean-Luc Mélenchon",
+            "Marine Le Pen",
+            "David Lisnard",
+            "Raphaël Glucksmann"
+          ],
+          "answer": 2,
+          "explanation": "David Lisnard propose de recentrer l'AME sur les soins urgents."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de rendre le service national universel obligatoire pour les jeunes ?",
+          "choices": [
+            "Raphaël Glucksmann",
+            "Marine Le Pen",
+            "Jean-Luc Mélenchon",
+            "David Lisnard"
+          ],
+          "answer": 0,
+          "explanation": "Raphaël Glucksmann défend un service national universel obligatoire, dans un esprit de cohésion républicaine."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de supprimer l'article 49.3 de la Constitution, qui permet d'adopter une loi sans vote ?",
+          "choices": [
+            "Marine Le Pen",
+            "Jean-Luc Mélenchon",
+            "Raphaël Glucksmann",
+            "David Lisnard"
+          ],
+          "answer": 1,
+          "explanation": "L'abolition du 49.3 fait partie des réformes institutionnelles proposées par La France insoumise."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose d'encourager les hausses de salaires jusqu'à 10 %, exonérées de cotisations ?",
+          "choices": [
+            "David Lisnard",
+            "Raphaël Glucksmann",
+            "Marine Le Pen",
+            "Jean-Luc Mélenchon"
+          ],
+          "answer": 2,
+          "explanation": "Le Rassemblement national propose une prime de hausse de salaire exonérée de cotisations patronales."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose d'abaisser la majorité pénale à 16 ans ?",
+          "choices": [
+            "Raphaël Glucksmann",
+            "Jean-Luc Mélenchon",
+            "David Lisnard",
+            "Marine Le Pen"
+          ],
+          "answer": 2,
+          "explanation": "David Lisnard défend la majorité pénale à 16 ans, parmi ses propositions sur la justice des mineurs."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Selon ses positions publiques, qui veut instaurer une préférence pour les produits européens dans les achats publics, le « acheter européen » ?",
+          "choices": [
+            "Jean-Luc Mélenchon",
+            "David Lisnard",
+            "Marine Le Pen",
+            "Raphaël Glucksmann"
+          ],
+          "answer": 3,
+          "explanation": "Raphaël Glucksmann défend un « Buy European Act » pour réserver davantage la commande publique aux productions européennes."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose une conscription citoyenne de neuf mois pour les jeunes de moins de 25 ans ?",
+          "choices": [
+            "David Lisnard",
+            "Marine Le Pen",
+            "Raphaël Glucksmann",
+            "Jean-Luc Mélenchon"
+          ],
+          "answer": 3,
+          "explanation": "Le programme de La France insoumise prévoit une conscription citoyenne de neuf mois pour les jeunes."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de supprimer la loi SRU, qui impose aux communes un quota de logements sociaux ?",
+          "choices": [
+            "Marine Le Pen",
+            "David Lisnard",
+            "Jean-Luc Mélenchon",
+            "Raphaël Glucksmann"
+          ],
+          "answer": 0,
+          "explanation": "Le Rassemblement national propose d'abroger la loi SRU et ses quotas de logements sociaux."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de supprimer les agences régionales de santé (ARS) ?",
+          "choices": [
+            "Raphaël Glucksmann",
+            "David Lisnard",
+            "Marine Le Pen",
+            "Jean-Luc Mélenchon"
+          ],
+          "answer": 1,
+          "explanation": "David Lisnard veut supprimer les ARS et rapprocher la gestion de la santé des territoires."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose un plan de 200 milliards d'euros pour la transition écologique ?",
+          "choices": [
+            "Marine Le Pen",
+            "Jean-Luc Mélenchon",
+            "Raphaël Glucksmann",
+            "David Lisnard"
+          ],
+          "answer": 2,
+          "explanation": "Raphaël Glucksmann défend un investissement massif, de l'ordre de 200 milliards d'euros, pour la transition écologique."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Selon ses positions publiques, qui veut plafonner le prix du carburant à 1,70 euro le litre ?",
+          "choices": [
+            "Raphaël Glucksmann",
+            "David Lisnard",
+            "Marine Le Pen",
+            "Jean-Luc Mélenchon"
+          ],
+          "answer": 3,
+          "explanation": "La France insoumise a proposé de bloquer le prix des carburants à 1,70 euro le litre."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose d'arrêter le développement des éoliennes tout en relançant le nucléaire ?",
+          "choices": [
+            "Jean-Luc Mélenchon",
+            "Raphaël Glucksmann",
+            "David Lisnard",
+            "Marine Le Pen"
+          ],
+          "answer": 3,
+          "explanation": "Le Rassemblement national défend le nucléaire et l'arrêt des projets éoliens."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui propose de supprimer à la fois l'impôt sur la fortune immobilière et les droits de succession en ligne directe ?",
+          "choices": [
+            "David Lisnard",
+            "Raphaël Glucksmann",
+            "Jean-Luc Mélenchon",
+            "Marine Le Pen"
+          ],
+          "answer": 0,
+          "explanation": "David Lisnard défend la suppression de l'IFI et des droits de succession en ligne directe."
+        },
+        {
+          "category": "Politique / programmes",
+          "question": "Qui fait du soutien à l'Ukraine et de son adhésion à l'Union européenne une priorité centrale ?",
+          "choices": [
+            "Marine Le Pen",
+            "Jean-Luc Mélenchon",
+            "David Lisnard",
+            "Raphaël Glucksmann"
+          ],
+          "answer": 3,
+          "explanation": "Raphaël Glucksmann défend un soutien renforcé à l'Ukraine et son intégration européenne."
+        }
+      ]
+    },
+    {
+      "id": "lois",
+      "label": "Vie courante / lois",
+      "icon": "⚖️",
+      "questions": [
+        {
+          "category": "Vie courante / lois",
+          "question": "Un salarié tombe malade pendant ses congés payés et transmet son arrêt de travail à son employeur. Que deviennent les jours de congé couverts par l'arrêt ?",
+          "choices": [
+            "Ils sont définitivement perdus",
+            "Ils peuvent être pris plus tard",
+            "Ils sont automatiquement payés double",
+            "Ils se transforment en RTT"
+          ],
+          "answer": 1,
+          "explanation": "Depuis l'arrêt de la Cour de cassation du 10 septembre 2025, les jours de congé coïncidant avec un arrêt maladie notifié à l'employeur peuvent être reportés."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Pendant un arrêt pour une maladie non professionnelle, combien de congés payés un salarié acquiert-il désormais ?",
+          "choices": [
+            "Aucun",
+            "1 jour ouvrable par mois, sans plafond",
+            "2 jours ouvrables par mois, dans la limite de 24 jours par période de référence",
+            "2,5 jours ouvrables par mois, dans la limite de 30 jours par période de référence"
+          ],
+          "answer": 2,
+          "explanation": "La loi du 22 avril 2024 prévoit 2 jours ouvrables par mois d'arrêt non professionnel, plafonnés à 24 jours par période de référence."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "En principe, dans quel délai les volets de l'arrêt de travail destinés à la Sécurité sociale doivent-ils lui être envoyés ?",
+          "choices": [
+            "48 heures",
+            "24 heures",
+            "7 jours",
+            "30 jours"
+          ],
+          "answer": 0,
+          "explanation": "Les volets 1 et 2 doivent en principe parvenir à la CPAM dans les 48 heures suivant le début de l'arrêt."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Pour un salarié du régime général en arrêt maladie ordinaire, combien de jours de carence s'appliquent en principe avant les indemnités journalières de la Sécurité sociale ?",
+          "choices": [
+            "Aucun",
+            "1 jour",
+            "7 jours",
+            "3 jours"
+          ],
+          "answer": 3,
+          "explanation": "Les indemnités journalières sont en principe versées à partir du 4e jour d'arrêt, soit après 3 jours de carence, hors exceptions."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Le dispositif « 100 % santé » permet un reste à charge zéro, avec une complémentaire santé responsable, pour quels soins du panier prévu ?",
+          "choices": [
+            "Uniquement les lunettes",
+            "Tous les soins, sans exception",
+            "Optique, dentaire et audiologie",
+            "Uniquement les prothèses dentaires"
+          ],
+          "answer": 2,
+          "explanation": "Le 100 % santé concerne certains équipements d'optique, prothèses dentaires et aides auditives du panier sans reste à charge."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Hors urgence et cas d'accès direct autorisés, que se passe-t-il si l'on consulte un médecin sans passer par son médecin traitant ni être orienté par lui ?",
+          "choices": [
+            "La consultation est interdite",
+            "La Sécurité sociale rembourse en principe moins bien",
+            "La carte Vitale est bloquée",
+            "On paie automatiquement le double"
+          ],
+          "answer": 1,
+          "explanation": "Ne pas respecter le parcours de soins coordonnés entraîne en principe une moindre prise en charge par l'Assurance maladie."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Sur autoroute, par temps de pluie, quelle est la vitesse maximale autorisée pour une voiture ?",
+          "choices": [
+            "90 km/h",
+            "100 km/h",
+            "130 km/h",
+            "110 km/h"
+          ],
+          "answer": 3,
+          "explanation": "Par temps de pluie, la limite sur autoroute passe de 130 à 110 km/h."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Après l'obtention du permis de conduire par la filière classique, combien de temps dure en principe la période probatoire ?",
+          "choices": [
+            "3 ans",
+            "1 an",
+            "2 ans",
+            "5 ans"
+          ],
+          "answer": 0,
+          "explanation": "La période probatoire dure 3 ans en filière classique, et 2 ans après une conduite accompagnée."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Quel est le taux d'alcool maximal autorisé au volant pendant la période probatoire ?",
+          "choices": [
+            "0 g par litre de sang",
+            "0,5 g par litre de sang",
+            "0,2 g par litre de sang",
+            "0,8 g par litre de sang"
+          ],
+          "answer": 2,
+          "explanation": "Le seuil est de 0,2 g/l de sang pour les conducteurs en période probatoire, contre 0,5 g/l en règle générale."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Au volant, peut-on téléphoner avec des oreillettes ou un casque audio ?",
+          "choices": [
+            "Oui, si une seule oreille est couverte",
+            "Oui, uniquement en ville",
+            "Oui, si le téléphone est en mode avion",
+            "Non, c'est interdit pour le conducteur"
+          ],
+          "answer": 3,
+          "explanation": "Le port à l'oreille de tout dispositif émettant du son est interdit au conducteur, hors prothèses auditives."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Pour circuler sur la voie publique en trottinette électrique, quel couple âge minimum / vitesse maximale est le bon ?",
+          "choices": [
+            "12 ans et 30 km/h",
+            "14 ans et 25 km/h",
+            "16 ans et 25 km/h",
+            "18 ans et 45 km/h"
+          ],
+          "answer": 1,
+          "explanation": "Il faut avoir au moins 14 ans et l'engin ne doit pas dépasser 25 km/h par construction."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "La nuit à vélo, quand le gilet de haute visibilité est-il obligatoire ?",
+          "choices": [
+            "Hors agglomération, ou le jour si la visibilité est insuffisante",
+            "Partout, y compris en agglomération",
+            "Uniquement sur les pistes cyclables",
+            "Jamais, il est seulement recommandé"
+          ],
+          "answer": 0,
+          "explanation": "Le gilet est obligatoire hors agglomération la nuit ou par visibilité insuffisante ; en ville, il reste recommandé."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Une voiture 100 % électrique doit-elle porter une vignette Crit'Air là où cette vignette est exigée ?",
+          "choices": [
+            "Non, les véhicules électriques en sont dispensés",
+            "Oui, la vignette 1",
+            "Seulement si elle a plus de 5 ans",
+            "Oui, la vignette verte"
+          ],
+          "answer": 3,
+          "explanation": "Même 100 % électrique, un véhicule doit afficher sa vignette Crit'Air verte dans les zones où elle est requise."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "En copropriété, pour installer à ses frais une borne de recharge sur sa place de stationnement privative à accès sécurisé, faut-il un vote de l'assemblée générale ?",
+          "choices": [
+            "Oui, à l'unanimité",
+            "Oui, à la majorité absolue",
+            "Non : c'est le « droit à la prise », après notification au syndic",
+            "Oui, sauf pour les voitures électriques"
+          ],
+          "answer": 2,
+          "explanation": "Le droit à la prise permet l'installation sans vote de l'assemblée générale, avec comptage individualisé et notification au syndic, qui ne peut s'opposer que pour un motif sérieux devant le juge."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Dans l'option tarifaire classique « heures pleines / heures creuses », combien d'heures creuses y a-t-il par jour ?",
+          "choices": [
+            "8 heures",
+            "4 heures",
+            "6 heures",
+            "12 heures"
+          ],
+          "answer": 0,
+          "explanation": "L'option compte 8 heures creuses par jour, dont les plages horaires sont fixées localement par le gestionnaire de réseau."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Après un achat à distance, de combien de jours dispose en principe le consommateur pour se rétracter sans avoir à se justifier ?",
+          "choices": [
+            "7 jours",
+            "14 jours",
+            "30 jours",
+            "Aucun, sauf si le vendeur l'accepte"
+          ],
+          "answer": 1,
+          "explanation": "Le délai légal de rétractation est de 14 jours, en principe à compter de la réception du bien, hors exceptions prévues par la loi."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Un produit d'occasion acheté chez un professionnel bénéficie-t-il de la garantie légale de conformité ?",
+          "choices": [
+            "Non, elle ne concerne que le neuf",
+            "Oui, pendant 6 mois seulement",
+            "Seulement si l'on paie une extension",
+            "Oui, pendant 2 ans à compter de la délivrance"
+          ],
+          "answer": 3,
+          "explanation": "La garantie légale de conformité dure 2 ans, que le bien vendu par un professionnel soit neuf, d'occasion ou reconditionné."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Pour une location vide en résidence principale, quel est le montant maximal du dépôt de garantie ?",
+          "choices": [
+            "1 mois de loyer hors charges",
+            "Un demi-mois de loyer hors charges",
+            "2 mois de loyer hors charges",
+            "3 mois de loyer hors charges"
+          ],
+          "answer": 0,
+          "explanation": "Le plafond est de 1 mois de loyer hors charges en location vide, et de 2 mois en location meublée."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Un locataire d'un logement vide situé en zone tendue veut partir. Quel préavis s'applique s'il invoque et justifie ce motif dans son congé ?",
+          "choices": [
+            "15 jours",
+            "2 mois",
+            "1 mois",
+            "3 mois"
+          ],
+          "answer": 2,
+          "explanation": "En zone tendue, le préavis du locataire d'un logement vide est réduit à 1 mois, à condition de le mentionner et de le justifier dans la lettre de congé."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Quelle est la durée de validité de la nouvelle carte d'identité au format carte bancaire ?",
+          "choices": [
+            "5 ans",
+            "10 ans",
+            "15 ans",
+            "20 ans"
+          ],
+          "answer": 1,
+          "explanation": "Le nouveau format est valable 10 ans ; les 15 ans concernaient l'ancien grand format délivré à un majeur."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Quelle est la durée de validité du passeport d'un mineur ?",
+          "choices": [
+            "5 ans",
+            "3 ans",
+            "10 ans",
+            "15 ans"
+          ],
+          "answer": 0,
+          "explanation": "Le passeport est valable 5 ans pour un mineur, contre 10 ans pour un majeur."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "À partir de quel âge un jeune Français doit-il faire son recensement citoyen, qui débouche ensuite sur la convocation à la JDC ?",
+          "choices": [
+            "14 ans",
+            "15 ans",
+            "18 ans",
+            "16 ans"
+          ],
+          "answer": 3,
+          "explanation": "Le recensement se fait à partir du 16e anniversaire, dans les 3 mois qui suivent pour un jeune né français."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Peut-on donner procuration pour voter à un électeur inscrit dans une autre commune que la sienne ?",
+          "choices": [
+            "Non, jamais",
+            "Oui, mais il devra voter dans le bureau de vote de la personne qui lui donne procuration",
+            "Oui, et il votera dans son propre bureau de vote",
+            "Seulement pour les élections municipales"
+          ],
+          "answer": 1,
+          "explanation": "Depuis 2022, le mandataire peut être inscrit dans une autre commune, mais il doit se déplacer dans le bureau de vote du mandant."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Le jour, jusqu'à quelle heure a-t-on le droit de faire autant de bruit qu'on veut chez soi ?",
+          "choices": [
+            "Jusqu'à 20 h",
+            "Jusqu'à 22 h",
+            "Il n'existe pas un tel droit : un bruit anormal peut être sanctionné aussi le jour",
+            "Jusqu'à minuit le week-end"
+          ],
+          "answer": 2,
+          "explanation": "Le tapage nocturne vise la nuit, mais un bruit diurne anormal, répété ou intense peut aussi constituer un trouble de voisinage sanctionnable."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Sans règle locale particulière, à quelle distance minimale de la limite du voisin faut-il planter une haie qui dépassera 2 mètres de haut ?",
+          "choices": [
+            "2 mètres",
+            "0,50 mètre",
+            "1 mètre",
+            "5 mètres"
+          ],
+          "answer": 0,
+          "explanation": "Le Code civil impose 2 mètres de recul pour une plantation de plus de 2 mètres, et 0,50 mètre pour une plantation de 2 mètres ou moins."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Pour un poêle ou une cheminée individuel, quelle est la fréquence minimale nationale du ramonage du conduit de fumée ?",
+          "choices": [
+            "Tous les 5 ans",
+            "Seulement avant de vendre le logement",
+            "Il n'est jamais obligatoire",
+            "Au moins une fois tous les 12 mois"
+          ],
+          "answer": 3,
+          "explanation": "Depuis le 1er octobre 2023, le ramonage par un professionnel qualifié est obligatoire au moins une fois tous les 12 mois, et un arrêté local peut exiger davantage."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Dans un logement, qui doit veiller à l'entretien et au bon fonctionnement du détecteur de fumée ?",
+          "choices": [
+            "La mairie",
+            "Les pompiers",
+            "L'occupant du logement",
+            "Personne, une fois installé"
+          ],
+          "answer": 2,
+          "explanation": "Au moins un détecteur de fumée normalisé est obligatoire dans chaque logement, et son entretien incombe à l'occupant."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Une piscine privée enterrée doit obligatoirement être équipée d'au moins un dispositif de sécurité. Lequel de ces choix est conforme ?",
+          "choices": [
+            "Uniquement une barrière",
+            "Une barrière, une alarme, une couverture de sécurité ou un abri",
+            "Uniquement une alarme",
+            "Un simple panneau « baignade interdite »"
+          ],
+          "answer": 1,
+          "explanation": "La loi laisse le choix entre quatre dispositifs normalisés : barrière de protection, alarme, couverture de sécurité ou abri."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Un majeur domicilié fiscalement en France, non rattaché au foyer de ses parents et sans aucun revenu, doit-il quand même déclarer ses revenus ?",
+          "choices": [
+            "Non, sans revenu il n'y a rien à déclarer",
+            "Seulement tous les 5 ans",
+            "Seulement s'il possède un logement",
+            "Oui, la déclaration reste obligatoire"
+          ],
+          "answer": 3,
+          "explanation": "La déclaration de revenus est obligatoire même sans revenu imposable ; elle permet notamment d'obtenir un avis de non-imposition."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Sur un site internet, comment le refus des cookies non essentiels doit-il être proposé ?",
+          "choices": [
+            "Aussi simplement que leur acceptation",
+            "Uniquement par courrier recommandé",
+            "Après avoir créé un compte",
+            "Il peut être impossible à refuser"
+          ],
+          "answer": 0,
+          "explanation": "Refuser les cookies doit être aussi simple que les accepter : un bouton de refus au même niveau que le bouton d'acceptation."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Pour la naissance d'un enfant, quelle est la durée du congé de paternité et d'accueil de l'enfant d'un salarié, hors congé de naissance de 3 jours ?",
+          "choices": [
+            "11 jours calendaires",
+            "25 jours calendaires",
+            "14 jours calendaires",
+            "1 mois calendaire"
+          ],
+          "answer": 1,
+          "explanation": "Le congé est de 25 jours calendaires, dont 4 obligatoires juste après le congé de naissance ; il passe à 32 jours en cas de naissances multiples."
+        },
+        {
+          "category": "Vie courante / lois",
+          "question": "Après la signature d'une rupture conventionnelle, de quel délai le salarié et l'employeur disposent-ils pour se rétracter ?",
+          "choices": [
+            "48 heures",
+            "7 jours calendaires",
+            "15 jours calendaires",
+            "1 mois"
+          ],
+          "answer": 2,
+          "explanation": "Chaque partie dispose de 15 jours calendaires après la signature pour se rétracter, avant l'homologation par l'administration."
+        }
+      ]
+    },
+    {
+      "id": "technique",
+      "label": "Technique du quotidien / Sud",
+      "icon": "💡",
+      "questions": [
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "À Fuveau, quand on appuie sur l'interrupteur et que la lampe s'allume, que se passe-t-il dans le circuit ?",
+          "choices": [
+            "Le fil se remplit d'air chaud",
+            "Le circuit s'ouvre et le courant s'arrête",
+            "L'ampoule fabrique elle-même l'électricité",
+            "Le circuit se ferme et le courant peut circuler"
+          ],
+          "answer": 3,
+          "explanation": "L'interrupteur ferme le chemin électrique : le courant circule alors jusqu'à la lampe."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Pourquoi une ampoule LED consomme-t-elle beaucoup moins qu'une ancienne ampoule à filament pour éclairer autant ?",
+          "choices": [
+            "Elle perd beaucoup moins d'énergie en chaleur",
+            "Elle transforme presque toute l'électricité en froid",
+            "Elle fonctionne sans électricité le soir",
+            "Elle capte la lumière de la Lune"
+          ],
+          "answer": 0,
+          "explanation": "Le filament chauffait énormément pour briller, alors qu'une LED produit de la lumière avec bien moins de pertes en chaleur."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "À quoi sert principalement un disjoncteur dans le tableau électrique d'une maison ?",
+          "choices": [
+            "À augmenter la tension des prises",
+            "À stocker l'électricité pour la nuit",
+            "À couper le courant en cas de surcharge ou de court-circuit",
+            "À rendre l'eau moins calcaire"
+          ],
+          "answer": 2,
+          "explanation": "Le disjoncteur protège les fils et les personnes en coupant vite le circuit quand le courant devient anormal."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Sur une prise, à quoi sert le fil de terre, souvent jaune et vert ?",
+          "choices": [
+            "À faire pousser les plantes d'intérieur",
+            "À refroidir les appareils branchés",
+            "À envoyer le Wi-Fi dans toute la maison",
+            "À évacuer un courant de défaut vers le sol pour protéger les personnes"
+          ],
+          "answer": 3,
+          "explanation": "En cas de défaut, la terre offre un chemin sûr au courant et aide les protections à couper l'alimentation."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Quelle est environ la tension électrique d'une prise murale en France ?",
+          "choices": [
+            "12 volts",
+            "48 volts",
+            "230 volts",
+            "10 000 volts"
+          ],
+          "answer": 2,
+          "explanation": "Le réseau domestique français fournit environ 230 volts en courant alternatif."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Un radiateur de 1 000 watts allumé pendant une heure consomme combien d'énergie ?",
+          "choices": [
+            "1 kilowattheure",
+            "1 000 kilowattheures",
+            "10 kilowattheures",
+            "0,001 kilowattheure"
+          ],
+          "answer": 0,
+          "explanation": "1 000 watts, c'est 1 kilowatt ; pendant une heure, cela fait 1 kilowattheure, l'unité des factures."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Sur un toit en Provence, que fait un panneau solaire photovoltaïque ?",
+          "choices": [
+            "Il transforme directement la lumière du Soleil en électricité",
+            "Il transforme le mistral en électricité",
+            "Il stocke l'eau de pluie pour l'été",
+            "Il refroidit les tuiles en produisant de la glace"
+          ],
+          "answer": 0,
+          "explanation": "Ses cellules photovoltaïques convertissent la lumière en courant électrique, sans pièce en mouvement."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Pourquoi le ciel d'Aix-en-Provence paraît-il bleu par beau temps ?",
+          "choices": [
+            "Parce que la mer colore l'air",
+            "Parce que le Soleil est lui-même bleu",
+            "Parce que les nuages sont peints en bleu",
+            "Parce que l'air diffuse davantage la lumière bleue du Soleil"
+          ],
+          "answer": 3,
+          "explanation": "Les molécules de l'air éparpillent surtout les courtes longueurs d'onde, donc le bleu, dans toutes les directions."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Pourquoi le Soleil paraît-il souvent orange ou rouge au coucher, vu depuis Marseille ?",
+          "choices": [
+            "Il devient plus froid en quelques minutes",
+            "La mer lui envoie de la peinture rouge",
+            "Sa lumière traverse plus d'air, qui diffuse le bleu et laisse passer le rouge",
+            "Il passe derrière la Lune chaque soir"
+          ],
+          "answer": 2,
+          "explanation": "Près de l'horizon, le trajet dans l'atmosphère est plus long : le bleu est dispersé, le rouge et l'orange dominent."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Dans la région marseillaise, de quelle direction souffle généralement le mistral ?",
+          "choices": [
+            "Du sud-est",
+            "Du nord-ouest",
+            "Du sud-ouest",
+            "De l'est"
+          ],
+          "answer": 1,
+          "explanation": "Le mistral descend par la vallée du Rhône et arrive de secteur nord à nord-ouest sur Marseille."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Pourquoi dit-on que le mistral « nettoie le ciel » en Provence ?",
+          "choices": [
+            "Il éteint le Soleil puis le rallume",
+            "Il aspire les nuages dans la Méditerranée comme un aspirateur",
+            "Il transforme les nuages en neige",
+            "Il apporte un air sec qui chasse ou dissout les nuages"
+          ],
+          "answer": 3,
+          "explanation": "C'est un vent sec : il pousse les nuages et limite leur formation, d'où les journées très ensoleillées mais venteuses."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Chez les cigales provençales, qui « chante » en été ?",
+          "choices": [
+            "Les femelles seulement",
+            "Les mâles seulement",
+            "Les larves sous terre",
+            "Les cigales mâles et femelles en chœur"
+          ],
+          "answer": 1,
+          "explanation": "Seuls les mâles font vibrer des membranes de leur abdomen, les cymbales, pour attirer les femelles."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "À partir de quelle température environ les cigales se mettent-elles à chanter fort ?",
+          "choices": [
+            "Environ 5 °C",
+            "Environ 12 °C",
+            "Environ 25 °C",
+            "Environ 45 °C"
+          ],
+          "answer": 2,
+          "explanation": "La plupart des espèces commencent vers 25 °C ; plus il fait chaud, plus le concert est intense."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Quelle substance collante et parfumée s'écoule parfois de l'écorce d'un pin d'Alep blessé ?",
+          "choices": [
+            "De l'huile d'olive",
+            "Du miel",
+            "De la sève de vigne",
+            "De la résine"
+          ],
+          "answer": 3,
+          "explanation": "La résine protège l'arbre en colmatant les blessures, un peu comme un pansement naturel."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Comment obtient-on traditionnellement l'huile essentielle de lavande en Provence ?",
+          "choices": [
+            "En pressant les fleurs comme des olives",
+            "En congelant les fleurs toute une nuit",
+            "En distillant les fleurs avec de la vapeur d'eau",
+            "En mélangeant les fleurs à du vinaigre"
+          ],
+          "answer": 2,
+          "explanation": "La vapeur traverse la lavande, emporte ses parfums, puis se condense : on sépare ensuite l'huile essentielle de l'eau florale."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Pourquoi le dessous des feuilles d'olivier paraît-il argenté sous le soleil du Sud ?",
+          "choices": [
+            "Il sert à attirer la pluie",
+            "Il contient de vrais morceaux d'argent",
+            "Il est recouvert d'une fine couche qui reflète la lumière et limite les pertes d'eau",
+            "Il change de couleur pour imiter les cigales"
+          ],
+          "answer": 2,
+          "explanation": "Cette face claire protège la feuille de l'excès de soleil et de chaleur, une bonne adaptation à la sécheresse."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "De quelle roche blanche sont principalement faites les falaises des calanques entre Marseille et Cassis ?",
+          "choices": [
+            "De granite noir",
+            "De calcaire",
+            "De basalte volcanique",
+            "De grès rouge"
+          ],
+          "answer": 1,
+          "explanation": "Les calanques sont creusées dans un massif de calcaire clair, formé autrefois au fond d'une mer peu profonde."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Pourquoi les marées sont-elles si faibles à Marseille, comparées à celles de Bretagne ?",
+          "choices": [
+            "Parce que la Lune ne passe jamais au-dessus du Sud",
+            "Parce que la Méditerranée est une mer presque fermée, reliée à l'Atlantique par l'étroit détroit de Gibraltar",
+            "Parce que le mistral bloque complètement la Lune",
+            "Parce que l'eau de la Méditerranée est trop salée pour bouger"
+          ],
+          "answer": 1,
+          "explanation": "L'onde de marée atlantique entre mal dans ce bassin presque fermé : le niveau ne varie souvent que de quelques dizaines de centimètres."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Que fait réellement une climatisation qui rafraîchit une pièce à Fuveau en plein été ?",
+          "choices": [
+            "Elle fabrique du froid à partir de rien",
+            "Elle ouvre une fenêtre invisible vers la montagne",
+            "Elle transforme l'air chaud en eau",
+            "Elle déplace la chaleur de l'intérieur vers l'extérieur"
+          ],
+          "answer": 3,
+          "explanation": "Comme un réfrigérateur, elle pompe la chaleur dedans et la rejette dehors, d'où l'air chaud soufflé par l'unité extérieure."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Pourquoi le linge sèche-t-il si vite dehors un jour de mistral ?",
+          "choices": [
+            "Le vent sec et l'air en mouvement accélèrent l'évaporation de l'eau",
+            "Le mistral aspire les fibres du tissu",
+            "Le Soleil transforme l'eau en sel",
+            "Les pinces à linge chauffées font bouillir l'eau"
+          ],
+          "answer": 0,
+          "explanation": "L'air sec qui passe en permanence emporte la vapeur d'eau : l'évaporation, donc le séchage, va beaucoup plus vite."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Quel dépôt blanc le calcaire laisse-t-il dans une bouilloire, comme on en voit souvent à Aix-en-Provence ?",
+          "choices": [
+            "Du sable de plage",
+            "De la farine de blé",
+            "Du tartre, formé surtout de calcium et de magnésium",
+            "Du sel de Camargue pur"
+          ],
+          "answer": 2,
+          "explanation": "En chauffant, l'eau dure dépose ses minéraux, calcium et magnésium, qui forment le tartre."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Pourquoi beaucoup de plantes de garrigue, comme le romarin ou le thym, ont-elles de petites feuilles épaisses ou coriaces ?",
+          "choices": [
+            "Pour mieux capter le Wi-Fi",
+            "Pour empêcher les cigales de chanter",
+            "Pour limiter la perte d'eau pendant les étés secs",
+            "Pour produire de l'électricité la nuit"
+          ],
+          "answer": 2,
+          "explanation": "Petites, épaisses ou enroulées, ces feuilles réduisent l'évaporation : c'est une adaptation à la sécheresse méditerranéenne."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "En Provence, que signifie le sigle DFCI, que l'on voit sur des pistes en forêt ?",
+          "choices": [
+            "Défense des Forêts Contre les Incendies",
+            "Direction des Fêtes et des Cigales Illustres",
+            "Département des Falaises et Calanques Interdites",
+            "Dépôt de Fruits Confits d'Italie"
+          ],
+          "answer": 0,
+          "explanation": "Les pistes DFCI permettent aux pompiers d'accéder aux massifs forestiers pour lutter contre les feux."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Pour une voiture électrique, que mesure une batterie annoncée à « 50 kWh » ?",
+          "choices": [
+            "La vitesse maximale de la voiture",
+            "La quantité d'énergie électrique qu'elle peut stocker",
+            "Le poids de la batterie en kilos",
+            "Le bruit du moteur"
+          ],
+          "answer": 1,
+          "explanation": "Les kilowattheures mesurent l'énergie stockée, un peu comme les litres dans un réservoir ; les kilowatts mesurent la puissance."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Sur une borne de recharge rapide pour voiture électrique, quel type de courant est envoyé à la batterie ?",
+          "choices": [
+            "Du courant continu",
+            "De l'air comprimé",
+            "Du courant d'eau de mer",
+            "Uniquement de la lumière"
+          ],
+          "answer": 0,
+          "explanation": "La borne rapide convertit elle-même le courant du réseau en courant continu, celui qu'accepte la batterie, ce qui permet de charger vite."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "En descente vers Marseille, que fait le freinage régénératif d'une voiture électrique quand on lève le pied ?",
+          "choices": [
+            "Il coupe complètement les freins",
+            "Il vide la batterie dans les pneus",
+            "Il refroidit la route",
+            "Il transforme une partie du mouvement en électricité pour recharger la batterie"
+          ],
+          "answer": 3,
+          "explanation": "Le moteur devient générateur : il freine la voiture tout en récupérant de l'énergie au lieu de la perdre en chaleur."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Pourquoi l'arrière d'un réfrigérateur est-il souvent tiède ou chaud ?",
+          "choices": [
+            "Parce qu'il y brûle du bois",
+            "Parce qu'il y rejette la chaleur retirée de l'intérieur",
+            "Parce que les aliments chauffent le mur",
+            "Parce que la porte laisse entrer le soleil"
+          ],
+          "answer": 1,
+          "explanation": "Le frigo ne fabrique pas du froid : il déplace la chaleur du dedans vers le dehors, à l'arrière de l'appareil."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Comment un four à micro-ondes chauffe-t-il un plat de ratatouille ?",
+          "choices": [
+            "Il souffle de l'air brûlant comme un sèche-cheveux",
+            "Il secoue l'assiette jusqu'à ce qu'elle chauffe",
+            "Il fait fondre une bougie invisible",
+            "Ses ondes agitent surtout les molécules d'eau des aliments, ce qui les chauffe"
+          ],
+          "answer": 3,
+          "explanation": "Les micro-ondes font vibrer les molécules d'eau ; cette agitation se transforme en chaleur dans le plat."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Par quel moyen le Wi-Fi transporte-t-il internet dans une maison, sans câble jusqu'au téléphone ?",
+          "choices": [
+            "Par des ondes radio",
+            "Par des tuyaux d'eau",
+            "Par la lumière des ampoules",
+            "Par le fil de terre des prises"
+          ],
+          "answer": 0,
+          "explanation": "La box et les appareils échangent des données par ondes radio, que les murs épais peuvent d'ailleurs affaiblir."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "Comment le GPS d'un téléphone sait-il où l'on se trouve sur la route entre Fuveau et Aix ?",
+          "choices": [
+            "Il suit les panneaux de signalisation avec sa caméra",
+            "Il reçoit les signaux de satellites et calcule sa position grâce au temps qu'ils mettent à arriver",
+            "Il écoute le chant des cigales",
+            "Il mesure la température de la route"
+          ],
+          "answer": 1,
+          "explanation": "En comparant le temps de trajet des signaux de plusieurs satellites, le téléphone déduit sa position par triangulation."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "En Provence, vers quelle direction pointe l'ombre d'un poteau à midi solaire, quand le Soleil est au plus haut ?",
+          "choices": [
+            "Vers le sud",
+            "Vers le nord",
+            "Vers l'est",
+            "Elle disparaît toujours complètement"
+          ],
+          "answer": 1,
+          "explanation": "À midi solaire, le Soleil est au sud dans notre hémisphère : l'ombre pointe donc vers le nord."
+        },
+        {
+          "category": "Technique du quotidien / Sud",
+          "question": "En Camargue, comment obtient-on le sel des marais salants ?",
+          "choices": [
+            "En faisant évaporer l'eau de mer sous le soleil et le vent",
+            "En broyant des coquillages blancs",
+            "En congelant l'eau du Rhône",
+            "En filtrant le sable avec un aimant"
+          ],
+          "answer": 0,
+          "explanation": "L'eau s'évapore dans les bassins peu profonds et laisse le sel, que l'on récolte ensuite en tas blancs."
+        }
+      ]
+    },
+    {
+      "id": "provence",
+      "label": "Histoire / Provence",
+      "icon": "🌞",
+      "questions": [
+        {
+          "category": "Histoire / Provence",
+          "question": "Vers 600 avant J.-C., des marins grecs fondent Marseille sous le nom de Massalia. De quelle cité d'Asie Mineure venaient-ils ?",
+          "choices": [
+            "Athènes",
+            "Phocée",
+            "Sparte",
+            "Corinthe"
+          ],
+          "answer": 1,
+          "explanation": "Les Phocéens fondent Massalia vers 600 av. J.-C. autour de l'actuel Vieux-Port."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "D'où vient le nom de la Canebière, la célèbre avenue marseillaise ?",
+          "choices": [
+            "D'un ancien canal",
+            "Des cannes à sucre",
+            "Du chanvre, en provençal « canebe »",
+            "D'un maire nommé Canebière"
+          ],
+          "answer": 2,
+          "explanation": "« Canebe » signifie chanvre en provençal : des corderies y fabriquaient des cordages pour les navires."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Comment les Marseillais surnomment-ils affectueusement Notre-Dame de la Garde, qui veille sur la ville ?",
+          "choices": [
+            "La Bonne Mère",
+            "La Madone d'Or",
+            "La Gardienne",
+            "La Belle Provençale"
+          ],
+          "answer": 0,
+          "explanation": "La basilique, surmontée d'une statue dorée de la Vierge, est surnommée la « Bonne Mère »."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Dans la fameuse expression « la sardine qui a bouché le port de Marseille », de quoi s'agissait-il en réalité ?",
+          "choices": [
+            "D'un banc de sardines géant",
+            "D'une statue de sardine",
+            "D'un filet de pêche abandonné",
+            "D'un navire nommé la Sartine"
+          ],
+          "answer": 3,
+          "explanation": "En 1780, la frégate la Sartine s'échoue à l'entrée du port ; la déformation du nom a créé la légende."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Quel héros de roman est emprisonné au château d'If, au large de Marseille ?",
+          "choices": [
+            "Jean Valjean",
+            "Edmond Dantès, le comte de Monte-Cristo",
+            "D'Artagnan",
+            "Arsène Lupin"
+          ],
+          "answer": 1,
+          "explanation": "Alexandre Dumas y enferme Edmond Dantès dans « Le Comte de Monte-Cristo » (1844)."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "En 1720, quel navire apporte la peste à Marseille, causant des dizaines de milliers de morts ?",
+          "choices": [
+            "La Sartine",
+            "La Belle Poule",
+            "Le Phocéen",
+            "Le Grand Saint-Antoine"
+          ],
+          "answer": 3,
+          "explanation": "Le Grand Saint-Antoine, venu du Levant avec des étoffes contaminées, déclenche la grande peste de 1720."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "En quelle année le Mucem, musée emblématique à l'entrée du Vieux-Port, a-t-il ouvert ses portes ?",
+          "choices": [
+            "2000",
+            "2008",
+            "2013",
+            "2019"
+          ],
+          "answer": 2,
+          "explanation": "Le Mucem ouvre en 2013, année où Marseille est capitale européenne de la culture."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Qui a conçu la Cité radieuse de Marseille, grand immeuble coloré achevé en 1952 ?",
+          "choices": [
+            "Auguste Perret",
+            "Jean Prouvé",
+            "Fernand Pouillon",
+            "Le Corbusier"
+          ],
+          "answer": 3,
+          "explanation": "L'Unité d'habitation de Le Corbusier, surnommée la Cité radieuse, est classée au patrimoine mondial de l'UNESCO."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "En quelle année l'Olympique de Marseille, l'OM, a-t-il été fondé ?",
+          "choices": [
+            "1899",
+            "1924",
+            "1945",
+            "1963"
+          ],
+          "answer": 0,
+          "explanation": "L'OM naît en 1899 ; il joue au stade Vélodrome, inauguré en 1937."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Quel était le nom romain d'Aix-en-Provence, fondée vers 123 avant J.-C. près de sources chaudes ?",
+          "choices": [
+            "Arelate",
+            "Aquae Sextiae",
+            "Massalia",
+            "Narbonne"
+          ],
+          "answer": 1,
+          "explanation": "Aquae Sextiae, « les eaux de Sextius », du nom du consul romain Caius Sextius Calvinus."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Quel peintre né à Aix-en-Provence a peint la montagne Sainte-Victoire des dizaines de fois ?",
+          "choices": [
+            "Claude Monet",
+            "Vincent van Gogh",
+            "Henri Matisse",
+            "Paul Cézanne"
+          ],
+          "answer": 3,
+          "explanation": "Paul Cézanne (1839-1906), né à Aix, fait de la Sainte-Victoire son motif favori."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Sur le cours Mirabeau à Aix, pourquoi la fontaine d'eau chaude est-elle couverte de mousse toute l'année ?",
+          "choices": [
+            "Elle n'est jamais nettoyée",
+            "Elle est alimentée par une source thermale tiède",
+            "Elle est peinte en vert",
+            "L'eau vient d'une rivière ombragée"
+          ],
+          "answer": 1,
+          "explanation": "Son eau thermale, tiède en permanence, favorise mousses et dépôts calcaires : c'est la « fontaine moussue »."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "De quoi sont principalement faits les calissons d'Aix ?",
+          "choices": [
+            "De pâte d'amande et de melon confit, sur pain azyme",
+            "De chocolat et de noisette",
+            "De miel et de lavande",
+            "De figue et de noix"
+          ],
+          "answer": 0,
+          "explanation": "Le calisson associe amandes broyées et melon confit, glacés et posés sur une fine hostie."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Quelle ressource a fait la richesse de Fuveau et du bassin de Gardanne aux XIXe et XXe siècles ?",
+          "choices": [
+            "Le sel",
+            "La bauxite",
+            "Le pétrole",
+            "Le charbon (lignite)"
+          ],
+          "answer": 3,
+          "explanation": "Fuveau appartient au bassin minier de Provence : on y extrayait du lignite, exploité jusqu'en 2003 à Gardanne."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Le 4 décembre, les mineurs de Fuveau fêtaient leur sainte patronne. Qui est-elle ?",
+          "choices": [
+            "Sainte Victoire",
+            "Sainte Barbe",
+            "Sainte Anne",
+            "Sainte Marthe"
+          ],
+          "answer": 1,
+          "explanation": "Sainte Barbe protège mineurs, pompiers et artificiers, tous exposés au feu et aux explosions."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "À quel saint est dédiée la grande église de Fuveau, au cœur du vieux village face à la Sainte-Victoire ?",
+          "choices": [
+            "Saint Roch",
+            "Saint Jean",
+            "Saint Michel",
+            "Saint Pierre"
+          ],
+          "answer": 2,
+          "explanation": "L'église Saint-Michel, construite à partir de 1853, domine le vieux village de Fuveau."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "En 1481, le comté de Provence est légué à quel roi de France ?",
+          "choices": [
+            "François Ier",
+            "Henri IV",
+            "Charles VIII",
+            "Louis XI"
+          ],
+          "answer": 3,
+          "explanation": "À la mort de Charles III du Maine, la Provence revient à Louis XI ; l'union est confirmée quelques années plus tard."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Quel poète provençal, cofondateur du Félibrige, reçoit le prix Nobel de littérature en 1904 ?",
+          "choices": [
+            "Frédéric Mistral",
+            "Alphonse Daudet",
+            "Marcel Pagnol",
+            "Jean Giono"
+          ],
+          "answer": 0,
+          "explanation": "Frédéric Mistral, auteur de « Mirèio », fonde le Félibrige en 1854 pour défendre la langue provençale."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Que sont les santons des crèches provençales ?",
+          "choices": [
+            "Des biscuits de Noël",
+            "De petits personnages en argile peinte",
+            "Des bougies parfumées",
+            "Des chants de Noël"
+          ],
+          "answer": 1,
+          "explanation": "« Santoun » signifie petit saint : ces figurines d'argile représentent les métiers et personnages du village."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Que symbolisent les treize desserts servis le soir de Noël en Provence ?",
+          "choices": [
+            "Les treize mois du calendrier provençal",
+            "Les treize villages du Luberon",
+            "Les treize jours de la fête",
+            "Le Christ et les douze apôtres"
+          ],
+          "answer": 3,
+          "explanation": "Parmi eux, la pompe à huile (fougasse sucrée à l'huile d'olive), les fruits secs et les nougats."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Quel plateau provençal est célèbre pour ses champs de lavande à perte de vue ?",
+          "choices": [
+            "Le plateau de Valensole",
+            "Le plateau du Larzac",
+            "Le plateau de Millevaches",
+            "Le plateau d'Albion"
+          ],
+          "answer": 0,
+          "explanation": "Valensole, dans les Alpes-de-Haute-Provence, se couvre de violet en juin et juillet."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Quel monument romain d'Arles, construit vers 90 après J.-C., accueille encore des spectacles ?",
+          "choices": [
+            "Le théâtre antique",
+            "L'amphithéâtre (les arènes)",
+            "L'aqueduc de Barbegal",
+            "Le pont du Gard"
+          ],
+          "answer": 1,
+          "explanation": "Les arènes d'Arles pouvaient accueillir plus de 20 000 spectateurs pour les combats de gladiateurs."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Quel peintre séjourne à Arles en 1888 et y peint « Café de nuit » et « La Nuit étoilée sur le Rhône » ?",
+          "choices": [
+            "Paul Gauguin",
+            "Pablo Picasso",
+            "Vincent van Gogh",
+            "Auguste Renoir"
+          ],
+          "answer": 2,
+          "explanation": "Van Gogh passe plus d'un an à Arles, séduit par la lumière provençale."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Au XIVe siècle, Avignon devient célèbre pour avoir accueilli…",
+          "choices": [
+            "Les rois de France",
+            "Les papes",
+            "Les templiers",
+            "Les ducs de Savoie"
+          ],
+          "answer": 1,
+          "explanation": "Sept papes résident à Avignon de 1309 à 1377 ; on y danse aussi « sur le pont » Saint-Bénézet."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Le village de Roussillon, dans le Luberon, doit ses falaises rouges et orangées à…",
+          "choices": [
+            "Des carrières d'ocre",
+            "De la brique pilée",
+            "Du sable du Sahara",
+            "Des vignes en automne"
+          ],
+          "answer": 0,
+          "explanation": "Les ocres du Luberon, pigments naturels exploités dès le XVIIIe siècle, colorent le village et ses carrières."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Quels animaux emblématiques peut-on observer en Camargue, dans le delta du Rhône ?",
+          "choices": [
+            "Des chamois et des marmottes",
+            "Des phoques et des macareux",
+            "Des ours et des loups",
+            "Des chevaux blancs et des flamants roses"
+          ],
+          "answer": 3,
+          "explanation": "Chevaux camarguais, taureaux noirs et flamants roses peuplent les marais du delta du Rhône."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Les gorges du Verdon, aux eaux turquoise, sont souvent surnommées…",
+          "choices": [
+            "Le fjord du Sud",
+            "Le canyon provençal",
+            "Le grand canyon du Verdon",
+            "La vallée des merveilles"
+          ],
+          "answer": 2,
+          "explanation": "Longues d'environ 25 km et profondes de 700 m par endroits, ce sont parmi les plus grandes gorges d'Europe."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Le mistral, vent célèbre en Provence, souffle généralement…",
+          "choices": [
+            "Du sud, chaud et humide",
+            "De l'ouest, chargé de pluie",
+            "Du nord, froid et sec, par la vallée du Rhône",
+            "De la mer, en brise légère"
+          ],
+          "answer": 2,
+          "explanation": "Le mistral descend la vallée du Rhône, dégage le ciel mais peut souffler en rafales violentes."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Où la pétanque a-t-elle été inventée, au début du XXe siècle, pour un joueur rhumatisant ?",
+          "choices": [
+            "À Marseille",
+            "À La Ciotat",
+            "À Nice",
+            "À Lyon"
+          ],
+          "answer": 1,
+          "explanation": "À La Ciotat, Jules Hugues dit « Lenoir » joue désormais les « pè tanca », pieds plantés dans un cercle."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "La bouillabaisse marseillaise est traditionnellement…",
+          "choices": [
+            "Une soupe de poissons de roche servie avec de la rouille",
+            "Un ragoût de bœuf au vin rouge",
+            "Une salade de fruits de mer",
+            "Une tarte aux légumes du soleil"
+          ],
+          "answer": 0,
+          "explanation": "Plat des pêcheurs devenu gastronomique, elle se sert avec croûtons frottés d'ail et rouille safranée."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "Le pastis, apéritif anisé né à Marseille dans les années 1930, se trouble quand on y ajoute…",
+          "choices": [
+            "Du citron",
+            "De l'eau fraîche",
+            "De la menthe",
+            "Du sirop d'orgeat"
+          ],
+          "answer": 1,
+          "explanation": "Paul Ricard lance son pastis en 1932 ; dilué dans l'eau, il devient laiteux."
+        },
+        {
+          "category": "Histoire / Provence",
+          "question": "L'aïoli provençal est une sauce à base de…",
+          "choices": [
+            "Tomate et basilic",
+            "Ail pilé et huile d'olive",
+            "Moutarde et vinaigre",
+            "Crème et ciboulette"
+          ],
+          "answer": 1,
+          "explanation": "« Ai » signifie ail en provençal ; on sert l'aïoli avec morue, légumes et œufs durs."
+        }
+      ]
+    },
+    {
+      "id": "noel",
+      "label": "Noël / traditions",
+      "icon": "🎄",
+      "questions": [
+        {
+          "category": "Noël / traditions",
+          "question": "En Provence, pourquoi sert-on traditionnellement 13 desserts à Noël ?",
+          "choices": [
+            "Pour les 13 jours des fêtes de fin d'année",
+            "Pour le Christ et les 12 apôtres, selon la tradition",
+            "Pour les 13 villages autour d'Aix-en-Provence",
+            "Parce qu'un repas devait compter 13 services"
+          ],
+          "answer": 1,
+          "explanation": "Selon la tradition provençale, les 13 desserts évoquent le Christ entouré des 12 apôtres lors de la Cène."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Quels fruits secs composent classiquement les « quatre mendiants » des 13 desserts ?",
+          "choices": [
+            "Raisins secs, figues sèches, amandes et noisettes",
+            "Dattes, pruneaux, noix et châtaignes",
+            "Abricots secs, raisins secs, pistaches et noix de cajou",
+            "Figues sèches, dattes, noisettes et cacahuètes"
+          ],
+          "answer": 0,
+          "explanation": "Les quatre mendiants sont traditionnellement les raisins secs, les figues sèches, les amandes et les noisettes, avec de petites variantes selon les familles."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Selon la tradition provençale, comment doit-on partager la pompe à huile ?",
+          "choices": [
+            "La couper en 13 parts égales au couteau",
+            "La tremper dans du vin cuit avant de la servir",
+            "La rompre à la main plutôt que la couper",
+            "La servir uniquement le lendemain de Noël"
+          ],
+          "answer": 2,
+          "explanation": "La pompe à huile, parfumée notamment à la fleur d'oranger, se rompt à la main ; selon la tradition, la couper porterait malheur."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Qu'est-ce qui distingue principalement le nougat blanc du nougat noir des 13 desserts ?",
+          "choices": [
+            "Le nougat blanc contient du chocolat blanc",
+            "Le nougat noir est toujours parfumé au café",
+            "Le nougat blanc est fait sans miel",
+            "Le nougat blanc contient du blanc d'œuf battu, contrairement au noir"
+          ],
+          "answer": 3,
+          "explanation": "Le nougat blanc doit sa texture aérée au blanc d'œuf battu, tandis que le nougat noir est une préparation dense au miel et aux amandes, sans blanc d'œuf."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Que signifie le mot provençal « santoun », à l'origine de « santon » ?",
+          "choices": [
+            "Petit saint",
+            "Petit berger",
+            "Villageois",
+            "Enfant de la crèche"
+          ],
+          "answer": 0,
+          "explanation": "« Santoun » signifie « petit saint » en provençal ; les santons sont les figurines, souvent en argile, qui peuplent la crèche."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Dans la crèche provençale, quel personnage lève les bras, émerveillé devant l'enfant Jésus ?",
+          "choices": [
+            "Le tambourinaïre",
+            "Le Ravi",
+            "Le rémouleur",
+            "Le boumian"
+          ],
+          "answer": 1,
+          "explanation": "Le Ravi est le personnage naïf et joyeux de la crèche provençale, reconnaissable à ses bras levés en signe d'émerveillement."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Que fait-on traditionnellement en Provence le 4 décembre, jour de la Sainte-Barbe ?",
+          "choices": [
+            "On allume la première bougie de la couronne de l'Avent",
+            "On décore le sapin avec des pommes rouges",
+            "On fait germer du blé dans une coupelle",
+            "On prépare la galette des rois"
+          ],
+          "answer": 2,
+          "explanation": "On fait germer des grains de blé sur du coton humide ; selon la tradition, s'il pousse bien, l'année sera prospère, et on le place ensuite près de la crèche."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "En Provence, le « gros souper » du 24 décembre est traditionnellement…",
+          "choices": [
+            "Un repas de viande servi après la messe de minuit",
+            "Un petit déjeuner partagé avant l'ouverture des cadeaux",
+            "Un repas composé uniquement des 13 desserts",
+            "Un repas maigre, sans viande, avant les 13 desserts"
+          ],
+          "answer": 3,
+          "explanation": "Le gros souper provençal est un repas maigre du soir de Noël, traditionnellement composé de plats sans viande, suivi des 13 desserts."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "D'où vient le mot « réveillon », le repas festif du soir de Noël ou du Nouvel An ?",
+          "choices": [
+            "De l'idée de veiller tard dans la nuit",
+            "Du nom d'un plat de volaille farcie",
+            "D'un ancien mot signifiant « cadeau »",
+            "Du village où l'on servait ce repas"
+          ],
+          "answer": 0,
+          "explanation": "« Réveillon » renvoie au fait de rester éveillé tard, de veiller pendant la nuit de fête."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "La bûche de Noël en pâtisserie fait référence à quelle ancienne coutume ?",
+          "choices": [
+            "Offrir un morceau de bois aux voisins le 25 décembre",
+            "Brûler une grosse bûche dans la cheminée pendant les fêtes",
+            "Planter un arbre le jour de Noël",
+            "Décorer le sapin avec des branches de chêne"
+          ],
+          "answer": 1,
+          "explanation": "Le gâteau en forme de bûche, apparu au XIXe siècle, rappelle la grosse bûche que l'on faisait brûler dans l'âtre pendant les fêtes."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Dans quelle région française la tradition du sapin de Noël est-elle apparue au XVIe siècle ?",
+          "choices": [
+            "En Bretagne",
+            "En Provence",
+            "En Alsace",
+            "Dans le Pays basque"
+          ],
+          "answer": 2,
+          "explanation": "L'arbre de Noël est attesté en Alsace au XVIe siècle, notamment à Sélestat en 1521, avant de se répandre dans le reste de la France."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Selon le récit local de Meisenthal, dans les Vosges, pourquoi a-t-on créé des boules de Noël en verre en 1858 ?",
+          "choices": [
+            "Pour remplacer les bougies interdites sur les sapins",
+            "Pour imiter les boules de neige des enfants",
+            "Pour vendre les sapins plus cher sur les marchés",
+            "Pour remplacer les pommes, rares cette année-là à cause de la sécheresse"
+          ],
+          "answer": 3,
+          "explanation": "Selon le récit local, les verriers de Meisenthal soufflèrent des boules de verre pour remplacer les pommes et friandises dont on décorait les sapins, rares après une sécheresse."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Quel jour fête-t-on la Saint-Nicolas, très populaire dans l'est et le nord de la France ?",
+          "choices": [
+            "Le 6 décembre",
+            "Le 13 décembre",
+            "Le 24 décembre",
+            "Le 6 janvier"
+          ],
+          "answer": 0,
+          "explanation": "La Saint-Nicolas se fête le 6 décembre ; selon la tradition, il récompense les enfants sages, accompagné du Père Fouettard."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Comment le costume rouge et blanc du Père Noël s'est-il largement imposé au XXe siècle ?",
+          "choices": [
+            "Il a été choisi par un décret en 1900",
+            "Il a été popularisé notamment par les publicités Coca-Cola des années 1930",
+            "Il reprend l'uniforme des facteurs américains",
+            "Il a été inventé pour un film de 1950"
+          ],
+          "answer": 1,
+          "explanation": "Le Père Noël en rouge existait déjà, mais les illustrations publicitaires de Haddon Sundblom pour Coca-Cola, à partir de 1931, ont largement popularisé cette image."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Quel renne du traîneau du Père Noël a été ajouté bien après les huit rennes d'origine ?",
+          "choices": [
+            "Comète",
+            "Cupidon",
+            "Rudolph, au nez rouge",
+            "Tonnerre"
+          ],
+          "answer": 2,
+          "explanation": "Les huit rennes classiques datent d'un poème de 1823 ; Rudolph, le renne au nez rouge, n'a été créé qu'en 1939 pour un livret publicitaire."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Selon l'Évangile de Matthieu, qu'est-ce qui a guidé les mages jusqu'à l'enfant Jésus ?",
+          "choices": [
+            "Une colombe",
+            "Le chant des anges",
+            "Une colonne de feu",
+            "Une étoile"
+          ],
+          "answer": 3,
+          "explanation": "Dans le récit de Matthieu, les mages suivent une étoile jusqu'à Bethléem ; c'est l'étoile que l'on place souvent au sommet du sapin."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Combien de dimanches compte le temps de l'Avent, qui précède Noël ?",
+          "choices": [
+            "Quatre",
+            "Trois",
+            "Cinq",
+            "Six"
+          ],
+          "answer": 0,
+          "explanation": "L'Avent comprend quatre dimanches avant Noël ; la couronne de l'Avent porte d'ailleurs traditionnellement quatre bougies."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "À qui attribue-t-on la première crèche vivante, à Greccio en 1223 ?",
+          "choices": [
+            "À saint Nicolas",
+            "À saint François d'Assise",
+            "Au roi Louis XIV",
+            "À un santonnier de Marseille"
+          ],
+          "answer": 1,
+          "explanation": "Selon la tradition, saint François d'Assise organisa une crèche vivante à Greccio, en Italie, lors de Noël 1223."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "La messe de minuit est célébrée dans la nuit du…",
+          "choices": [
+            "31 décembre au 1er janvier",
+            "5 au 6 janvier",
+            "24 au 25 décembre",
+            "1er au 2 novembre"
+          ],
+          "answer": 2,
+          "explanation": "La messe de minuit a lieu dans la nuit du 24 au 25 décembre, même si de nombreuses paroisses la célèbrent aujourd'hui plus tôt dans la soirée."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Que sait-on de la date du 25 décembre pour fêter la naissance de Jésus ?",
+          "choices": [
+            "C'est la date exacte mentionnée dans les Évangiles",
+            "Elle a été choisie au XXe siècle pour les vacances scolaires",
+            "Elle correspond au jour de naissance de saint Nicolas",
+            "C'est une date symbolique fixée dans l'Antiquité, la date réelle étant inconnue"
+          ],
+          "answer": 3,
+          "explanation": "Les Évangiles ne donnent pas de date de naissance ; le 25 décembre s'est imposé à Rome au IVe siècle, près du solstice d'hiver."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Vers quelle date tombe le solstice d'hiver, la nuit la plus longue de l'année dans l'hémisphère nord ?",
+          "choices": [
+            "Vers le 21 décembre",
+            "Vers le 1er décembre",
+            "Vers le 31 décembre",
+            "Vers le 6 janvier"
+          ],
+          "answer": 0,
+          "explanation": "Le solstice d'hiver tombe vers le 21 décembre ; ensuite, les jours recommencent lentement à rallonger."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Le marché de Noël de Strasbourg, le Christkindelsmärik, est l'un des plus anciens de France. De quand date-t-il ?",
+          "choices": [
+            "De 1789",
+            "De 1570",
+            "De 1900",
+            "De 1950"
+          ],
+          "answer": 1,
+          "explanation": "Le Christkindelsmärik de Strasbourg remonte à 1570, ce qui en fait l'un des plus anciens marchés de Noël d'Europe."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Le 6 janvier, pour l'Épiphanie, que trouve-t-on caché dans la galette des rois ?",
+          "choices": [
+            "Une pièce d'or en chocolat",
+            "Un santon miniature",
+            "Une fève",
+            "Une amande entière"
+          ],
+          "answer": 2,
+          "explanation": "Celui ou celle qui trouve la fève dans sa part de galette devient roi ou reine et porte la couronne."
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "Comment appelle-t-on les cadeaux ou l'argent que l'on offre traditionnellement au Nouvel An ?",
+          "choices": [
+            "Les agapes",
+            "Les douceurs",
+            "Les offrandes",
+            "Les étrennes"
+          ],
+          "answer": 3,
+          "explanation": "Les étrennes sont les cadeaux offerts à l'occasion du Nouvel An, une coutume héritée de l'Antiquité romaine."
+        }
+      ]
+    },
+    {
+      "id": "musique",
+      "label": "Musique / blind test",
+      "icon": "🎵",
+      "questions": [
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chanson traditionnelle) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel français — Au clair de la lune",
+            "Traditionnel français — Frère Jacques",
+            "Traditionnel français — Ah ! vous dirai-je maman",
+            "Traditionnel français — Sur le pont d'Avignon"
+          ],
+          "answer": 0,
+          "explanation": "« Au clair de la lune, mon ami Pierrot » : chanson traditionnelle française, mélodie du domaine public.",
+          "notes": "C4 C4 C4 D4 E4:2 D4:2 C4 E4 D4 D4 C4:3",
+          "tempo": 100
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chanson traditionnelle) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel français — Au clair de la lune",
+            "Traditionnel français — Frère Jacques",
+            "Traditionnel français — Fais dodo, Colas",
+            "Traditionnel anglais — London Bridge"
+          ],
+          "answer": 1,
+          "explanation": "« Frère Jacques, dormez-vous ? » se chante en canon, chacun décalé d'une phrase.",
+          "notes": "C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2",
+          "tempo": 112
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chanson traditionnelle) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Wolfgang Amadeus Mozart — Petite musique de nuit",
+            "Ludwig van Beethoven — Ode à la joie",
+            "Traditionnel français — Ah ! vous dirai-je maman",
+            "Traditionnel français — Frère Jacques"
+          ],
+          "answer": 2,
+          "explanation": "Mélodie traditionnelle française : Mozart en a écrit de célèbres variations pour piano, et c'est aussi l'air de « Twinkle Twinkle Little Star ».",
+          "notes": "C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2",
+          "tempo": 104
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chanson traditionnelle) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel français — Au clair de la lune",
+            "James Pierpont — Vive le vent",
+            "Traditionnel anglais — We Wish You a Merry Christmas",
+            "Traditionnel — Joyeux anniversaire"
+          ],
+          "answer": 3,
+          "explanation": "« Joyeux anniversaire » (Happy Birthday) : mélodie des sœurs Hill, tombée dans le domaine public en 2016 après un long procès aux États-Unis.",
+          "notes": "G4:0.75 G4:0.25 A4 G4 C5 B4:2 G4:0.75 G4:0.25 A4 G4 D5 C5:2",
+          "tempo": 100
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (hymne ou grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Claude Joseph Rouget de Lisle — La Marseillaise",
+            "Traditionnel — God Save the King",
+            "Georges Bizet — Carmen",
+            "Jacques Offenbach — Orphée aux enfers"
+          ],
+          "answer": 0,
+          "explanation": "« Allons enfants de la Patrie » : chant composé à Strasbourg en 1792 par Rouget de Lisle, devenu l'hymne national français.",
+          "notes": "C4:0.5 C4:0.5 C4:0.5 F4:1.5 F4:0.5 G4:0.5 G4:0.5 C5:1.5 A4 F4:2",
+          "tempo": 112
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (hymne ou grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Wolfgang Amadeus Mozart — Marche turque",
+            "Ludwig van Beethoven — Ode à la joie",
+            "Jean-Sébastien Bach — Toccata en ré mineur",
+            "Franz Gruber — Douce nuit"
+          ],
+          "answer": 1,
+          "explanation": "Le thème final de la 9e Symphonie de Beethoven (1824), devenu l'hymne européen.",
+          "notes": "E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:0.5 D4:2",
+          "tempo": 108
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (hymne ou grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Ludwig van Beethoven — Lettre à Élise",
+            "Johann Pachelbel — Canon",
+            "Ludwig van Beethoven — Symphonie n° 5",
+            "Georges Bizet — Carmen (Habanera)"
+          ],
+          "answer": 2,
+          "explanation": "Trois notes courtes, une longue : l'ouverture la plus célèbre de Beethoven, sa 5e Symphonie (1808).",
+          "notes": "G4:0.5 G4:0.5 G4:0.5 Eb4:3 R:0.5 F4:0.5 F4:0.5 F4:0.5 D4:3",
+          "tempo": 120
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Wolfgang Amadeus Mozart — Petite musique de nuit",
+            "Christian Petzold — Menuet en sol majeur",
+            "Jean-Sébastien Bach — Prélude en do majeur",
+            "Ludwig van Beethoven — Lettre à Élise"
+          ],
+          "answer": 3,
+          "explanation": "« Pour Élise » de Beethoven : le balancement mi–ré dièse que tout débutant au piano connaît.",
+          "notes": "E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 A4:1.5 C4:0.5 E4:0.5 A4:0.5 B4:1.5",
+          "tempo": 112
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Wolfgang Amadeus Mozart — Petite musique de nuit",
+            "Wolfgang Amadeus Mozart — Marche turque",
+            "Ludwig van Beethoven — Ode à la joie",
+            "Jacques Offenbach — Cancan (Galop infernal)"
+          ],
+          "answer": 0,
+          "explanation": "L'ouverture bondissante de la sérénade « Eine kleine Nachtmusik » de Mozart (1787).",
+          "notes": "G4 D4 G4 D4 G4 B4 D5:2 C5 A4 C5 A4 C5 E5:2",
+          "tempo": 132
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Wolfgang Amadeus Mozart — Petite musique de nuit",
+            "Wolfgang Amadeus Mozart — Marche turque",
+            "Ludwig van Beethoven — Lettre à Élise",
+            "Christian Petzold — Menuet en sol majeur"
+          ],
+          "answer": 1,
+          "explanation": "Le Rondo « alla Turca », final de la Sonate pour piano n° 11 de Mozart.",
+          "notes": "B4:0.5 A4:0.5 G#4:0.5 A4:0.5 C5:1 R:0.5 D5:0.5 C5:0.5 B4:0.5 C5:0.5 E5:1",
+          "tempo": 126
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Jean-Sébastien Bach — Prélude en do majeur",
+            "Ludwig van Beethoven — Lettre à Élise",
+            "Christian Petzold — Menuet en sol majeur",
+            "Wolfgang Amadeus Mozart — Marche turque"
+          ],
+          "answer": 2,
+          "explanation": "Longtemps attribué à Jean-Sébastien Bach, ce menuet du Petit Livre d'Anna Magdalena est en fait de Christian Petzold.",
+          "notes": "D5:1 G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5:1 G4:1 G4:1 E5:1 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 G4:1 G4:1",
+          "tempo": 120
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Jean-Sébastien Bach — Toccata en ré mineur",
+            "Johann Pachelbel — Canon",
+            "Ludwig van Beethoven — Lettre à Élise",
+            "Jean-Sébastien Bach — Prélude en do majeur"
+          ],
+          "answer": 3,
+          "explanation": "Les arpèges du premier prélude du Clavier bien tempéré de Bach : Gounod y a posé son Ave Maria.",
+          "notes": "C4:0.5 E4:0.5 G4:0.5 C5:0.5 E5:0.5 G4:0.5 C5:0.5 E5:0.5 C4:0.5 D4:0.5 A4:0.5 D5:0.5 F5:0.5 A4:0.5 D5:0.5 F5:0.5",
+          "tempo": 90
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Jean-Sébastien Bach — Toccata en ré mineur",
+            "Jean-Sébastien Bach — Prélude en do majeur",
+            "Ludwig van Beethoven — Symphonie n° 5",
+            "Georges Bizet — Carmen (Habanera)"
+          ],
+          "answer": 0,
+          "explanation": "L'ouverture dramatique de la Toccata et fugue en ré mineur pour orgue, attribuée à Bach.",
+          "notes": "A4:0.5 G4:0.25 A4:0.25 G4:0.5 F4:0.5 E4:0.5 D4:0.5 C#4:0.5 D4:3",
+          "tempo": 96
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Jean-Sébastien Bach — Prélude en do majeur",
+            "Johann Pachelbel — Canon",
+            "Ludwig van Beethoven — Ode à la joie",
+            "Franz Gruber — Douce nuit"
+          ],
+          "answer": 1,
+          "explanation": "Les longues notes du premier violon du Canon de Pachelbel, sur la fameuse basse qui descend par degrés.",
+          "notes": "F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2",
+          "tempo": 72
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chanson traditionnelle) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel anglais — Scarborough Fair",
+            "Traditionnel — Amazing Grace",
+            "Traditionnel anglais — Greensleeves",
+            "Traditionnel anglais — God Save the King"
+          ],
+          "answer": 2,
+          "explanation": "Ballade traditionnelle anglaise du XVIe siècle, « Greensleeves » (manches vertes).",
+          "notes": "A4:1 C5:1.5 D5:0.5 E5:1 F5:0.5 E5:1 D5:1 B4:1 G4:1 A4:1 B4:1 C5:1 A4:2",
+          "tempo": 96
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chanson traditionnelle) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel anglais — Greensleeves",
+            "Traditionnel — Oh When the Saints",
+            "Franz Gruber — Douce nuit",
+            "Traditionnel — Amazing Grace"
+          ],
+          "answer": 3,
+          "explanation": "Hymne sur des paroles de John Newton (1779), mélodie traditionnelle devenue un standard du gospel.",
+          "notes": "G4:1 C5:1.5 E5:0.5 C5:1 E5:1 D5:2 C5:1 A4:1 G4:2",
+          "tempo": 84
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chanson traditionnelle) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel — Oh When the Saints",
+            "Traditionnel — Amazing Grace",
+            "James Pierpont — Vive le vent",
+            "Traditionnel anglais — Deck the Halls"
+          ],
+          "answer": 0,
+          "explanation": "« Oh when the saints go marching in » : gospel traditionnel, emblème du jazz de La Nouvelle-Orléans.",
+          "notes": "C4 E4 F4 G4:2 C4 E4 F4 G4:2 C4 E4 F4 G4 E4 C4 D4:2",
+          "tempo": 112
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chant de Noël) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel allemand — Mon beau sapin",
+            "James Pierpont — Vive le vent (Jingle Bells)",
+            "Franz Gruber — Douce nuit",
+            "Traditionnel français — Il est né le divin enfant"
+          ],
+          "answer": 1,
+          "explanation": "« Vive le vent, vive le vent d'hiver » : refrain de Jingle Bells, composé en 1857 par James Pierpont.",
+          "notes": "E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:3",
+          "tempo": 120
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chant de Noël) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "James Pierpont — Vive le vent",
+            "Franz Gruber — Douce nuit",
+            "Traditionnel allemand — Mon beau sapin",
+            "Traditionnel anglais — We Wish You a Merry Christmas"
+          ],
+          "answer": 2,
+          "explanation": "« Mon beau sapin, roi des forêts » : mélodie traditionnelle allemande (O Tannenbaum).",
+          "notes": "C4:1 F4:1 F4:1 F4:1 G4:1 A4:2 A4:1 A4:1 A4:1 G4:1 A4:1 Bb4:2",
+          "tempo": 100
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chant de Noël) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel allemand — Mon beau sapin",
+            "Traditionnel français — Il est né le divin enfant",
+            "Traditionnel gallois — Deck the Halls",
+            "Franz Gruber — Douce nuit"
+          ],
+          "answer": 3,
+          "explanation": "« Douce nuit, sainte nuit » : composé en Autriche en 1818 par Franz Gruber, sur un texte de Joseph Mohr.",
+          "notes": "G4:1.5 A4:0.5 G4:1 E4:3 G4:1.5 A4:0.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3",
+          "tempo": 72
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chant de Noël) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel français — Il est né le divin enfant",
+            "Franz Gruber — Douce nuit",
+            "Traditionnel allemand — Mon beau sapin",
+            "James Pierpont — Vive le vent"
+          ],
+          "answer": 0,
+          "explanation": "Chant de Noël traditionnel français, sur un air de chasse ancien : « Jouez hautbois, résonnez musettes ».",
+          "notes": "D4:0.5 G4:1 G4:0.5 B4:0.5 G4:1 D4:0.5 G4:1 G4:2 G4:0.5 G4:0.5 A4:0.5 B4:0.5 C5:0.5 B4:0.5 A4:0.5 G4:1 A4:2",
+          "tempo": 116
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chant de Noël) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel anglais — We Wish You a Merry Christmas",
+            "Traditionnel gallois — Deck the Halls (Fa la la)",
+            "James Pierpont — Vive le vent",
+            "Traditionnel allemand — Mon beau sapin"
+          ],
+          "answer": 1,
+          "explanation": "Chant de Noël traditionnel gallois, reconnaissable à ses « fa la la la la ».",
+          "notes": "G4:1 F4:0.5 E4:0.5 D4:1 E4:1 F4:1 G4:1 E4:1 F4:1 G4:1 A4:1 B4:2",
+          "tempo": 116
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chant de Noël) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel gallois — Deck the Halls",
+            "Traditionnel allemand — Mon beau sapin",
+            "Traditionnel anglais — We Wish You a Merry Christmas",
+            "Franz Gruber — Douce nuit"
+          ],
+          "answer": 2,
+          "explanation": "Chant de Noël traditionnel anglais du XVIe siècle, chanté de porte en porte.",
+          "notes": "G4:1 C5:1 C5:0.5 D5:0.5 C5:0.5 B4:0.5 A4:1 A4:1 D5:1 D5:0.5 E5:0.5 D5:0.5 C5:0.5 B4:1 G4:1",
+          "tempo": 112
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chant de Noël) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Franz Gruber — Douce nuit",
+            "Traditionnel gallois — Deck the Halls",
+            "James Pierpont — Vive le vent",
+            "Mykola Leontovych — Carol of the Bells"
+          ],
+          "answer": 3,
+          "explanation": "Motif répété du chant ukrainien « Chtchedryk », adapté par Mykola Leontovych (mort en 1921) : le « Carol of the Bells ».",
+          "notes": "B4:0.5 A4:0.5 B4:0.5 G4:1 B4:0.5 A4:0.5 B4:0.5 G4:1 E5:0.5 D5:0.5 E5:0.5 B4:1 E5:0.5 D5:0.5 E5:0.5 B4:1",
+          "tempo": 132
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chant de Noël) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Georges Bizet — Carmen (Habanera)",
+            "Jacques Offenbach — Cancan (Galop infernal)",
+            "Ludwig van Beethoven — Symphonie n° 5",
+            "Wolfgang Amadeus Mozart — Marche turque"
+          ],
+          "answer": 0,
+          "explanation": "« L'amour est un oiseau rebelle » : la Habanera de Carmen (Bizet, 1875) descend par demi-tons.",
+          "notes": "D5:0.5 C#5:0.5 C5:0.34 C5:0.33 C5:0.33 B4:0.5 Bb4:0.5 A4:0.5 A4:0.25 A4:0.25 G#4:0.5 G4:0.5 F4:0.5 E4:0.25 F4:0.25 G4:0.5 F4:0.5",
+          "tempo": 100
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Georges Bizet — Carmen (Habanera)",
+            "Jacques Offenbach — Cancan (Galop infernal)",
+            "Wolfgang Amadeus Mozart — Petite musique de nuit",
+            "Claude Joseph Rouget de Lisle — La Marseillaise"
+          ],
+          "answer": 1,
+          "explanation": "Le galop infernal d'Orphée aux enfers d'Offenbach (1858), devenu l'air du french cancan.",
+          "notes": "C4:2 D4:0.5 F4:0.5 E4:0.5 D4:0.5 G4:1 G4:1 G4:0.5 A4:0.5 E4:0.5 F4:0.5 D4:2",
+          "tempo": 144
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (grand classique) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel français — Au clair de la lune",
+            "Traditionnel français — Frère Jacques",
+            "Traditionnel français — Sur le pont d'Avignon",
+            "Traditionnel — Dans la ferme de Mathurin"
+          ],
+          "answer": 2,
+          "explanation": "« Sur le pont d'Avignon, on y danse tous en rond » : ronde traditionnelle provençale, clin d'œil à la région.",
+          "notes": "C4 C4 C4 D4 D4 D4 E4 F4 G4 C4 B3 C4 D4 G3:2",
+          "tempo": 112
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chanson traditionnelle) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel français — Sur le pont d'Avignon",
+            "Traditionnel — Oh When the Saints",
+            "Traditionnel français — Frère Jacques",
+            "Traditionnel — Dans la ferme de Mathurin"
+          ],
+          "answer": 3,
+          "explanation": "« Dans la ferme de Mathurin, ia ia ô » : version française d'Old MacDonald Had a Farm, chanson traditionnelle.",
+          "notes": "G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:3",
+          "tempo": 112
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chanson traditionnelle) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Traditionnel anglais — Scarborough Fair",
+            "Traditionnel anglais — Greensleeves",
+            "Traditionnel — Amazing Grace",
+            "Traditionnel anglais — God Save the King"
+          ],
+          "answer": 0,
+          "explanation": "Ballade traditionnelle anglaise, rendue célèbre par Simon & Garfunkel : la mélodie, elle, est du domaine public.",
+          "notes": "D4:1.5 D4:0.5 A4:1.5 A4:0.5 E5:1 F5:0.5 E5:1.5 D5:0.5 C5:1 A4:2",
+          "tempo": 84
+        },
+        {
+          "category": "Musique / blind test",
+          "question": "🎵 Écoutez l'extrait (chanson traditionnelle) : quel est le titre, et de qui est cette musique ?",
+          "choices": [
+            "Claude Joseph Rouget de Lisle — La Marseillaise",
+            "Traditionnel — God Save the King",
+            "Traditionnel anglais — Greensleeves",
+            "Ludwig van Beethoven — Ode à la joie"
+          ],
+          "answer": 1,
+          "explanation": "L'hymne britannique, mélodie traditionnelle publiée en 1744, auteur inconnu.",
+          "notes": "G4:1 G4:1 A4:1 F#4:1 G4:1 A4:1 B4:1.5 B4:0.5 C5:1 B4:1 A4:1 G4:1 A4:1 G4:1 F#4:1 G4:2",
+          "tempo": 84
+        }
+      ]
+    }
+  ]
+}

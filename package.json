@@ -1,0 +1,1 @@
+{"description":"Quiz multijoueur de Noël : vie courante, lois et programmes des candidats","engines":{"node":">=18"},"license":"MIT","main":"server.js","name":"jeu-noel-quiz","scripts":{"start":"node server.js","test":"node test/simulate.js"},"version":"1.0.0"}

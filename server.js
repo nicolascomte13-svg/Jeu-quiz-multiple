@@ -1,0 +1,314 @@
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = process.env.PORT || 3000;
+const ROOT = __dirname;
+const questionsData = JSON.parse(fs.readFileSync(path.join(ROOT, 'questions.json'), 'utf8'));
+// Format actuel : { themes: [{ id, label, icon, questions: [...] }] }
+// Ancien format accepté : { questions: [...] } (regroupé par category)
+const THEMES = Array.isArray(questionsData.themes) ? questionsData.themes.map(t => ({
+  id: String(t.id), label: String(t.label || t.id), icon: t.icon || '❓',
+  questions: (t.questions || []).map(q => ({ ...q, category: q.category || t.label, themeId: String(t.id), themeLabel: String(t.label || t.id) }))
+})) : [...new Set((questionsData.questions || []).map(q => q.category || 'Divers'))].map((label, i) => ({
+  id: 'theme' + i, label, icon: '❓',
+  questions: questionsData.questions.filter(q => (q.category || 'Divers') === label).map(q => ({ ...q, themeId: 'theme' + i, themeLabel: label }))
+}));
+const ALL_QUESTIONS = THEMES.flatMap(t => t.questions);
+function cleanThemes(list) {
+  const ids = Array.isArray(list) ? list.filter(id => THEMES.some(t => t.id === id)) : [];
+  return ids.length ? [...new Set(ids)] : THEMES.map(t => t.id);
+}
+function poolFor(themeIds) { return THEMES.filter(t => themeIds.includes(t.id)).flatMap(t => t.questions); }
+const games = new Map();
+
+function id() { return crypto.randomBytes(9).toString('hex'); }
+function code4() {
+  const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  let c;
+  do { c = Array.from({length: 4}, () => letters[Math.floor(Math.random() * letters.length)]).join(''); } while (games.has(c));
+  return c;
+}
+function shuffle(a) { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
+function cleanName(n) { return String(n || '').trim().slice(0, 24) || 'Joueur'; }
+
+function newPlayer(name) {
+  return { id: id(), token: id(), name: cleanName(name), score: 0, connected: false,
+    jokers: { double: true, block: true, fifty: true }, clients: new Set() };
+}
+function makeGame(hostName, opts = {}) {
+  const host = newPlayer(hostName);
+  const duration = [10, 20, 30].includes(opts.duration) ? opts.duration : 30;
+  const themes = cleanThemes(opts.themes);
+  const count = Math.max(1, Math.min(poolFor(themes).length, opts.count || 20));
+  const game = { code: code4(), hostId: host.id, players: new Map([[host.id, host]]),
+    phase: 'lobby', qIndex: -1, questions: [], duration, count, themes,
+    answers: new Map(), blockedNow: new Set(), blockedNext: new Set(),
+    doubleNow: new Set(), fiftyHidden: new Map(), startedAt: 0, endsAt: 0, timer: null, revealTimer: null, lastReveal: null };
+  games.set(game.code, game);
+  return { game, player: host };
+}
+function leaderboard(game) {
+  return [...game.players.values()].map(p => ({ id: p.id, name: p.name, score: p.score, connected: p.connected, isHost: p.id === game.hostId }))
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+}
+function publicState(game, me) {
+  const q = game.phase === 'question' || game.phase === 'reveal' ? game.questions[game.qIndex] : null;
+  const state = {
+    code: game.code, phase: game.phase, hostId: game.hostId, duration: game.duration, count: game.count,
+    themes: game.themes, availableThemes: THEMES.map(t => ({ id: t.id, label: t.label, icon: t.icon, count: t.questions.length })),
+    totalQuestions: game.questions.length || game.count,
+    qIndex: game.qIndex, players: leaderboard(game),
+    me: me ? { id: me.id, name: me.name, score: me.score, isHost: me.id === game.hostId, jokers: me.jokers,
+      answered: game.answers.has(me.id), blocked: game.blockedNow.has(me.id),
+      doubleActive: game.doubleNow.has(me.id), fiftyHidden: game.fiftyHidden.get(me.id) || [] } : null,
+    blockedIds: [...game.blockedNow], blockedNextIds: [...game.blockedNext],
+    answeredIds: [...game.answers.keys()],
+    endsAt: game.phase === 'question' ? game.endsAt : null,
+    serverNow: Date.now(),
+    question: q ? { category: q.category, themeId: q.themeId, themeLabel: q.themeLabel, question: q.question, choices: q.choices,
+      // Blind test : notes synthétisées (domaine public) et/ou fichier audio personnel.
+      // Jamais la bonne réponse ni l'explication avant la révélation.
+      notes: q.notes || null, tempo: q.tempo || null, audio: q.audio || null } : null,
+    reveal: game.phase === 'reveal' || game.phase === 'finished' ? game.lastReveal : null
+  };
+  return state;
+}
+function sendEvent(player, game) {
+  const data = `data: ${JSON.stringify(publicState(game, player))}\n\n`;
+  for (const res of player.clients) { try { res.write(data); } catch (_) {} }
+}
+function broadcast(game) { for (const p of game.players.values()) sendEvent(p, game); }
+
+function prepareQuestions(game) {
+  // Mélange équilibré : on pioche à tour de rôle dans chaque thème choisi,
+  // pour qu'une partie "tous thèmes" ne soit pas dominée par un seul thème.
+  const decks = THEMES.filter(t => game.themes.includes(t.id)).map(t => shuffle(t.questions));
+  const picked = [];
+  let round = 0;
+  while (picked.length < game.count && decks.some(d => d.length > round)) {
+    for (const deck of shuffle(decks)) {
+      if (picked.length >= game.count) break;
+      if (deck[round]) picked.push(deck[round]);
+    }
+    round++;
+  }
+  game.questions = shuffle(picked).map(q => {
+    const order = shuffle(q.choices.map((_, i) => i));
+    return { category: q.category, themeId: q.themeId, themeLabel: q.themeLabel, question: q.question,
+      choices: order.map(i => q.choices[i]), answer: order.indexOf(q.answer), explanation: q.explanation,
+      notes: q.notes || null, tempo: q.tempo || null,
+      audio: q.audio ? path.basename(String(q.audio)) : null };
+  });
+}
+function startQuestion(game) {
+  clearTimeout(game.timer); clearTimeout(game.revealTimer);
+  game.phase = 'question';
+  game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map();
+  game.blockedNow = new Set(game.blockedNext); game.blockedNext = new Set();
+  game.startedAt = Date.now(); game.endsAt = game.startedAt + game.duration * 1000;
+  game.timer = setTimeout(() => reveal(game), game.duration * 1000 + 250);
+  broadcast(game);
+}
+function maybeEarlyReveal(game) {
+  if (game.phase !== 'question') return;
+  const active = [...game.players.values()].filter(p => !game.blockedNow.has(p.id));
+  if (active.length && active.every(p => game.answers.has(p.id))) reveal(game);
+}
+function reveal(game) {
+  if (game.phase !== 'question') return;
+  clearTimeout(game.timer);
+  const q = game.questions[game.qIndex];
+  const results = [];
+  for (const p of game.players.values()) {
+    const a = game.answers.get(p.id);
+    let gained = 0;
+    if (a && a.choice === q.answer) {
+      const ratio = Math.max(0, Math.min(1, 1 - (a.at - game.startedAt) / (game.duration * 1000)));
+      gained = Math.round(500 + 500 * ratio);
+      if (game.doubleNow.has(p.id)) gained *= 2;
+      p.score += gained;
+    }
+    results.push({ id: p.id, name: p.name, choice: a ? a.choice : null, correct: !!(a && a.choice === q.answer),
+      gained, blocked: game.blockedNow.has(p.id), doubled: game.doubleNow.has(p.id) });
+  }
+  game.lastReveal = { answer: q.answer, explanation: q.explanation, results };
+  game.phase = 'reveal';
+  broadcast(game);
+  // Révélation commune, sans enchaînement automatique : l'hôte passe à la
+  // question suivante quand tout le monde a lu l'explication et discuté.
+}
+function next(game) {
+  clearTimeout(game.revealTimer);
+  if (game.phase !== 'reveal') return;
+  if (game.qIndex + 1 >= game.questions.length) {
+    game.phase = 'finished'; broadcast(game); return;
+  }
+  game.qIndex++; startQuestion(game);
+}
+function resetGame(game) {
+  clearTimeout(game.timer); clearTimeout(game.revealTimer);
+  for (const p of game.players.values()) { p.score = 0; p.jokers = { double: true, block: true, fifty: true }; }
+  game.phase = 'lobby'; game.qIndex = -1; game.questions = []; game.lastReveal = null;
+  game.blockedNow = new Set(); game.blockedNext = new Set();
+  broadcast(game);
+}
+
+function json(res, status, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) });
+  res.end(body);
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', c => { data += c; if (data.length > 20000) req.destroy(); });
+    req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(e); } });
+    req.on('error', reject);
+  });
+}
+function auth(game, body) {
+  const p = game && game.players.get(body.playerId);
+  return p && p.token === body.token ? p : null;
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  try {
+    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+      const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(html);
+    }
+    if (req.method === 'GET' && url.pathname.startsWith('/audio/')) {
+      // Extraits personnels déposés dans public/audio/ (nom de fichier seul, pas de chemin)
+      const file = path.basename(decodeURIComponent(url.pathname.slice('/audio/'.length)));
+      const types = { '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4' };
+      const type = types[path.extname(file).toLowerCase()];
+      const full = path.join(ROOT, 'public', 'audio', file);
+      if (!type || !fs.existsSync(full)) return json(res, 404, { error: 'Extrait audio introuvable' });
+      const size = fs.statSync(full).size;
+      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (range) {
+        const start = range[1] ? Number(range[1]) : 0;
+        const end = range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+        if (start > end || start >= size) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+        res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${size}`,
+          'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': 'public, max-age=3600' });
+        return fs.createReadStream(full, { start, end }).pipe(res);
+      }
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=3600' });
+      return fs.createReadStream(full).pipe(res);
+    }
+    if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, games: games.size, questions: ALL_QUESTIONS.length, themes: THEMES.map(t => ({ id: t.id, label: t.label, count: t.questions.length })) });
+
+    if (req.method === 'GET' && url.pathname === '/events') {
+      const game = games.get(String(url.searchParams.get('code') || '').toUpperCase());
+      const player = auth(game, { playerId: url.searchParams.get('playerId'), token: url.searchParams.get('token') });
+      if (!game || !player) return json(res, 404, { error: 'Partie ou joueur introuvable' });
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      res.write(': connecté\n\n');
+      player.clients.add(res); player.connected = true;
+      sendEvent(player, game); broadcast(game);
+      const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) {} }, 25000);
+      req.on('close', () => { clearInterval(ping); player.clients.delete(res); player.connected = player.clients.size > 0; broadcast(game); });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
+      const body = await readBody(req);
+      if (url.pathname === '/api/create') {
+        const { game, player } = makeGame(body.name, { duration: body.duration, count: body.count, themes: body.themes });
+        return json(res, 200, { code: game.code, playerId: player.id, token: player.token, state: publicState(game, player) });
+      }
+      const game = games.get(String(body.code || '').toUpperCase());
+      if (!game) return json(res, 404, { error: 'Code de partie introuvable' });
+
+      if (url.pathname === '/api/join') {
+        // Reconnexion si playerId+token valides, sinon nouveau joueur (lobby uniquement)
+        const existing = auth(game, body);
+        if (existing) { broadcast(game); return json(res, 200, { code: game.code, playerId: existing.id, token: existing.token, state: publicState(game, existing) }); }
+        if (game.phase !== 'lobby') return json(res, 409, { error: 'La partie a déjà commencé' });
+        if (game.players.size >= 30) return json(res, 409, { error: 'Partie complète (30 joueurs max)' });
+        const player = newPlayer(body.name);
+        game.players.set(player.id, player); broadcast(game);
+        return json(res, 200, { code: game.code, playerId: player.id, token: player.token, state: publicState(game, player) });
+      }
+
+      const player = auth(game, body);
+      if (!player) return json(res, 401, { error: 'Joueur non reconnu, rejoignez la partie' });
+
+      if (url.pathname === '/api/settings') {
+        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut régler la partie" });
+        if (game.phase !== 'lobby') return json(res, 409, { error: 'Réglages possibles uniquement dans le lobby' });
+        game.themes = cleanThemes(body.themes);
+        if ([10, 20, 30].includes(body.duration)) game.duration = body.duration;
+        game.count = Math.max(1, Math.min(poolFor(game.themes).length, Number(body.count) || game.count));
+        broadcast(game);
+        return json(res, 200, { ok: true, themes: game.themes, count: game.count, duration: game.duration });
+      }
+      if (url.pathname === '/api/start') {
+        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut lancer" });
+        if (game.phase !== 'lobby' && game.phase !== 'finished') return json(res, 409, { error: 'Partie déjà en cours' });
+        if (game.phase === 'finished') resetGame(game);
+        prepareQuestions(game); game.qIndex = 0; game.lastReveal = null;
+        startQuestion(game);
+        return json(res, 200, { ok: true });
+      }
+      if (url.pathname === '/api/answer') {
+        if (game.phase !== 'question') return json(res, 409, { error: 'Pas de question en cours' });
+        if (Date.now() > game.endsAt + 250) return json(res, 409, { error: 'Temps écoulé' });
+        if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué sur cette question' });
+        if (game.answers.has(player.id)) return json(res, 409, { error: 'Réponse déjà envoyée' });
+        const choice = Number(body.choice);
+        if (!Number.isInteger(choice) || choice < 0 || choice > 3) return json(res, 400, { error: 'Choix invalide' });
+        game.answers.set(player.id, { choice, at: Date.now() });
+        broadcast(game); maybeEarlyReveal(game);
+        return json(res, 200, { ok: true });
+      }
+      if (url.pathname === '/api/joker') {
+        const type = body.type;
+        if (!['double', 'block', 'fifty'].includes(type)) return json(res, 400, { error: 'Joker inconnu' });
+        if (!player.jokers[type]) return json(res, 409, { error: 'Joker déjà utilisé' });
+        if (game.phase !== 'question') return json(res, 409, { error: 'Jokers utilisables pendant une question' });
+        if (game.answers.has(player.id) && type !== 'block') return json(res, 409, { error: 'Trop tard, vous avez déjà répondu' });
+        if (type === 'double') {
+          if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué' });
+          game.doubleNow.add(player.id);
+        } else if (type === 'fifty') {
+          if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué' });
+          const q = game.questions[game.qIndex];
+          const wrong = shuffle([0, 1, 2, 3].filter(i => i !== q.answer)).slice(0, 2);
+          game.fiftyHidden.set(player.id, wrong);
+        } else if (type === 'block') {
+          const target = game.players.get(body.targetId);
+          if (!target || target.id === player.id) return json(res, 400, { error: 'Choisissez un adversaire' });
+          if (!game.answers.has(target.id) && !game.blockedNow.has(target.id)) game.blockedNow.add(target.id);
+          else game.blockedNext.add(target.id);
+          player.jokers.block = false;
+          broadcast(game); maybeEarlyReveal(game);
+          return json(res, 200, { ok: true, blockedNow: game.blockedNow.has(target.id) });
+        }
+        player.jokers[type] = false;
+        broadcast(game);
+        return json(res, 200, { ok: true });
+      }
+      if (url.pathname === '/api/next') {
+        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut continuer" });
+        next(game); return json(res, 200, { ok: true });
+      }
+      if (url.pathname === '/api/reset') {
+        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut relancer" });
+        resetGame(game); return json(res, 200, { ok: true });
+      }
+      return json(res, 404, { error: 'Route inconnue' });
+    }
+    json(res, 404, { error: 'Introuvable' });
+  } catch (e) {
+    console.error(e);
+    json(res, 500, { error: 'Erreur serveur' });
+  }
+});
+
+server.listen(PORT, '0.0.0.0', () => console.log(`Jeu quiz Noël sur http://0.0.0.0:${PORT} (${ALL_QUESTIONS.length} questions, ${THEMES.length} thèmes)`));
