@@ -1,0 +1,331 @@
+'use strict';
+// Simule une partie complète à 2 joueurs contre un serveur démarré pour le test.
+const { spawn } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+const PORT = 3456;
+const BASE = `http://127.0.0.1:${PORT}`;
+const _qd = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'questions.json'), 'utf8'));
+const QUESTIONS = _qd.themes ? _qd.themes.flatMap(t => t.questions.map(q => ({ ...q, themeId: t.id }))) : _qd.questions;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let failures = 0;
+function check(label, cond) { console.log((cond ? '✅' : '❌') + ' ' + label); if (!cond) failures++; }
+async function api(p, body) {
+  const r = await fetch(BASE + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json();
+  return { status: r.status, d };
+}
+function correctChoice(state) {
+  const q = QUESTIONS.find(x => x.question === state.question.question && (!state.question.notes || x.notes === state.question.notes));
+  return state.question.choices.indexOf(q.choices[q.answer]);
+}
+async function stateOf(sess) { const { d } = await api('/api/join', { ...sess, name: 'x' }); return d.state; }
+
+(async () => {
+  const server = spawn('node', ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, PORT: String(PORT) } });
+  try {
+    for (let i = 0; i < 50; i++) { try { const r = await fetch(BASE + '/health'); if (r.ok) break; } catch (_) {} await sleep(200); }
+    const health = await (await fetch(BASE + '/health')).json();
+    check(`serveur démarré, ${health.questions} questions`, health.ok && health.questions >= 120);
+    check('9 thèmes exposés (dont musique, expressions, cuisine, vrai/faux)', Array.isArray(health.themes) && health.themes.length === 9 && health.themes.every(t => t.count >= 20) && health.themes.some(t => t.id === 'musique' && t.count >= 24));
+    const home = await (await fetch(BASE + '/')).text();
+    check('page HTML servie', home.includes('Quiz de Noël'));
+    check('lecteur blind test dans la page (WebAudio + réécoute)', home.includes('playNotes') && home.includes('audioBox') && home.includes('réécoute libre'));
+    const music = _qd.themes.find(t => t.id === 'musique');
+    const noteRe = /^([A-G](#|b)?\d|R)(:\d+(\.\d+)?)?$/;
+    check('questions musique : notes valides, tempo, 4 réponses combinées',
+      music.questions.length >= 24 && music.questions.every(q => q.notes && q.tempo >= 50 && q.tempo <= 180 &&
+        q.notes.trim().split(/\s+/).every(tok => noteRe.test(tok)) &&
+        q.choices.length === 4 && q.choices.every(c => c.includes(' — ')) && new Set(q.choices).size === 4));
+
+    check('bouton hôte arrêter partie + confirmation dans la page', (home.match(/⏹️ Arrêter la partie/g)||[]).length>=2 && home.includes("confirm('Arrêter la partie") && home.includes('/api/stop'));
+    check('lien invitation rejoindre-seulement dans la page', home.includes('inviteCode') && home.includes('inviteHome') && home.includes('Vous êtes invité à jouer') && home.includes('Ce lien ne sert qu'));
+    const inv404 = await fetch(BASE + '/api/invite?code=ZZZZ');
+    check('invitation partie introuvable: 404 clair', inv404.status === 404 && (await inv404.json()).exists === false);
+    const pol = _qd.themes.find(t => t.id === 'politique');
+    const candCount = {};
+    pol.questions.forEach(q => { const c = q.choices[q.answer]; candCount[c] = (candCount[c] || 0) + 1; });
+    check(`politique élargie: ${pol.questions.length} questions, ${Object.keys(candCount).length} candidats bonnes réponses`,
+      pol.questions.length >= 48 && Object.keys(candCount).length >= 12 &&
+      pol.questions.every(q => q.choices.length === 4 && new Set(q.choices).size === 4));
+    check('politique: aucune question en double', new Set(pol.questions.map(q => q.question)).size === pol.questions.length);
+
+    const a = (await api('/api/create', { name: 'Alice', count: 3, duration: 10, themes: ['provence'] })).d;
+    const inv = await (await fetch(BASE + '/api/invite?code=' + a.code)).json();
+    check('invitation valide: partie joignable, hôte nommé', inv.exists && inv.joinable && inv.hostName === 'Alice' && inv.players === 1);
+    const alice = { code: a.code, playerId: a.playerId, token: a.token };
+    check('partie créée, code 4 lettres', /^[A-Z]{4}$/.test(a.code));
+    const b = (await api('/api/join', { code: a.code, name: 'Bob' })).d;
+    const bob = { code: b.code, playerId: b.playerId, token: b.token };
+    check('Bob a rejoint le lobby', b.state.players.length === 2);
+
+    // Connexion SSE de Bob
+    const sse = await fetch(`${BASE}/events?code=${bob.code}&playerId=${bob.playerId}&token=${bob.token}`);
+    check('flux temps réel (SSE) connecté', sse.ok && (sse.headers.get('content-type') || '').includes('text/event-stream'));
+    sse.body.cancel().catch(() => {});
+
+    check('thème unique sélectionné à la création', a.state.themes.length === 1 && a.state.themes[0] === 'provence');
+    const setRes = await api('/api/settings', { ...alice, themes: ['provence', 'noel'], count: 3, duration: 10 });
+    check('réglages hôte (thèmes) acceptés', setRes.status === 200 && setRes.d.themes.length === 2);
+    const setBob = await api('/api/settings', { ...bob, themes: ['politique'], count: 3, duration: 10 });
+    check('non-hôte ne peut pas régler les thèmes', setBob.status === 403);
+    await api('/api/start', alice);
+    let st = await stateOf(alice);
+    check('question 1 en cours, bonne réponse non envoyée', st.phase === 'question' && !('answer' in st.question));
+    check('minuteur ~10 s (réglage test)', st.endsAt - st.serverNow > 9000 && st.endsAt - st.serverNow <= 10000);
+    check('question filtrée sur les thèmes choisis', ['provence','noel'].includes(st.question.themeId));
+
+    // Q1 : Alice double, Bob 50/50, les deux répondent juste
+    check('joker Doubler accepté', (await api('/api/joker', { ...alice, type: 'double' })).status === 200);
+    check('joker 50/50 accepté', (await api('/api/joker', { ...bob, type: 'fifty' })).status === 200);
+    st = await stateOf(bob);
+    check('50/50 masque 2 réponses', st.me.fiftyHidden.length === 2);
+    const c1 = correctChoice(st);
+    await api('/api/answer', { ...alice, choice: c1 });
+    await api('/api/answer', { ...bob, choice: c1 });
+    st = await stateOf(alice);
+    check('révélation dès que tout le monde a répondu', st.phase === 'reveal');
+    const rA = st.reveal.results.find(r => r.id === alice.playerId);
+    const rB = st.reveal.results.find(r => r.id === bob.playerId);
+    check('points doublés pour Alice', rA.correct && rA.gained === 2 * Math.round(rA.gained / 2) && rA.gained > rB.gained);
+    check('explication affichée', typeof st.reveal.explanation === 'string' && st.reveal.explanation.length > 10);
+    check('révélation commune: réponse et points de chaque joueur', st.reveal.results.length === 2 && st.reveal.results.every(r => r.choice !== null && typeof r.gained === 'number'));
+    await sleep(2000);
+    st = await stateOf(alice);
+    check('pas d\'enchaînement automatique (hôte passe manuellement)', st.phase === 'reveal' && st.qIndex === 0);
+
+    // Q2 : Alice bloque Bob, Bob ne peut pas répondre
+    await api('/api/next', alice);
+    st = await stateOf(alice);
+    check('question 2 en cours', st.phase === 'question' && st.qIndex === 1);
+    check('joker Bloquer accepté', (await api('/api/joker', { ...alice, type: 'block', targetId: bob.playerId })).status === 200);
+    const blockedTry = await api('/api/answer', { ...bob, choice: 0 });
+    check('Bob bloqué ne peut pas répondre', blockedTry.status === 403);
+    check('joker déjà utilisé refusé', (await api('/api/joker', { ...alice, type: 'double' })).status === 409);
+    await api('/api/answer', { ...alice, choice: correctChoice(await stateOf(alice)) });
+    st = await stateOf(bob);
+    check('révélation Q2 sans attendre Bob bloqué', st.phase === 'reveal' && st.reveal.results.find(r => r.id === bob.playerId).blocked);
+
+    // Q3 : réponses fausses, puis podium
+    await api('/api/next', alice);
+    st = await stateOf(alice);
+    const wrong = (correctChoice(st) + 1) % 4;
+    await api('/api/answer', { ...alice, choice: wrong });
+    await api('/api/answer', { ...bob, choice: wrong });
+    await api('/api/next', alice);
+    st = await stateOf(alice);
+    check('partie terminée, podium/classement présent', st.phase === 'finished' && st.players.length === 2 && st.players[0].score >= st.players[1].score);
+    check('Alice gagne (doubler + blocage)', st.players[0].name === 'Alice');
+
+    // Reconnexion + relance
+    const re = await api('/api/join', { ...bob, name: 'Bob' });
+    check('reconnexion avec jeton', re.status === 200 && re.d.playerId === bob.playerId);
+    await api('/api/reset', alice);
+    st = await stateOf(alice);
+    check('retour lobby, scores et jokers remis à zéro', st.phase === 'lobby' && st.players.every(p => p.score === 0) && st.me.jokers.double && st.me.jokers.block);
+    check('thèmes conservés après relance', st.themes.length === 2);
+
+    // Blind test musical : partie thème musique seul
+    const m1 = (await api('/api/create', { name: 'Mélomane', count: 2, duration: 10, themes: ['musique'] })).d;
+    const melo = { code: m1.code, playerId: m1.playerId, token: m1.token };
+    const m2 = (await api('/api/join', { code: m1.code, name: 'Auditeur' })).d;
+    const audi = { code: m2.code, playerId: m2.playerId, token: m2.token };
+    await api('/api/start', melo);
+    let mst = await stateOf(melo);
+    check('question musique : notes + tempo envoyés, bonne réponse absente',
+      mst.phase === 'question' && mst.question.themeId === 'musique' && typeof mst.question.notes === 'string' &&
+      mst.question.notes.length > 5 && mst.question.tempo > 0 && !('answer' in mst.question) && !('explanation' in mst.question));
+    const mc = correctChoice(mst);
+    await api('/api/answer', { ...melo, choice: mc });
+    await api('/api/answer', { ...audi, choice: (mc + 1) % 4 });
+    mst = await stateOf(melo);
+    check('révélation musique : explication + qui a trouvé',
+      mst.phase === 'reveal' && mst.reveal.explanation.length > 10 &&
+      mst.reveal.results.find(r => r.id === melo.playerId).correct &&
+      !mst.reveal.results.find(r => r.id === audi.playerId).correct);
+
+    // Tirage aléatoire sans répétition : 10 questions politique, toutes distinctes
+    const r1 = (await api('/api/create', { name: 'Hasard', count: 10, duration: 10, themes: ['politique'] })).d;
+    const hasard = { code: r1.code, playerId: r1.playerId, token: r1.token };
+    await api('/api/start', hasard);
+    const seenQ = [];
+    for (let i = 0; i < 10; i++) {
+      const s = await stateOf(hasard);
+      seenQ.push(s.question.question);
+      await api('/api/answer', { ...hasard, choice: correctChoice(s) });
+      await api('/api/next', hasard);
+    }
+    check('tirage aléatoire sans répétition dans une partie (10 questions distinctes)', new Set(seenQ).size === 10);
+    const invStarted = await (await fetch(BASE + '/api/invite?code=' + r1.code)).json();
+    check('invitation partie terminée: non joignable', invStarted.exists && !invStarted.joinable && invStarted.phase === 'finished');
+    const joinLate = await api('/api/join', { code: r1.code, name: 'Retardataire' });
+    check('rejoindre une partie terminée refusé avec message clair', joinLate.status === 409 && /terminée/.test(joinLate.d.error));
+
+    // Vrai ou faux : 2 choix, 3 secondes imposées, 50/50 refusé sans consommer
+    const vf = _qd.themes.find(t => t.id === 'vrai-faux');
+    check('vrai/faux: 30 questions, 2 choix, durée thème 3 s, équilibre 15/15',
+      vf && vf.duration === 3 && vf.questions.length === 30 &&
+      vf.questions.every(q => q.choices.length === 2 && q.choices[0] === 'Vrai' && q.choices[1] === 'Faux') &&
+      vf.questions.filter(q => q.answer === 0).length === 15);
+    const v1 = (await api('/api/create', { name: 'Rapide', count: 2, duration: 30, themes: ['vrai-faux'] })).d;
+    const rapide = { code: v1.code, playerId: v1.playerId, token: v1.token };
+    const v2 = (await api('/api/join', { code: v1.code, name: 'Éclair' })).d;
+    const eclair = { code: v2.code, playerId: v2.playerId, token: v2.token };
+    await api('/api/start', rapide);
+    let vst = await stateOf(rapide);
+    check('vrai/faux: minuteur 3 s malgré réglage hôte 30 s', vst.questionDuration === 3 && vst.endsAt - vst.serverNow > 2000 && vst.endsAt - vst.serverNow <= 3000 && vst.question.choices.length === 2);
+    const fiftyVF = await api('/api/joker', { ...rapide, type: 'fifty' });
+    vst = await stateOf(rapide);
+    check('50/50 refusé en vrai/faux, joker conservé', fiftyVF.status === 409 && vst.me.jokers.fifty === true);
+    check('doubler accepté en vrai/faux', (await api('/api/joker', { ...rapide, type: 'double' })).status === 200);
+    const vc = correctChoice(vst);
+    await api('/api/answer', { ...rapide, choice: vc });
+    await api('/api/answer', { ...eclair, choice: (vc + 1) % 2 });
+    vst = await stateOf(rapide);
+    const vr = vst.reveal.results.find(r => r.id === rapide.playerId);
+    check('vrai/faux: révélation, points 500-1000 doublés selon rapidité', vst.phase === 'reveal' && vr.correct && vr.gained >= 1000 && vr.gained <= 2000 && vst.reveal.explanation.length > 10);
+    // Expiration automatique après 3 s sur la question suivante
+    await api('/api/next', rapide);
+    await sleep(3600);
+    vst = await stateOf(rapide);
+    check('vrai/faux: révélation automatique après 3 s sans réponse', vst.phase === 'reveal' && vst.qIndex === 1);
+
+
+    // Arrêt hôte en pleine partie : retour lobby même code, retardataire peut rejoindre, relance à zéro
+    const s1 = (await api('/api/create', { name: 'Admin', count: 3, duration: 10, themes: ['provence'] })).d;
+    const admin = { code: s1.code, playerId: s1.playerId, token: s1.token };
+    const s2 = (await api('/api/join', { code: s1.code, name: 'Invitée' })).d;
+    const invitee = { code: s2.code, playerId: s2.playerId, token: s2.token };
+    await api('/api/start', admin);
+    await api('/api/joker', { ...admin, type: 'double' });
+    await api('/api/joker', { ...invitee, type: 'fifty' });
+    let sst = await stateOf(admin);
+    const sc = correctChoice(sst);
+    await api('/api/answer', { ...admin, choice: sc });
+    await api('/api/answer', { ...invitee, choice: sc });
+    sst = await stateOf(admin);
+    check('arrêt test: scores > 0 avant stop', sst.phase === 'reveal' && sst.players.every(p => p.score > 0));
+    await api('/api/next', admin);
+    check('non-hôte ne peut pas arrêter la partie', (await api('/api/stop', invitee)).status === 403);
+    check('jeton invalide ne peut pas arrêter la partie', (await api('/api/stop', { ...admin, token: 'faux' })).status === 401);
+    const joinDuring = await api('/api/join', { code: s1.code, name: 'TropTôt' });
+    check('rejoindre pendant la partie toujours refusé', joinDuring.status === 409);
+    const stopRes = await api('/api/stop', admin);
+    sst = await stateOf(admin);
+    const gst = await stateOf(invitee);
+    check('hôte arrête mi-partie: retour lobby même code, joueurs conservés',
+      stopRes.status === 200 && stopRes.d.code === s1.code && sst.phase === 'lobby' && sst.code === s1.code && sst.players.length === 2);
+    check('après stop: scores 0, jokers restaurés, question/timer/réponses effacés',
+      sst.players.every(p => p.score === 0) && sst.me.jokers.double && sst.me.jokers.block && sst.me.jokers.fifty &&
+      gst.me.jokers.fifty && sst.question === null && sst.endsAt === null && sst.answeredIds.length === 0 && sst.qIndex === -1);
+    check('après stop: message clair visible par les non-hôtes', /Partie arrêtée par l'hôte/.test(gst.notice || ''));
+    check('après stop: réglages conservés', sst.themes.length === 1 && sst.themes[0] === 'provence' && sst.count === 3 && sst.duration === 10);
+    const invAfterStop = await (await fetch(BASE + '/api/invite?code=' + s1.code)).json();
+    check('après stop: lien invitation de nouveau joignable', invAfterStop.exists && invAfterStop.joinable && invAfterStop.phase === 'lobby');
+    const late = await api('/api/join', { code: s1.code, name: 'Retardataire' });
+    check('nouveau joueur rejoint après stop avec même code', late.status === 200 && late.d.code === s1.code && late.d.state.players.length === 3);
+    const lateSess = { code: late.d.code, playerId: late.d.playerId, token: late.d.token };
+    check('réglages modifiables après stop', (await api('/api/settings', { ...admin, themes: ['provence', 'noel'], count: 2, duration: 10 })).status === 200);
+    await api('/api/start', admin);
+    sst = await stateOf(admin);
+    check('relance après stop: question en cours, scores 0, message effacé, 3 joueurs',
+      sst.phase === 'question' && sst.players.length === 3 && sst.players.every(p => p.score === 0) && !sst.notice);
+    const rc = correctChoice(sst);
+    await api('/api/answer', { ...admin, choice: rc });
+    await api('/api/answer', { ...invitee, choice: rc });
+    await api('/api/answer', { ...lateSess, choice: rc });
+    sst = await stateOf(admin);
+    check('relance après stop: révélation normale', sst.phase === 'reveal');
+    check('hôte peut aussi arrêter pendant la révélation', (await api('/api/stop', admin)).status === 200 && (await stateOf(admin)).phase === 'lobby');
+    check('arrêter dans le lobby refusé clairement', (await api('/api/stop', admin)).status === 409);
+
+
+    // Comptabilité de soirée : 2 manches terminées (catégories différentes), arrêt non compté, reset soirée
+    check('page: cumul soirée, catégories, historique, reset soirée', home.includes('Cumul de la soirée') && home.includes('Classements par catégorie') && home.includes('Détail des manches') && home.includes('resetEvening'));
+    const e1 = (await api('/api/create', { name: 'SoiréeHôte', count: 2, duration: 10, themes: ['provence'] })).d;
+    const hostE = { code: e1.code, playerId: e1.playerId, token: e1.token };
+    const e2 = (await api('/api/join', { code: e1.code, name: 'SoiréeBob' })).d;
+    const bobE = { code: e2.code, playerId: e2.playerId, token: e2.token };
+    async function playRound(winnerSess, sessList, nq) {
+      await api('/api/start', hostE);
+      for (let i = 0; i < nq; i++) {
+        const s = await stateOf(hostE);
+        const c = correctChoice(s);
+        for (const sess of sessList) await api('/api/answer', { ...sess, choice: sess === winnerSess ? c : (c + 1) % s.question.choices.length });
+        await api('/api/next', hostE);
+      }
+      return stateOf(hostE);
+    }
+    let est = await playRound(hostE, [hostE, bobE], 2);
+    check('manche 1 terminée enregistrée (Provence, classement)', est.phase === 'finished' && est.evening.rounds.length === 1 &&
+      est.evening.rounds[0].number === 1 && est.evening.rounds[0].themes[0].id === 'provence' &&
+      est.evening.rounds[0].rankings[0].name === 'SoiréeHôte' && est.evening.rounds[0].rankings[0].score > 0);
+    const hostRound1 = est.evening.totals.find(p => p.name === 'SoiréeHôte').total;
+    check('cumul après manche 1 = points manche 1, 1 manche jouée', hostRound1 === est.evening.rounds[0].rankings[0].score &&
+      est.evening.totals.every(p => p.roundsPlayed === 1));
+    check('catégorie Provence: hôte premier', est.evening.categories.length === 1 && est.evening.categories[0].id === 'provence' &&
+      est.evening.categories[0].rankings[0].name === 'SoiréeHôte' && est.evening.categories[0].rankings[0].points === hostRound1);
+    await api('/api/reset', hostE);
+    est = await stateOf(hostE);
+    check('retour lobby: historique et cumul conservés, scores manche à 0', est.phase === 'lobby' && est.evening.rounds.length === 1 &&
+      est.players.every(p => p.score === 0) && est.evening.totals.find(p => p.name === 'SoiréeHôte').total === hostRound1);
+    const e3 = (await api('/api/join', { code: e1.code, name: 'CharlieTard' })).d;
+    const charlie = { code: e3.code, playerId: e3.playerId, token: e3.token };
+    check('arrivé tardif rejoint entre manches, cumul 0, 0 manche', e3.state.evening.totals.find(p => p.name === 'CharlieTard').total === 0 &&
+      e3.state.evening.totals.find(p => p.name === 'CharlieTard').roundsPlayed === 0);
+    await api('/api/settings', { ...hostE, themes: ['cuisine'], count: 2, duration: 10 });
+    est = await playRound(bobE, [hostE, bobE, charlie], 2);
+    const bobTotal = est.evening.totals.find(p => p.name === 'SoiréeBob').total;
+    const bobRound2 = est.evening.rounds[1].rankings.find(p => p.name === 'SoiréeBob').score;
+    check('manche 2 (Cuisine) enregistrée, Bob premier de la manche', est.evening.rounds.length === 2 &&
+      est.evening.rounds[1].themes[0].id === 'cuisine' && est.evening.rounds[1].rankings[0].name === 'SoiréeBob');
+    check('cumul général = somme des manches, manches jouées indiquées', bobTotal === bobRound2 &&
+      est.evening.totals.find(p => p.name === 'SoiréeHôte').total === hostRound1 &&
+      est.evening.totals.find(p => p.name === 'CharlieTard').roundsPlayed === 1 &&
+      est.evening.totals.find(p => p.name === 'SoiréeHôte').roundsPlayed === 2);
+    check('classements par catégorie séparés (Provence hôte, Cuisine Bob)',
+      est.evening.categories.length === 2 &&
+      est.evening.categories.find(c => c.id === 'provence').rankings[0].name === 'SoiréeHôte' &&
+      est.evening.categories.find(c => c.id === 'cuisine').rankings[0].name === 'SoiréeBob' &&
+      est.evening.categories.find(c => c.id === 'cuisine').rankings[0].points === bobRound2);
+    // Manche 3 arrêtée mi-partie : aucun comptage
+    await api('/api/reset', hostE);
+    await api('/api/settings', { ...hostE, themes: ['noel'], count: 3, duration: 10 });
+    await api('/api/start', hostE);
+    let s3 = await stateOf(hostE);
+    const c3 = correctChoice(s3);
+    for (const sess of [hostE, bobE, charlie]) await api('/api/answer', { ...sess, choice: c3 });
+    s3 = await stateOf(hostE);
+    check('manche 3 en cours: points provisoires > 0, cumul inchangé avant fin', s3.players.every(p => p.score > 0) &&
+      s3.evening.rounds.length === 2 && s3.evening.totals.find(p => p.name === 'SoiréeHôte').total === hostRound1);
+    await api('/api/stop', hostE);
+    est = await stateOf(bobE);
+    check('arrêt mi-partie: manche non enregistrée, cumul et catégories inchangés, message clair',
+      est.phase === 'lobby' && est.evening.rounds.length === 2 && est.evening.categories.length === 2 &&
+      est.evening.totals.find(p => p.name === 'SoiréeHôte').total === hostRound1 &&
+      est.evening.totals.find(p => p.name === 'SoiréeBob').total === bobTotal &&
+      /non comptabilisés dans le cumul/.test(est.notice || ''));
+    check('reset soirée refusé au non-hôte', (await api('/api/reset-evening', bobE)).status === 403);
+    check('reset soirée hôte accepté', (await api('/api/reset-evening', hostE)).status === 200);
+    est = await stateOf(hostE);
+    check('après reset soirée: historique, cumul, catégories, manches jouées à zéro, même code',
+      est.code === e1.code && est.evening.rounds.length === 0 && est.evening.categories.length === 0 &&
+      est.evening.totals.every(p => p.total === 0 && p.roundsPlayed === 0));
+
+    // Fichier audio personnel : service /audio/ + requêtes Range, traversée refusée
+    const fixture = path.join(__dirname, '..', 'public', 'audio', 'test-son.wav');
+    fs.writeFileSync(fixture, Buffer.alloc(2048, 7));
+    try {
+      const full = await fetch(BASE + '/audio/test-son.wav');
+      check('extrait audio personnel servi', full.ok && (full.headers.get('content-type') || '').includes('audio/wav') && (await full.arrayBuffer()).byteLength === 2048);
+      const part = await fetch(BASE + '/audio/test-son.wav', { headers: { Range: 'bytes=0-99' } });
+      check('lecture audio en Range (206)', part.status === 206 && (await part.arrayBuffer()).byteLength === 100);
+      const traversal = await fetch(BASE + '/audio/..%2f..%2fserver.js');
+      check('traversée de chemin refusée', traversal.status === 404);
+    } finally { fs.unlinkSync(fixture); }
+  } finally {
+    server.kill();
+  }
+  console.log(failures ? `\n${failures} échec(s)` : '\nTous les tests passent 🎄');
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

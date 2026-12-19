@@ -36,7 +36,9 @@ function cleanName(n) { return String(n || '').trim().slice(0, 24) || 'Joueur'; 
 
 function newPlayer(name) {
   return { id: id(), token: id(), name: cleanName(name), score: 0, connected: false,
-    jokers: { double: true, block: true, fifty: true }, clients: new Set() };
+    jokers: { double: true, block: true, fifty: true }, clients: new Set(),
+    // Comptabilité de soirée (cumul des manches terminées, même code/lien)
+    eveningTotal: 0, eveningThemePoints: {}, roundsPlayed: 0, roundThemePoints: {} };
 }
 function makeGame(hostName, opts = {}) {
   const host = newPlayer(hostName);
@@ -46,13 +48,42 @@ function makeGame(hostName, opts = {}) {
   const game = { code: code4(), hostId: host.id, players: new Map([[host.id, host]]),
     phase: 'lobby', qIndex: -1, questions: [], duration, count, themes,
     answers: new Map(), blockedNow: new Set(), blockedNext: new Set(),
-    doubleNow: new Set(), fiftyHidden: new Map(), startedAt: 0, endsAt: 0, timer: null, revealTimer: null, lastReveal: null };
+    doubleNow: new Set(), fiftyHidden: new Map(), startedAt: 0, endsAt: 0, currentDuration: duration, timer: null, revealTimer: null, lastReveal: null, notice: null,
+    history: [], roundPlayerIds: new Set(), roundThemes: [], roundRecorded: false };
   games.set(game.code, game);
   return { game, player: host };
 }
 function leaderboard(game) {
   return [...game.players.values()].map(p => ({ id: p.id, name: p.name, score: p.score, connected: p.connected, isHost: p.id === game.hostId }))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+}
+function eveningState(game) {
+  const players = [...game.players.values()];
+  const totals = players.map(p => ({ id: p.id, name: p.name, total: p.eveningTotal, roundsPlayed: p.roundsPlayed, isHost: p.id === game.hostId }))
+    .sort((a,b) => b.total-a.total || a.name.localeCompare(b.name));
+  const playedThemeIds = [...new Set(game.history.flatMap(h => h.themes.map(t => t.id)))];
+  const categories = playedThemeIds.map(tid => {
+    const t = THEMES.find(x => x.id === tid) || { id: tid, label: tid, icon: '❓' };
+    return { id: t.id, label: t.label, icon: t.icon,
+      rankings: players.map(p => ({ id: p.id, name: p.name, points: p.eveningThemePoints[tid] || 0 }))
+        .sort((a,b) => b.points-a.points || a.name.localeCompare(b.name)) };
+  });
+  return { rounds: game.history, totals, categories };
+}
+function recordRound(game) {
+  if (game.roundRecorded) return;
+  game.roundRecorded = true;
+  const rankings = [...game.players.values()]
+    .filter(p => game.roundPlayerIds.has(p.id))
+    .map(p => ({ id: p.id, name: p.name, score: p.score, themePoints: { ...p.roundThemePoints } }))
+    .sort((a,b) => b.score-a.score || a.name.localeCompare(b.name));
+  for (const p of game.players.values()) {
+    if (!game.roundPlayerIds.has(p.id)) continue;
+    p.eveningTotal += p.score;
+    p.roundsPlayed += 1;
+    for (const [tid, pts] of Object.entries(p.roundThemePoints)) p.eveningThemePoints[tid] = (p.eveningThemePoints[tid] || 0) + pts;
+  }
+  game.history.push({ number: game.history.length + 1, themes: game.roundThemes, count: game.questions.length, rankings });
 }
 function publicState(game, me) {
   const q = game.phase === 'question' || game.phase === 'reveal' ? game.questions[game.qIndex] : null;
@@ -64,6 +95,8 @@ function publicState(game, me) {
     me: me ? { id: me.id, name: me.name, score: me.score, isHost: me.id === game.hostId, jokers: me.jokers,
       answered: game.answers.has(me.id), blocked: game.blockedNow.has(me.id),
       doubleActive: game.doubleNow.has(me.id), fiftyHidden: game.fiftyHidden.get(me.id) || [] } : null,
+    notice: game.notice || null,
+    evening: eveningState(game), currentRound: game.history.length + 1,
     blockedIds: [...game.blockedNow], blockedNextIds: [...game.blockedNext],
     answeredIds: [...game.answers.keys()],
     endsAt: game.phase === 'question' ? game.endsAt : null,
@@ -132,6 +165,7 @@ function reveal(game) {
       gained = Math.round(500 + 500 * ratio);
       if (game.doubleNow.has(p.id)) gained *= 2;
       p.score += gained;
+      p.roundThemePoints[q.themeId] = (p.roundThemePoints[q.themeId] || 0) + gained;
     }
     results.push({ id: p.id, name: p.name, choice: a ? a.choice : null, correct: !!(a && a.choice === q.answer),
       gained, blocked: game.blockedNow.has(p.id), doubled: game.doubleNow.has(p.id) });
@@ -146,15 +180,21 @@ function next(game) {
   clearTimeout(game.revealTimer);
   if (game.phase !== 'reveal') return;
   if (game.qIndex + 1 >= game.questions.length) {
+    recordRound(game);
     game.phase = 'finished'; broadcast(game); return;
   }
   game.qIndex++; startQuestion(game);
 }
-function resetGame(game) {
+function resetGame(game, notice = null) {
   clearTimeout(game.timer); clearTimeout(game.revealTimer);
-  for (const p of game.players.values()) { p.score = 0; p.jokers = { double: true, block: true, fifty: true }; }
+  game.timer = null; game.revealTimer = null;
+  for (const p of game.players.values()) { p.score = 0; p.jokers = { double: true, block: true, fifty: true }; p.roundThemePoints = {}; }
+  // Même code, mêmes joueurs et mêmes réglages : retour au lobby, repartir à zéro.
   game.phase = 'lobby'; game.qIndex = -1; game.questions = []; game.lastReveal = null;
+  game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map();
   game.blockedNow = new Set(); game.blockedNext = new Set();
+  game.startedAt = 0; game.endsAt = 0; game.currentDuration = game.duration;
+  game.notice = notice;
   broadcast(game);
 }
 
@@ -266,7 +306,11 @@ const server = http.createServer(async (req, res) => {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut lancer" });
         if (game.phase !== 'lobby' && game.phase !== 'finished') return json(res, 409, { error: 'Partie déjà en cours' });
         if (game.phase === 'finished') resetGame(game);
-        prepareQuestions(game); game.qIndex = 0; game.lastReveal = null;
+        for (const p of game.players.values()) { p.score = 0; p.jokers = { double: true, block: true, fifty: true }; p.roundThemePoints = {}; }
+        game.roundPlayerIds = new Set(game.players.keys());
+        game.roundThemes = THEMES.filter(t => game.themes.includes(t.id)).map(t => ({ id: t.id, label: t.label, icon: t.icon }));
+        game.roundRecorded = false;
+        prepareQuestions(game); game.qIndex = 0; game.lastReveal = null; game.notice = null;
         startQuestion(game);
         return json(res, 200, { ok: true });
       }
@@ -313,6 +357,21 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/next') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut continuer" });
         next(game); return json(res, 200, { ok: true });
+      }
+      if (url.pathname === '/api/stop') {
+        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut arrêter la partie" });
+        if (game.phase !== 'question' && game.phase !== 'reveal') return json(res, 409, { error: 'Aucune partie en cours à arrêter' });
+        resetGame(game, "⏹️ Partie arrêtée par l'hôte. Retour au lobby : scores de la manche annulés (non comptabilisés dans le cumul de soirée), de nouveaux joueurs peuvent rejoindre avec le même lien ou le même code.");
+        return json(res, 200, { ok: true, code: game.code, phase: game.phase });
+      }
+      if (url.pathname === '/api/reset-evening') {
+        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut remettre les compteurs de soirée à zéro" });
+        if (game.phase !== 'lobby' && game.phase !== 'finished') return json(res, 409, { error: 'Remise à zéro de la soirée possible uniquement dans le lobby ou au podium' });
+        game.history = [];
+        for (const p of game.players.values()) { p.eveningTotal = 0; p.eveningThemePoints = {}; p.roundsPlayed = 0; }
+        game.notice = '🧹 Compteurs de soirée remis à zéro par l\'hôte.';
+        broadcast(game);
+        return json(res, 200, { ok: true });
       }
       if (url.pathname === '/api/reset') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut relancer" });
