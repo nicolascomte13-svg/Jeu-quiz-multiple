@@ -50,7 +50,9 @@ const UNBLOCK_QUESTIONS = [
   ['Les étoiles sont-elles visibles en plein jour depuis une plage ensoleillée ?', false],
   ['Un croissant est-il une viennoiserie ?', true]
 ].map(([question, answer], i) => ({ id: 'unblock#' + i, question, answer }));
-const BLOCK_PHOTO_MS = 2500;
+const BLOCK_PHOTO_MS = 8000;
+const BLOCKS_PER_ROUND = 2;
+function freshJokers() { return { double: true, block: BLOCKS_PER_ROUND, fifty: true, steal: true }; }
 const games = new Map();
 // Anti-répétition entre parties : historique global (en mémoire serveur) des
 // questions récemment posées, par thème, toutes parties confondues. Une
@@ -77,26 +79,57 @@ function code4() {
 function shuffle(a) { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
 function cleanName(n) { return String(n || '').trim().slice(0, 24) || 'Joueur'; }
 
-function newPlayer(name) {
-  return { id: id(), token: id(), name: cleanName(name), score: 0, connected: false,
-    jokers: { double: true, block: true, fifty: true }, clients: new Set(),
+function cleanDeviceId(v) { const d=String(v||'').trim(); return /^[A-Za-z0-9_-]{16,80}$/.test(d)?d:null; }
+function uniqueDisplayName(game,name,deviceId) {
+  const base=cleanName(name); const taken=new Set([...game.players.values()].filter(p=>p.deviceId!==deviceId).map(p=>p.name.toLowerCase()));
+  if(!taken.has(base.toLowerCase())) return base;
+  for(let i=2;;i++){ const cand=(base+' ('+i+')').slice(0,24); if(!taken.has(cand.toLowerCase())) return cand; }
+}
+function newPlayer(name,deviceId=null,game=null) {
+  return { id: id(), token: id(), deviceId: cleanDeviceId(deviceId), name: game?uniqueDisplayName(game,name,cleanDeviceId(deviceId)):cleanName(name), score: 0, connected: false, lastSeenAt: Date.now(),
+    jokers: freshJokers(), clients: new Set(),
     // Comptabilité de soirée (cumul des manches terminées, même code/lien)
     eveningTotal: 0, eveningThemePoints: {}, roundsPlayed: 0, roundThemePoints: {} };
 }
 function makeGame(hostName, opts = {}) {
-  const host = newPlayer(hostName);
+  const host = newPlayer(hostName, opts.deviceId);
   const duration = [10, 20, 30].includes(opts.duration) ? opts.duration : 30;
   const themes = cleanThemes(opts.themes);
   const count = Math.max(1, Math.min(poolFor(themes).length, opts.count || 20));
   const game = { code: code4(), hostId: host.id, players: new Map([[host.id, host]]),
     phase: 'lobby', qIndex: -1, questions: [], duration, count, themes,
     answers: new Map(), blockedNow: new Set(), blockedBy: new Map(), blockChallenges: new Map(),
+    // Vols de points de la question en cours, dans l'ordre d'arrivée.
+    // SECRET : jamais exposés dans publicState avant la révélation.
+    steals: [],
     doubleNow: new Set(), fiftyHidden: new Map(), startedAt: 0, endsAt: 0, currentDuration: duration, timer: null, revealTimer: null, lastReveal: null, notice: null,
     history: [], roundPlayerIds: new Set(), roundThemes: [], roundRecorded: false,
-    seenQids: new Set(), lastRoundQids: new Set(), currentRoundQids: new Set() };
+    seenQids: new Set(), lastRoundQids: new Set(), currentRoundQids: new Set(), lastActivityAt: Date.now() };
   games.set(game.code, game);
   return { game, player: host };
 }
+function removePlayer(game,player) {
+  if(!player || player.id===game.hostId) return false;
+  for(const res of player.clients){try{res.end()}catch(_){}} player.clients.clear();
+  game.players.delete(player.id); game.answers.delete(player.id); game.doubleNow.delete(player.id);
+  game.fiftyHidden.delete(player.id); game.blockedNow.delete(player.id); game.blockedBy.delete(player.id);
+  const ch=game.blockChallenges.get(player.id); if(ch){clearTimeout(ch.timer);game.blockChallenges.delete(player.id);}
+  for(const [tid,by] of [...game.blockedBy.entries()]) if(by===player.id){game.blockedBy.delete(tid);}
+  game.steals=(game.steals||[]).filter(st=>st.thiefId!==player.id&&st.targetId!==player.id);
+  game.roundPlayerIds.delete(player.id);
+  return true;
+}
+function cleanupLobby(game) {
+  if(game.phase!=='lobby') return 0; let removed=0; const now=Date.now();
+  for(const p of [...game.players.values()]) {
+    if(p.id!==game.hostId && !p.connected && p.clients.size===0 && now-(p.lastSeenAt||0)>120000) {
+      if(removePlayer(game,p)) removed++;
+    }
+  }
+  if(removed) broadcast(game);
+  return removed;
+}
+setInterval(()=>{for(const g of games.values()) cleanupLobby(g);},30000).unref?.();
 function leaderboard(game) {
   return [...game.players.values()].map(p => ({ id: p.id, name: p.name, score: p.score, connected: p.connected, isHost: p.id === game.hostId }))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
@@ -152,6 +185,9 @@ function publicState(game, me) {
       answered: game.answers.has(me.id), blocked: game.blockedNow.has(me.id),
       blockedByName: game.blockedBy.has(me.id) ? (game.players.get(game.blockedBy.get(me.id)) || {}).name || null : null,
       blockChallenge: publicBlockChallenge(game, me),
+      // Le voleur, et lui seul, voit sa cible secrète de la question en cours.
+      stealTargetName: (() => { const st = (game.steals || []).find(x => x.thiefId === me.id);
+        return st ? (game.players.get(st.targetId) || {}).name || null : null; })(),
       doubleActive: game.doubleNow.has(me.id), fiftyHidden: game.fiftyHidden.get(me.id) || [] } : null,
     notice: game.notice || null,
     evening: eveningState(game), currentRound: game.history.length + 1,
@@ -179,7 +215,12 @@ function sendEvent(player, game) {
   const data = `data: ${JSON.stringify(publicState(game, player))}\n\n`;
   for (const res of player.clients) { try { res.write(data); } catch (_) {} }
 }
-function broadcast(game) { for (const p of game.players.values()) sendEvent(p, game); }
+function broadcast(game) { game.lastActivityAt=Date.now(); for (const p of game.players.values()) sendEvent(p, game); }
+function expireGames(){const now=Date.now();for(const [code,g] of [...games.entries()]){
+  const anyConnected=[...g.players.values()].some(p=>p.connected||p.clients.size);
+  if(!anyConnected && now-(g.lastActivityAt||0)>6*60*60*1000){clearTimeout(g.timer);clearTimeout(g.revealTimer);clearBlockChallenges(g);games.delete(code);}
+}}
+setInterval(expireGames,10*60*1000).unref?.();
 
 function prepareQuestions(game) {
   // Anti-répétition entre manches et entre parties : pour chaque thème, on
@@ -224,7 +265,7 @@ function prepareQuestions(game) {
 function startQuestion(game) {
   clearTimeout(game.timer); clearTimeout(game.revealTimer);
   game.phase = 'question';
-  game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map();
+  game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map(); game.steals = [];
   // Le blocage ne vaut que pour la question en cours : rien ne se reporte.
   clearBlockChallenges(game);
   const q = game.questions[game.qIndex];
@@ -248,7 +289,8 @@ function reveal(game) {
   clearTimeout(game.timer);
   for (const ch of game.blockChallenges.values()) clearTimeout(ch.timer);
   const q = game.questions[game.qIndex];
-  const results = [];
+  // 1) Points de base de chacun sur cette question (rapidité, doubler inclus).
+  const base = new Map();
   for (const p of game.players.values()) {
     const a = game.answers.get(p.id);
     let gained = 0;
@@ -256,17 +298,53 @@ function reveal(game) {
       const ratio = Math.max(0, Math.min(1, 1 - (a.at - game.startedAt) / ((game.currentDuration || game.duration) * 1000)));
       gained = Math.round(500 + 500 * ratio);
       if (game.doubleNow.has(p.id)) gained *= 2;
-      p.score += gained;
-      p.roundThemePoints[q.themeId] = (p.roundThemePoints[q.themeId] || 0) + gained;
     }
+    base.set(p.id, gained);
+  }
+  // 2) Joker Voleur, révélé seulement maintenant : les points de base de la
+  // cible sont transférés au voleur, en plus de ses propres points. Si
+  // plusieurs voleurs visent la même cible, le premier arrivé rafle tout,
+  // les suivants repartent bredouilles (vol de 0, révélé aussi). Cible à
+  // 0 point (mauvaise réponse, pas de réponse, bloquée) = vol de 0.
+  const stolenFrom = new Map(); // targetId -> { thiefId, amount }
+  const stolenBy = new Map();   // thiefId -> { targetId, amount }
+  const steals = [];
+  for (const st of game.steals || []) {
+    const thief = game.players.get(st.thiefId);
+    const target = game.players.get(st.targetId);
+    if (!thief || !target) continue;
+    let amount = 0, reason = null;
+    if (stolenFrom.has(st.targetId)) reason = 'already-stolen';
+    else {
+      amount = base.get(st.targetId) || 0;
+      stolenFrom.set(st.targetId, { thiefId: st.thiefId, amount });
+      stolenBy.set(st.thiefId, { targetId: st.targetId, amount });
+      if (!amount) reason = 'target-zero';
+    }
+    steals.push({ thiefId: st.thiefId, thiefName: thief.name, targetId: st.targetId, targetName: target.name,
+      amount, success: amount > 0, reason });
+  }
+  // 3) Scores finaux de la question : base - volé + butin.
+  const results = [];
+  for (const p of game.players.values()) {
+    const a = game.answers.get(p.id);
+    const baseGained = base.get(p.id) || 0;
+    const lost = stolenFrom.has(p.id) ? stolenFrom.get(p.id).amount : 0;
+    const loot = stolenBy.has(p.id) ? stolenBy.get(p.id).amount : 0;
+    const gained = baseGained - lost + loot;
+    p.score += gained;
+    p.roundThemePoints[q.themeId] = (p.roundThemePoints[q.themeId] || 0) + gained;
     results.push({ id: p.id, name: p.name, choice: a ? a.choice : null, correct: !!(a && a.choice === q.answer),
-      gained, blocked: game.blockedNow.has(p.id),
+      gained, baseGained, stolenAmount: lost, lootAmount: loot,
+      stolenByName: stolenFrom.has(p.id) && lost > 0 ? (game.players.get(stolenFrom.get(p.id).thiefId) || {}).name || null : null,
+      stoleFromName: stolenBy.has(p.id) && loot > 0 ? (game.players.get(stolenBy.get(p.id).targetId) || {}).name || null : null,
+      blocked: game.blockedNow.has(p.id),
       blockStatus: game.blockChallenges.has(p.id) ? game.blockChallenges.get(p.id).status : null,
       unblocked: game.blockChallenges.has(p.id) && game.blockChallenges.get(p.id).status === 'unblocked',
       blockedByName: game.blockedBy.has(p.id) ? (game.players.get(game.blockedBy.get(p.id)) || {}).name || null : null,
       doubled: game.doubleNow.has(p.id) });
   }
-  game.lastReveal = { answer: q.answer, explanation: q.explanation, detail: q.detail || null, source: q.source || null, results };
+  game.lastReveal = { answer: q.answer, explanation: q.explanation, detail: q.detail || null, source: q.source || null, results, steals };
   game.phase = 'reveal';
   broadcast(game);
   // Révélation commune, sans enchaînement automatique : l'hôte passe à la
@@ -284,10 +362,10 @@ function next(game) {
 function resetGame(game, notice = null) {
   clearTimeout(game.timer); clearTimeout(game.revealTimer);
   game.timer = null; game.revealTimer = null;
-  for (const p of game.players.values()) { p.score = 0; p.jokers = { double: true, block: true, fifty: true }; p.roundThemePoints = {}; }
+  for (const p of game.players.values()) { p.score = 0; p.jokers = freshJokers(); p.roundThemePoints = {}; }
   // Même code, mêmes joueurs et mêmes réglages : retour au lobby, repartir à zéro.
   game.phase = 'lobby'; game.qIndex = -1; game.questions = []; game.lastReveal = null;
-  game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map();
+  game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map(); game.steals = [];
   clearBlockChallenges(game);
   game.startedAt = 0; game.endsAt = 0; game.currentDuration = game.duration;
   game.notice = notice;
@@ -309,8 +387,10 @@ function readBody(req) {
 }
 function auth(game, body) {
   const p = game && game.players.get(body.playerId);
-  return p && p.token === body.token ? p : null;
+  if(p && p.token === body.token){p.lastSeenAt=Date.now();return p;}
+  return null;
 }
+function playerByDevice(game,deviceId){const d=cleanDeviceId(deviceId);return d?[...game.players.values()].find(p=>p.deviceId===d)||null:null;}
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -366,17 +446,17 @@ const server = http.createServer(async (req, res) => {
       if (!game || !player) return json(res, 404, { error: 'Partie ou joueur introuvable' });
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       res.write(': connecté\n\n');
-      player.clients.add(res); player.connected = true;
+      player.clients.add(res); player.connected = true; player.lastSeenAt=Date.now();
       sendEvent(player, game); broadcast(game);
       const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) {} }, 25000);
-      req.on('close', () => { clearInterval(ping); player.clients.delete(res); player.connected = player.clients.size > 0; broadcast(game); });
+      req.on('close', () => { clearInterval(ping); player.clients.delete(res); player.connected = player.clients.size > 0; player.lastSeenAt=Date.now(); broadcast(game); });
       return;
     }
 
     if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
       const body = await readBody(req);
       if (url.pathname === '/api/create') {
-        const { game, player } = makeGame(body.name, { duration: body.duration, count: body.count, themes: body.themes });
+        const { game, player } = makeGame(body.name, { duration: body.duration, count: body.count, themes: body.themes, deviceId: body.deviceId });
         return json(res, 200, { code: game.code, playerId: player.id, token: player.token, state: publicState(game, player) });
       }
       const game = games.get(String(body.code || '').toUpperCase());
@@ -384,12 +464,14 @@ const server = http.createServer(async (req, res) => {
 
       if (url.pathname === '/api/join') {
         // Reconnexion si playerId+token valides, sinon nouveau joueur (lobby uniquement)
-        const existing = auth(game, body);
-        if (existing) { broadcast(game); return json(res, 200, { code: game.code, playerId: existing.id, token: existing.token, state: publicState(game, existing) }); }
+        cleanupLobby(game);
+        const existing = auth(game, body) || playerByDevice(game, body.deviceId);
+        if (existing) { existing.lastSeenAt=Date.now(); broadcast(game); return json(res, 200, { code: game.code, playerId: existing.id, token: existing.token, rejoined: true, state: publicState(game, existing) }); }
+        if (body.probe) return json(res, 404, { error: 'Aucun joueur connu sur cet appareil pour cette partie' });
         if (game.phase === 'finished') return json(res, 409, { error: 'Cette partie est terminée. Demandez à l\'hôte de relancer et de vous renvoyer le lien.' });
         if (game.phase !== 'lobby') return json(res, 409, { error: 'La partie a déjà commencé, on ne peut plus la rejoindre. Attendez la prochaine manche.' });
         if (game.players.size >= 30) return json(res, 409, { error: 'Partie complète (30 joueurs max)' });
-        const player = newPlayer(body.name);
+        const player = newPlayer(body.name, body.deviceId, game);
         game.players.set(player.id, player); broadcast(game);
         return json(res, 200, { code: game.code, playerId: player.id, token: player.token, state: publicState(game, player) });
       }
@@ -397,6 +479,22 @@ const server = http.createServer(async (req, res) => {
       const player = auth(game, body);
       if (!player) return json(res, 401, { error: 'Joueur non reconnu, rejoignez la partie' });
 
+      if (url.pathname === '/api/kick') {
+        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut expulser un joueur" });
+        const target=game.players.get(body.targetId);
+        if(!target) return json(res,404,{error:'Joueur introuvable'});
+        if(target.id===game.hostId) return json(res,409,{error:"L'hôte ne peut pas s'expulser"});
+        const name=target.name; removePlayer(game,target);
+        game.notice='🚪 '+name+' a été retiré de la partie par l\'hôte (doublon ou inactif).';
+        broadcast(game); maybeEarlyReveal(game);
+        return json(res,200,{ok:true,kicked:name,players:game.players.size});
+      }
+      if (url.pathname === '/api/leave') {
+        if(player.id===game.hostId) return json(res,409,{error:"L'hôte ne peut pas quitter ainsi"});
+        if(game.phase==='question'||game.phase==='reveal') return json(res,409,{error:'Quitter possible dans le lobby ou au podium'});
+        removePlayer(game,player); broadcast(game);
+        return json(res,200,{ok:true});
+      }
       if (url.pathname === '/api/settings') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut régler la partie" });
         if (game.phase !== 'lobby') return json(res, 409, { error: 'Réglages possibles uniquement dans le lobby' });
@@ -409,8 +507,9 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/start') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut lancer" });
         if (game.phase !== 'lobby' && game.phase !== 'finished') return json(res, 409, { error: 'Partie déjà en cours' });
+        cleanupLobby(game);
         if (game.phase === 'finished') resetGame(game);
-        for (const p of game.players.values()) { p.score = 0; p.jokers = { double: true, block: true, fifty: true }; p.roundThemePoints = {}; }
+        for (const p of game.players.values()) { p.score = 0; p.jokers = freshJokers(); p.roundThemePoints = {}; }
         game.roundPlayerIds = new Set(game.players.keys());
         game.roundThemes = THEMES.filter(t => game.themes.includes(t.id)).map(t => ({ id: t.id, label: t.label, icon: t.icon }));
         game.roundRecorded = false;
@@ -432,10 +531,13 @@ const server = http.createServer(async (req, res) => {
       }
       if (url.pathname === '/api/joker') {
         const type = body.type;
-        if (!['double', 'block', 'fifty'].includes(type)) return json(res, 400, { error: 'Joker inconnu' });
-        if (!player.jokers[type]) return json(res, 409, { error: 'Joker déjà utilisé' });
+        if (!['double', 'block', 'fifty', 'steal'].includes(type)) return json(res, 400, { error: 'Joker inconnu' });
+        if (!player.jokers[type]) return json(res, 409, { error: type === 'block' ? 'Plus de blocage : les 2 blocages de la manche sont utilisés' : 'Joker déjà utilisé' });
         if (game.phase !== 'question') return json(res, 409, { error: 'Jokers utilisables pendant une question' });
-        if (game.answers.has(player.id) && type !== 'block') return json(res, 409, { error: 'Trop tard, vous avez déjà répondu' });
+        if (Date.now() > game.endsAt + 250) return json(res, 409, { error: 'Temps écoulé : joker conservé' });
+        // Bloquer et Voleur restent jouables après avoir répondu, tant que la
+        // question est active et que la révélation n'a pas eu lieu.
+        if (game.answers.has(player.id) && type !== 'block' && type !== 'steal') return json(res, 409, { error: 'Trop tard, vous avez déjà répondu' });
         if (type === 'double') {
           if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué' });
           game.doubleNow.add(player.id);
@@ -470,9 +572,25 @@ const server = http.createServer(async (req, res) => {
             }
           }, BLOCK_PHOTO_MS);
           game.blockChallenges.set(target.id, challenge);
-          player.jokers.block = false;
+          player.jokers.block -= 1;
           broadcast(game); maybeEarlyReveal(game);
-          return json(res, 200, { ok: true, blockedNow: true, targetId: target.id, targetName: target.name });
+          return json(res, 200, { ok: true, blockedNow: true, targetId: target.id, targetName: target.name, blocksLeft: player.jokers.block });
+        } else if (type === 'steal') {
+          // 🥷 Voleur de points, 1 fois par manche : cible choisie en SECRET
+          // pendant la question (avant ou après sa réponse, tant que la
+          // révélation n'a pas eu lieu). Ni la cible ni les autres ne voient
+          // rien : aucun état public ne le mentionne avant la révélation, où
+          // les points gagnés par la cible sur cette question sont transférés
+          // au voleur. Premier voleur sur une cible = tout le butin.
+          if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué : joker conservé' });
+          const target = game.players.get(body.targetId);
+          if (!target || target.id === player.id) return json(res, 400, { error: 'Choisissez un adversaire à voler' });
+          game.steals.push({ thiefId: player.id, targetId: target.id, at: Date.now() });
+          player.jokers.steal = false;
+          // Broadcast nécessaire pour que le voleur voie sa confirmation ;
+          // l'état des autres ne contient aucune trace du vol.
+          broadcast(game);
+          return json(res, 200, { ok: true, stealArmed: true, targetId: target.id, targetName: target.name });
         }
         player.jokers[type] = false;
         broadcast(game);
