@@ -107,7 +107,7 @@ function makeGame(hostName, opts = {}) {
     // SECRET : jamais exposés dans publicState avant la révélation.
     steals: [],
     doubleNow: new Set(), fiftyHidden: new Map(), startedAt: 0, endsAt: 0, currentDuration: duration, timer: null, revealTimer: null, lastReveal: null, notice: null,
-    history: [], roundPlayerIds: new Set(), roundThemes: [], roundRecorded: false,
+    history: [], roundRecap: [], roundPlayerIds: new Set(), roundThemes: [], roundRecorded: false,
     seenQids: new Set(), lastRoundQids: new Set(), currentRoundQids: new Set(), lastActivityAt: Date.now() };
   games.set(game.code, game);
   return { game, player: host };
@@ -160,7 +160,8 @@ function gameSummary(game) {
     createdAt: game.createdAt || game.lastActivityAt || null,
     lastActivityAt: game.lastActivityAt || null,
     eveningRounds: game.history.length,
-    podium: game.phase === 'finished' ? leaderboard(game) : null
+    podium: game.phase === 'finished' ? leaderboard(game) : null,
+    recap: game.phase === 'finished' ? ((game.history[game.history.length-1]||{}).recap || game.roundRecap || []) : null
   };
 }
 function gamesListState() {
@@ -205,7 +206,7 @@ function recordRound(game) {
     p.roundsPlayed += 1;
     for (const [tid, pts] of Object.entries(p.roundThemePoints)) p.eveningThemePoints[tid] = (p.eveningThemePoints[tid] || 0) + pts;
   }
-  game.history.push({ number: game.history.length + 1, themes: game.roundThemes, count: game.questions.length, rankings });
+  game.history.push({ number: game.history.length + 1, themes: game.roundThemes, count: game.questions.length, rankings, recap: [...(game.roundRecap || [])] });
 }
 function publicBlockChallenge(game, me) {
   const ch = game.blockChallenges.get(me.id);
@@ -252,6 +253,7 @@ function publicState(game, me) {
       // Blind test : notes synthétisées (domaine public) et/ou fichier audio personnel.
       // Jamais la bonne réponse ni l'explication avant la révélation.
       notes: q.notes || null, tempo: q.tempo || null, audio: q.audio || null } : null,
+    recap: game.phase === 'finished' ? ((game.history[game.history.length-1]||{}).recap || game.roundRecap || []) : null,
     reveal: game.phase === 'reveal' || game.phase === 'finished' ? game.lastReveal : null
   };
   return state;
@@ -404,6 +406,13 @@ function reveal(game) {
       doubled: game.doubleNow.has(p.id) });
   }
   game.lastReveal = { answer: q.answer, explanation: q.explanation, detail: q.detail || null, source: q.source || null, results, steals };
+  if (!game.roundRecap) game.roundRecap = [];
+  if (!game.roundRecap.some(x => x.number === game.qIndex + 1)) game.roundRecap.push({
+    number: game.qIndex + 1, category: q.category, themeId: q.themeId, themeLabel: q.themeLabel,
+    question: q.question, choices: q.choices, answer: q.answer, answerText: q.choices[q.answer],
+    explanation: q.explanation, detail: q.detail || null, source: q.source || null, steals,
+    results: results.map(r => ({ ...r, choiceText: r.choice === null ? null : q.choices[r.choice] }))
+  });
   game.phase = 'reveal';
   broadcast(game);
   // Révélation commune, sans enchaînement automatique : l'hôte passe à la
@@ -423,7 +432,7 @@ function resetGame(game, notice = null) {
   game.timer = null; game.revealTimer = null;
   for (const p of game.players.values()) { p.score = 0; p.jokers = freshJokers(); p.roundThemePoints = {}; }
   // Même code, mêmes joueurs et mêmes réglages : retour au lobby, repartir à zéro.
-  game.phase = 'lobby'; game.qIndex = -1; game.questions = []; game.lastReveal = null;
+  game.phase = 'lobby'; game.qIndex = -1; game.questions = []; game.lastReveal = null; game.roundRecap = [];
   game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map(); game.steals = [];
   clearBlockChallenges(game);
   game.startedAt = 0; game.endsAt = 0; game.currentDuration = game.duration;
@@ -439,7 +448,7 @@ function startRound(game) {
   game.roundPlayerIds = new Set(game.players.keys());
   game.roundThemes = THEMES.filter(t => game.themes.includes(t.id)).map(t => ({ id: t.id, label: t.label, icon: t.icon }));
   game.roundRecorded = false;
-  prepareQuestions(game); game.qIndex = 0; game.lastReveal = null; game.notice = null;
+  prepareQuestions(game); game.qIndex = 0; game.lastReveal = null; game.notice = null; game.roundRecap = [];
   startQuestion(game);
   return true;
 }
