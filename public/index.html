@@ -1,10 +1,22 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quiz de Noël de la famille 🎄 avec Alycia</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#123524">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quiz Noël">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#123524,#1d5c3a 55%,#7a1f1f);color:#fff;min-height:100vh}
-main{max-width:760px;margin:0 auto;padding:18px 14px 40px}
+main{max-width:760px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+#installBox{display:none;background:rgba(255,255,255,.96);color:#17301f;border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35);margin-bottom:14px}
+#installBox .installTitle{font-weight:800;font-size:1.05rem}
+#installBox ol{margin:8px 0 4px;padding-left:22px;line-height:1.55}
+#installBox .installClose{float:right;width:auto;margin:0;padding:4px 10px;background:#e5e7eb;color:#374151;border-radius:99px}
 h1{font-size:1.7rem;text-align:center;margin:.4em 0}.sub{text-align:center;opacity:.9;margin-bottom:18px}
 .card{background:rgba(255,255,255,.96);color:#17301f;border-radius:16px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.35);margin-bottom:14px}
 label{display:block;font-weight:600;margin:10px 0 4px}
@@ -49,13 +61,55 @@ a{color:#166534;font-weight:700}
 @media(max-width:560px){.blockedPhotoWrap img{height:52vh}.blockedCard h2{font-size:1.35rem}}
 @media(prefers-reduced-motion:reduce){.blockedPhotoWrap img,.blockedVeil{animation:none}.blockedPhotoWrap img{filter:none;transform:none}.blockedVeil{opacity:.12}}
 .badge{display:inline-block;background:#166534;color:#fff;border-radius:99px;padding:3px 10px;margin:2px;font-size:.85rem;font-weight:700}
+.gameCard{border:2px solid #d1d5db;border-radius:14px;padding:14px;margin:12px 0;background:#fff}
+.gameCard.waiting{border-color:#22c55e}.gameCard.playing{border-color:#f59e0b;background:#fffbeb}.gameCard.finished{border-color:#a78bfa;background:#f5f3ff}
+.gameHead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}.gameCode{font-size:1.35rem;font-weight:900;letter-spacing:.18em;color:#b91c1c}
+.status{display:inline-block;border-radius:99px;padding:5px 11px;font-weight:800;font-size:.88rem}.status.waiting{background:#dcfce7;color:#166534}.status.playing{background:#fef3c7;color:#92400e}.status.finished{background:#ede9fe;color:#5b21b6}
+.gamePlayers{list-style:none;padding:0;margin:8px 0}.gamePlayers li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #e5e7eb}
+.miniBtn{width:auto;margin:6px 6px 0 0;padding:9px 12px;font-size:.95rem}.miniBtn.danger{background:#fff;color:#991b1b;border:2px solid #dc2626}.miniBtn.neutral{background:#374151}
+.adminBanner{background:#111827;color:#fff;border-radius:14px;padding:14px;margin-bottom:14px}.adminBanner b{color:#fde68a}
 </style></head><body><main>
 <h1>🎄 Quiz de Noël de la famille</h1>
 <div class="sub">Avec Alycia et toute la famille en photos 📸<br>Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël et blind test musical 🎵<br>30 secondes par question (12 secondes pour Vrai ou faux !), jokers : doubler, 50/50, bloquer ×2 (10 premières secondes, photo 8 s puis mini-question pour se débloquer), 🥷 voleur de points secret</div>
+<div id="installBox" role="region" aria-label="Installer l'application"></div>
 <div id="app"></div>
 </main>
 <script>
 const app=document.getElementById('app');
+// ---- PWA installable (iPhone / Android, plein écran, icône Alycia) ----
+(function pwaInstall(){
+  const box=document.getElementById('installBox');
+  const standalone=window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+  if(standalone){box.style.display='none';return;} // déjà installé : rien à proposer
+  let dismissed=false; try{dismissed=sessionStorage.getItem('quizNoelInstallDismissed')==='1'}catch(_){}
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let deferredPrompt=null;
+  function show(html){
+    if(dismissed)return;
+    box.innerHTML='<button class="installClose" id="installClose" type="button" aria-label="Masquer">✕</button>'+html;
+    box.style.display='block';
+    document.getElementById('installClose').onclick=()=>{box.style.display='none';try{sessionStorage.setItem('quizNoelInstallDismissed','1')}catch(_){}};
+  }
+  // Android / Chrome : le navigateur propose l'installation, bouton direct.
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault(); deferredPrompt=e;
+    show('<div class="installTitle">📲 Installer le Quiz de Noël</div><p class="small" style="margin:6px 0 0">Ajoutez le jeu à votre écran d\'accueil : il s\'ouvrira en plein écran, comme une vraie application, avec la photo d\'Alycia en icône.</p><button class="secondary" id="installBtn" type="button">📲 Installer l\'application</button>');
+    document.getElementById('installBtn').onclick=async()=>{
+      if(!deferredPrompt)return;
+      deferredPrompt.prompt();
+      try{const choice=await deferredPrompt.userChoice; if(choice&&choice.outcome==='accepted')box.style.display='none';}catch(_){}
+      deferredPrompt=null;
+    };
+  });
+  window.addEventListener('appinstalled',()=>{box.style.display='none';deferredPrompt=null;});
+  // iPhone / iPad : Apple impose le passage par Safari, mode d'emploi affiché seulement sur iOS.
+  if(isIOS){
+    show('<div class="installTitle">📲 Installer le Quiz de Noël sur votre iPhone</div><ol><li>Ouvrez cette page dans <b>Safari</b> (pas dans une autre application).</li><li>Touchez le bouton <b>Partager</b> ⬆️ en bas de l\'écran.</li><li>Choisissez <b>« Sur l\'écran d\'accueil »</b>, puis <b>Ajouter</b>.</li></ol><p class="small" style="margin:4px 0 0">Le jeu s\'ouvrira ensuite en plein écran depuis l\'icône d\'Alycia, comme une vraie application.</p>');
+  }
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});
+  }
+})();
 // Session de CET onglet d'abord (sessionStorage) : deux onglets peuvent être
 // dans deux parties séparées sans se voler l'écran. localStorage = dernière
 // partie connue de l'appareil, pour reprendre en rouvrant le lien.
@@ -74,11 +128,24 @@ function deviceId(){
 const DEVICE_ID=deviceId();
 let storedName=''; try{storedName=localStorage.getItem('quizNoelName')||''}catch(_){}
 let state=null, es=null, timerInt=null, blockMode=false, stealMode=false;
+let gamesList=[], availableThemes=[], gamesEs=null, listScreen=null, listError='';
+let adminSessions={}; try{adminSessions=JSON.parse(localStorage.getItem('quizNoelAdminSessions')||'{}')}catch(_){}
 const params=new URLSearchParams(location.search);
+// Mode administrateur sans mot de passe pour l'instant : /admin ou ?admin=1.
+// L'application famille normale reste / : liste des parties + rejoindre.
+const adminMode=location.pathname.replace(/\/$/,'')==='/admin'||params.get('admin')==='1';
+if(adminMode){
+  const manifestLink=document.querySelector('link[rel="manifest"]');
+  if(manifestLink)manifestLink.href='/admin-manifest.webmanifest';
+  document.title='Quiz de Noël — Administration 🛠️';
+  const h1=document.querySelector('h1'); if(h1)h1.textContent='🛠️ Administration du Quiz de Noël';
+  const sub=document.querySelector('.sub');
+  if(sub)sub.innerHTML='Mode administrateur sans mot de passe pour l\'instant.<br>Créez les parties, voyez les inscrits en temps réel, démarrez quand il y a assez de participants.<br><b>Ne partagez pas le lien /admin avec la famille.</b>';
+}
 // Lien d'invitation (?code=XXXX) : rejoindre UNIQUEMENT cette partie.
 // Aucune création possible depuis ce lien, code verrouillé.
 const wantNew=params.get('nouvelle')==='1';
-const inviteCode=!wantNew&&/^[A-Z]{4}$/.test((params.get('code')||'').toUpperCase())?(params.get('code')||'').toUpperCase():null;
+const inviteCode=!adminMode&&!wantNew&&/^[A-Z]{4}$/.test((params.get('code')||'').toUpperCase())?(params.get('code')||'').toUpperCase():null;
 const FAMILY_PHOTOS=['alycia-poney.jpg','alycia-casque.jpg','famille-eglise.jpg','alycia-renne.jpg','canape-telephone.jpg','alycia-casque-audio.jpg','canape-grands-parents.jpg','alycia-bras.jpg','alycia-chien.jpg','chevre.jpg','lac-montagne.jpg','alycia-chapeau.jpg','canape-livre.jpg','chat-ordinateur.jpg','poussette.jpg'];
 const familyBanner=()=>`<div class="familyBanner" aria-label="Photos de famille">${['alycia-poney.jpg','alycia-renne.jpg','alycia-casque-audio.jpg','chat-ordinateur.jpg','lac-montagne.jpg'].map(f=>`<img src="/famille/${f}" alt="Photo de famille avec Alycia" loading="lazy">`).join('')}</div>`;
 const familyPhotoFile=seed=>{let h=0;const t=String(seed);for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return FAMILY_PHOTOS[h%FAMILY_PHOTOS.length];};
@@ -106,8 +173,23 @@ async function api(path,body){
   if(!r.ok) throw new Error(d.error||'Erreur');
   return d;
 }
-function saveSession(d){if(d.state&&d.state.me&&d.state.me.name){storedName=d.state.me.name;try{localStorage.setItem('quizNoelName',storedName)}catch(_){}}session={code:d.code,playerId:d.playerId,token:d.token};try{sessionStorage.setItem('quizNoelTab',JSON.stringify(session))}catch(_){}localStorage.setItem('quizNoel',JSON.stringify(session));history.replaceState(null,'','?code='+d.code);connect();}
+function rememberAdminSession(d){
+  if(!d||!d.code||!d.playerId||!d.token)return;
+  adminSessions[d.code]={code:d.code,playerId:d.playerId,token:d.token};
+  try{localStorage.setItem('quizNoelAdminSessions',JSON.stringify(adminSessions))}catch(_){}
+}
+function saveSession(d){
+  if(d.state&&d.state.me&&d.state.me.name){storedName=d.state.me.name;try{localStorage.setItem('quizNoelName',storedName)}catch(_){}}
+  session={code:d.code,playerId:d.playerId,token:d.token};
+  if(adminMode||d.admin||(d.state&&d.state.me&&d.state.me.isHost))rememberAdminSession(d);
+  try{sessionStorage.setItem('quizNoelTab',JSON.stringify(session))}catch(_){}
+  localStorage.setItem('quizNoel',JSON.stringify(session));
+  history.replaceState(null,'',adminMode?'/admin?code='+d.code:'/?code='+d.code);
+  connect();
+}
 function connect(){
+  listScreen=null;
+  if(gamesEs){gamesEs.close();gamesEs=null;}
   if(es)es.close();
   es=new EventSource(`/events?code=${session.code}&playerId=${session.playerId}&token=${session.token}`);
   es.onmessage=e=>{state=JSON.parse(e.data);render();};
@@ -115,21 +197,169 @@ function connect(){
     if(!session||connect._checking)return; connect._checking=true;
     try{await api('/api/join',{code:session.code,name:storedName||'Reconnexion',probe:true});}
     catch(_){if(es)es.close();const wasInvite=inviteCode;localStorage.removeItem('quizNoel');try{sessionStorage.removeItem('quizNoelTab')}catch(_){}session=null;state=null;
-      if(wasInvite)inviteHome('Vous avez été retiré de cette partie par l\'hôte (doublon ou inactif), ou la partie n\'existe plus. Si besoin, rejoignez à nouveau avec votre prénom.');
+      if(adminMode)adminHome('Vous avez été retiré de cette partie, ou la partie a été supprimée / n\'existe plus.');
+      else if(wasInvite)inviteHome('Vous avez été retiré de cette partie par l\'hôte (doublon ou inactif), ou la partie n\'existe plus. Si besoin, rejoignez à nouveau avec votre prénom.');
       else home('Vous avez été retiré de cette partie par l\'hôte (doublon ou inactif), ou la partie n\'existe plus.');}
     connect._checking=false;};
 }
+// ---------- Liste des parties en temps réel (famille + administrateur) ----------
+function gameStatusLabel(g){
+  if(g.status==='waiting')return g.full?'⏳ En attente · complète':'⏳ En attente des joueurs';
+  if(g.status==='playing')return '▶️ Partie en cours'+(g.currentQuestion?' · question '+g.currentQuestion+'/'+g.totalQuestions:'');
+  return '🏆 Terminée · podium';
+}
+function gamePlayersHtml(g,admin){
+  if(!g.players||!g.players.length)return '<p class="small">Aucun joueur inscrit pour le moment.</p>';
+  return `<ul class="gamePlayers">${g.players.map(p=>`<li><span><span class="dot ${p.connected?'':'off'}"></span><b>${esc(p.name)}</b>${p.isHost?' 👑 administrateur/hôte':''}${!p.connected?' <span class="small">(déconnecté)</span>':''}</span><span>${g.status!=='waiting'?'<b>'+p.score+' pts</b>':''}${admin&&!p.isHost?` <button type="button" class="miniBtn danger" data-admin-kick="${esc(g.code)}" data-target="${p.id}" data-name="${esc(p.name)}">🚪 Retirer</button>`:''}</span></li>`).join('')}</ul>`;
+}
+function gameCardHtml(g,admin){
+  const medals=['🥇','🥈','🥉'];
+  const themes=(g.themes||[]).map(t=>`<span class="badge">${t.icon} ${esc(t.label)}</span>`).join('');
+  const mine=session&&session.code===g.code;
+  const adminKnown=!!(adminSessions[g.code]||mine);
+  let actions='';
+  if(admin){
+    if(adminKnown)actions+=`<button type="button" class="miniBtn secondary" data-admin-enter="${esc(g.code)}">▶️ Entrer / reprendre</button>`;
+    else if(g.joinable)actions+=`<button type="button" class="miniBtn secondary" data-admin-join="${esc(g.code)}">▶️ Rejoindre comme joueur</button>`;
+    if(g.status==='waiting')actions+=`<button type="button" class="miniBtn" data-admin-start="${esc(g.code)}" data-players="${g.playerCount}">▶️ Démarrer (${g.playerCount} inscrit${g.playerCount>1?'s':''})</button>`;
+    if(g.status==='playing')actions+=`<button type="button" class="miniBtn danger" data-admin-stop="${esc(g.code)}">⏹️ Arrêter la manche</button>`;
+    if(g.status==='finished')actions+=`<button type="button" class="miniBtn" data-admin-start="${esc(g.code)}" data-players="${g.playerCount}">🔄 Démarrer la manche suivante</button><button type="button" class="miniBtn secondary" data-admin-reset="${esc(g.code)}">↩️ Retour au lobby</button>`;
+    actions+=`<button type="button" class="miniBtn neutral" data-copy-family="${esc(g.code)}">📋 Copier le lien famille</button>`;
+    actions+=`<button type="button" class="miniBtn danger" data-admin-delete="${esc(g.code)}">🗑️ Supprimer la partie</button>`;
+  }else if(g.status==='waiting'){
+    actions=mine
+      ? `<button type="button" class="secondary" data-resume-game="${esc(g.code)}">↩️ Reprendre ma partie</button>`
+      : `<button type="button" class="secondary" data-join-game="${esc(g.code)}" ${g.joinable?'':'disabled'}>${g.full?'Partie complète (30 joueurs)':'▶️ Rejoindre cette partie'}</button>`;
+  }else if(g.status==='playing'){
+    actions=`<button type="button" disabled>▶️ Partie en cours — inscription fermée</button>
+      <p class="small">La partie a déjà démarré : on ne peut plus s'y insérer. Attendez la prochaine manche ou une autre partie en attente.</p>
+      <button type="button" class="secondary" data-resume-game="${esc(g.code)}">↩️ Déjà inscrit sur ce téléphone ? Reprendre ma place</button>`;
+  }else{
+    actions=`<div class="msg ok"><b>🏆 Podium</b><ol class="players podium">${(g.podium||g.players||[]).map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol></div>
+      <p class="small">Partie terminée : inscription fermée. L'administrateur peut rouvrir le lobby ou démarrer la manche suivante.</p>
+      <button type="button" class="secondary" data-resume-game="${esc(g.code)}">↩️ Déjà inscrit sur ce téléphone ? Voir mon podium</button>`;
+  }
+  return `<section class="gameCard ${g.status}">
+    <div class="gameHead"><div><div class="gameCode">${esc(g.code)}</div><div class="small">Partie de <b>${esc(g.hostName||'l\'administrateur')}</b> · ${g.playerCount} joueur${g.playerCount>1?'s':''} inscrit${g.playerCount>1?'s':''}</div></div>
+    <span class="status ${g.status}">${gameStatusLabel(g)}</span></div>
+    <p style="margin:8px 0">${themes}</p>
+    <p class="small">${g.count} questions · ${g.duration} secondes par question (12 s pour Vrai ou faux)${g.eveningRounds?' · '+g.eveningRounds+' manche'+(g.eveningRounds>1?'s':'')+' terminée'+(g.eveningRounds>1?'s':'')+' ce soir':''}</p>
+    ${gamePlayersHtml(g,admin)}
+    <div>${actions}</div>
+  </section>`;
+}
+function updateAdminThemeChoices(){
+  const box=document.getElementById('adminThemes');
+  if(!box||box.dataset.ready==='1'||!availableThemes.length)return;
+  box.innerHTML=availableThemes.map(t=>`<label class="theme"><input type="checkbox" class="adminThemeBox" value="${t.id}" checked> ${t.icon} ${esc(t.label)}<span class="n">${t.count} q.${t.duration?' · '+t.duration+' s':''}</span></label>`).join('');
+  box.dataset.ready='1';
+}
+function renderGamesList(){
+  const box=document.getElementById('gamesList');
+  updateAdminThemeChoices();
+  if(!box||!listScreen)return;
+  const admin=listScreen==='admin';
+  if(listError&&!gamesList.length){box.innerHTML=`<div class="msg err">${esc(listError)}</div>`;return;}
+  if(!gamesList.length){
+    box.innerHTML=admin
+      ? '<div class="msg">Aucune partie pour le moment. Créez-en une ci-dessus : elle apparaîtra ici et dans l\'application famille.</div>'
+      : '<div class="msg">Aucune partie disponible pour le moment. L\'administrateur doit d\'abord créer une partie ; elle apparaîtra ici automatiquement, sans recharger la page.</div>';
+    return;
+  }
+  box.innerHTML=(listError?`<div class="msg err">${esc(listError)}</div>`:'')+gamesList.map(g=>gameCardHtml(g,admin)).join('');
+  box.querySelectorAll('[data-join-game]').forEach(b=>b.onclick=()=>joinListedGame(b.dataset.joinGame,false));
+  box.querySelectorAll('[data-resume-game]').forEach(b=>b.onclick=()=>joinListedGame(b.dataset.resumeGame,true));
+  box.querySelectorAll('[data-admin-enter]').forEach(b=>b.onclick=()=>enterAdminGame(b.dataset.adminEnter));
+  box.querySelectorAll('[data-admin-join]').forEach(b=>b.onclick=()=>joinListedGame(b.dataset.adminJoin,false,true));
+  box.querySelectorAll('[data-admin-start]').forEach(b=>b.onclick=async()=>{
+    const n=+b.dataset.players||0;
+    if(n<2&&!confirm('Démarrer avec un seul inscrit ?\n\nVous pourrez toujours arrêter la manche et revenir au lobby pour laisser d\'autres joueurs rejoindre.'))return;
+    const started=await adminAction('/api/admin/start',{code:b.dataset.adminStart});
+    if(started&&adminSessions[b.dataset.adminStart]&&confirm('Partie démarrée !\n\nEntrer maintenant dans la partie pour jouer, répondre et passer aux questions suivantes ?'))enterAdminGame(b.dataset.adminStart);
+  });
+  box.querySelectorAll('[data-admin-stop]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Arrêter la manche en cours et revenir au lobby ?\n\nLes points de cette manche seront annulés et les inscriptions rouvertes.'))return;
+    await adminAction('/api/admin/stop',{code:b.dataset.adminStop});
+  });
+  box.querySelectorAll('[data-admin-reset]').forEach(b=>b.onclick=()=>adminAction('/api/admin/reset',{code:b.dataset.adminReset}));
+  box.querySelectorAll('[data-admin-delete]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Supprimer définitivement la partie '+b.dataset.adminDelete+' ?\n\nTous les joueurs seront déconnectés de cette partie.'))return;
+    await adminAction('/api/admin/delete',{code:b.dataset.adminDelete});
+  });
+  box.querySelectorAll('[data-admin-kick]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Retirer '+b.dataset.name+' de la partie '+b.dataset.adminKick+' ?'))return;
+    await adminAction('/api/admin/kick',{code:b.dataset.adminKick,targetId:b.dataset.target});
+  });
+  box.querySelectorAll('[data-copy-family]').forEach(b=>b.onclick=async()=>{
+    const link=location.origin+'/?code='+b.dataset.copyFamily;
+    try{await navigator.clipboard.writeText(link);b.textContent='✅ Lien famille copié';}catch(_){prompt('Copiez le lien famille :',link)}
+  });
+}
+function applyGamesList(data){
+  gamesList=Array.isArray(data.games)?data.games:[];
+  availableThemes=Array.isArray(data.availableThemes)?data.availableThemes:availableThemes;
+  listError='';
+  renderGamesList();
+}
+async function refreshGamesList(){
+  try{const r=await fetch('/api/games');if(!r.ok)throw new Error('Liste indisponible');applyGamesList(await r.json());}
+  catch(_){listError='Impossible de charger la liste des parties. Vérifiez la connexion, la liste se mettra à jour automatiquement.';renderGamesList();}
+}
+function connectGamesList(screen){
+  listScreen=screen;
+  renderGamesList();
+  refreshGamesList();
+  if(gamesEs)return;
+  gamesEs=new EventSource('/api/games/events');
+  gamesEs.onmessage=e=>{try{applyGamesList(JSON.parse(e.data))}catch(_){}};
+  gamesEs.onerror=()=>{/* EventSource reconnecte tout seul */};
+}
+async function joinListedGame(code,resumeOnly=false,fromAdmin=false){
+  try{
+    if(session&&session.code===code){
+      const d=await api('/api/join',{...session,name:storedName||'Reconnexion'});saveSession(d);return;
+    }
+    const nameEl=document.getElementById(fromAdmin?'adminName':'name');
+    const name=nameEl?nameEl.value.trim():storedName;
+    if(!resumeOnly&&!name){alert('Entrez d\'abord votre prénom / pseudo.');if(nameEl)nameEl.focus();return;}
+    const d=await api('/api/join',{code,name:name||storedName||'Reconnexion',probe:!!resumeOnly});
+    saveSession(d);
+  }catch(e){
+    alert(resumeOnly?'Ce téléphone n\'est pas inscrit dans cette partie, ou la partie n\'existe plus. '+e.message:e.message);
+    refreshGamesList();
+  }
+}
+async function enterAdminGame(code){
+  const known=adminSessions[code]||(session&&session.code===code?session:null);
+  if(!known){alert('Session administrateur introuvable sur ce téléphone pour cette partie. Vous pouvez l\'administrer depuis la liste, ou la rejoindre comme joueur si elle est encore en attente.');return;}
+  try{const d=await api('/api/join',{...known,name:storedName||'Administrateur'});saveSession(d);}
+  catch(e){delete adminSessions[code];try{localStorage.setItem('quizNoelAdminSessions',JSON.stringify(adminSessions))}catch(_){}alert(e.message);refreshGamesList();}
+}
+async function adminAction(path,body){
+  try{
+    const d=await api(path,body);
+    if(path==='/api/admin/delete'){
+      delete adminSessions[body.code];
+      try{localStorage.setItem('quizNoelAdminSessions',JSON.stringify(adminSessions))}catch(_){}
+      if(session&&session.code===body.code){session=null;state=null;localStorage.removeItem('quizNoel');try{sessionStorage.removeItem('quizNoelTab')}catch(_){}}
+    }
+    await refreshGamesList();
+    return d;
+  }catch(e){alert(e.message);refreshGamesList();return null;}
+}
+
 async function inviteHome(error=''){
-  clearInterval(timerInt);
+  clearInterval(timerInt); listScreen=null;
+  if(gamesEs){gamesEs.close();gamesEs=null;}
   let info=null;
   try{const r=await fetch('/api/invite?code='+inviteCode);info=await r.json();}catch(_){}
   const joinable=info&&info.exists&&info.joinable;
   const status=!info?'Impossible de vérifier la partie, réessayez dans un instant.'
     :!info.exists?info.error
-    :info.phase==='finished'?'Cette partie est terminée. Demandez à l\'hôte de relancer et de vous renvoyer le lien.'
+    :info.phase==='finished'?'Cette partie est terminée. Demandez à l\'administrateur de rouvrir le lobby ou de démarrer la manche suivante.'
     :info.phase!=='lobby'?'La partie a déjà commencé, on ne peut plus la rejoindre. Attendez la prochaine manche.'
     :info.players>=30?'Cette partie est complète (30 joueurs).'
-    :`Partie de ${esc(info.hostName||'l\'hôte')} · ${info.players} joueur${info.players>1?'s':''} déjà là.`;
+    :`Partie de ${esc(info.hostName||'l\'administrateur')} · ${info.players} joueur${info.players>1?'s':''} déjà là.`;
   app.innerHTML=familyBanner()+`<div class="card">
     <h2 style="text-align:center;margin:.2em 0">🎉 Vous êtes invité à jouer !</h2>
     <div class="small" style="text-align:center">Code de la partie</div><div class="code">${inviteCode}</div>
@@ -137,36 +367,90 @@ async function inviteHome(error=''){
     ${error?`<div class="msg err">${esc(error)}</div>`:''}
     <label>Votre prénom / pseudo</label><input id="name" maxlength="24" placeholder="Ex. Marie" autocomplete="nickname" value="${esc(storedName)}" ${joinable?'':'disabled'}>
     <button class="secondary" id="joinInvite" ${joinable?'':'disabled'}>▶️ Rejoindre la partie</button>
-    <p class="small" style="text-align:center">Ce lien ne sert qu'à rejoindre cette partie. L'hôte lancera le jeu quand tout le monde sera là.</p><button class="secondary" id="newGameInvite">🆕 Créer une nouvelle partie séparée</button></div>`;
-  document.getElementById('newGameInvite').onclick=()=>{location.href=location.pathname+'?nouvelle=1'};
+    <p class="small" style="text-align:center">Ce lien ne sert qu'à rejoindre cette partie. L'administrateur lancera le jeu quand tout le monde sera là.</p>
+    <button class="secondary" id="seeGames">📋 Voir les parties disponibles</button></div>`;
+  document.getElementById('seeGames').onclick=()=>{location.href='/'};
   const btn=document.getElementById('joinInvite');
   if(btn)btn.onclick=async()=>{try{
     const d=await api('/api/join',{name:val('name'),code:inviteCode});saveSession(d);
   }catch(e){inviteHome(e.message)}};
 }
 function home(error=''){
+  if(adminMode)return adminHome(error);
   if(inviteCode)return inviteHome(error);
   clearInterval(timerInt);
   app.innerHTML=familyBanner()+`<div class="card">
-    ${wantNew?`<div class="msg ok"><b>🆕 Nouvelle partie séparée</b><br>Créez une autre partie ci-dessous : elle aura son propre code et son propre lien. ${session?`Votre partie en cours (<b>${esc(session.code)}</b>) continue d'exister en ligne pour les autres joueurs, elle n'est pas supprimée.`:'Les autres parties en ligne continuent avec leurs codes.'} Plusieurs parties séparées peuvent exister en même temps sur le site.</div>
+    ${wantNew?`<div class="msg ok"><b>🆕 Nouvelle partie séparée</b><br>Les nouvelles parties sont créées par l'administrateur. ${session?`Votre partie en cours (<b>${esc(session.code)}</b>) continue d'exister en ligne pour les autres joueurs, elle n'est pas supprimée.`:'Les parties en ligne continuent avec leurs codes.'} Plusieurs parties séparées peuvent exister en même temps sur le site.</div>
     ${session?`<button class="secondary" id="resumeOld">↩️ Reprendre ma partie en cours (${esc(session.code)})</button>`:''}`:''}
     ${error?`<div class="msg err">${esc(error)}</div>`:''}
-    <label>Votre pseudo</label><input id="name" maxlength="24" placeholder="Ex. Nicolas" autocomplete="nickname" value="${esc(storedName)}">
-    <div class="row"><div><label>Nombre de questions</label><select id="count"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>40</option><option>60</option></select></div>
-    <div><label>Temps par question</label><select id="duration"><option value="10">10 s (rapide)</option><option value="20">20 s</option><option value="30" selected>30 s</option></select></div></div>
-    <button id="create">🎅 Créer une partie (je suis l'hôte)</button>
+    <h2 style="margin:.1em 0">📋 Parties disponibles</h2>
+    <p class="small">Entrez votre prénom, puis rejoignez une partie <b>en attente</b>. La liste se met à jour en temps réel : dès que l'administrateur démarre, l'inscription se ferme automatiquement.</p>
+    <label>Votre prénom / pseudo</label><input id="name" maxlength="24" placeholder="Ex. Marie" autocomplete="nickname" value="${esc(storedName)}">
+    <div id="gamesList"><div class="msg">Chargement des parties…</div></div>
     <hr style="margin:20px 0;border:0;border-top:1px solid #e5e7eb">
+    <h3>Vous avez un code ou un ancien lien ?</h3>
     <label>Code de la partie</label><input id="codeInput" maxlength="4" value="${esc((params.get('code')||'').toUpperCase())}" placeholder="ABCD">
-    <button class="secondary" id="join">Rejoindre la partie</button>
-    <p class="small">L'hôte crée la partie, choisit les thèmes dans le lobby et partage le lien ou le code. Chacun joue depuis son téléphone, sans compte ni application.</p></div>`;
+    <button class="secondary" id="join">Rejoindre avec ce code</button>
+    <p class="small">Les anciens liens d'invitation avec code continuent de fonctionner. Chacun joue depuis son téléphone, sans compte.</p></div>`;
   const resumeBtn=document.getElementById('resumeOld');
   if(resumeBtn)resumeBtn.onclick=async()=>{try{const d=await api('/api/join',{...session,name:storedName||'Reconnexion'});saveSession(d);}catch(e){home(e.message)}};
-  document.getElementById('create').onclick=async()=>{try{
-    const d=await api('/api/create',{name:val('name'),count:+val('count'),duration:+val('duration')});saveSession(d);
-  }catch(e){home(e.message)}};
   document.getElementById('join').onclick=async()=>{try{
+    if(!val('name')){alert('Entrez d\'abord votre prénom / pseudo.');document.getElementById('name').focus();return;}
     const d=await api('/api/join',{name:val('name'),code:val('codeInput').toUpperCase()});saveSession(d);
   }catch(e){home(e.message)}};
+  connectGamesList('family');
+}
+function adminHome(error=''){
+  clearInterval(timerInt);
+  if(es){es.close();es=null;}
+  app.innerHTML=familyBanner()+`<div class="adminBanner">
+    <div style="font-size:1.2rem;font-weight:900">🛠️ Mode administrateur</div>
+    <p style="margin:6px 0 0">Sans mot de passe pour l'instant : <b>ne partagez pas le lien /admin</b>. La famille utilise le lien normal, qui liste les parties et permet de rejoindre avant le démarrage.</p>
+    <button type="button" class="miniBtn secondary" id="copyFamilyHome">📋 Copier le lien famille</button>
+    <button type="button" class="miniBtn neutral" id="openFamilyHome">👨‍👩‍👧 Ouvrir l'application famille</button>
+  </div>
+  <div class="card">
+    ${error?`<div class="msg err">${esc(error)}</div>`:''}
+    ${session?`<div class="msg ok">Votre dernière partie sur ce téléphone : <b>${esc(session.code)}</b>. Vous pouvez la reprendre depuis la liste ci-dessous si elle existe encore.</div>`:''}
+    <h2 style="margin:.1em 0">🎅 Créer une partie</h2>
+    <p class="small">Vous serez l'administrateur/hôte et un joueur de la partie. Les thèmes, le nombre de questions et le temps pourront encore être modifiés dans le lobby avant le démarrage.</p>
+    <label>Votre prénom / pseudo d'administrateur</label><input id="adminName" maxlength="24" placeholder="Ex. Nicolas" autocomplete="nickname" value="${esc(storedName)}">
+    <label>Thèmes de la partie</label><div class="themes" id="adminThemes"><p class="small">Chargement des thèmes…</p></div>
+    <div class="row"><div><label>Nombre de questions</label><select id="adminCount"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>40</option><option>60</option><option>90</option><option>120</option></select></div>
+    <div><label>Temps par question</label><select id="adminDuration"><option value="10">10 s (rapide)</option><option value="20">20 s</option><option value="30" selected>30 s</option></select></div></div>
+    <button id="adminCreateEnter">🎅 Créer et entrer dans le lobby</button>
+    <button class="secondary" id="adminCreateStay">🛠️ Créer et rester administrateur</button>
+    <p class="small">« Rester administrateur » crée la partie, l'affiche dans la liste famille et vous laisse ici pour voir les inscrits arriver, puis démarrer quand il y a assez de participants.</p>
+  </div>
+  <div class="card">
+    <h2 style="margin:.1em 0">📋 Toutes les parties</h2>
+    <p class="small">Liste en temps réel : inscrits, parties en attente, en cours et terminées avec podium. Vous pouvez démarrer, arrêter une manche, retirer un joueur ou supprimer une partie.</p>
+    <div id="gamesList"><div class="msg">Chargement des parties…</div></div>
+  </div>`;
+  document.getElementById('copyFamilyHome').onclick=async e=>{
+    try{await navigator.clipboard.writeText(location.origin+'/');e.target.textContent='✅ Lien famille copié';}
+    catch(_){prompt('Copiez le lien famille :',location.origin+'/')}
+  };
+  document.getElementById('openFamilyHome').onclick=()=>{location.href='/'};
+  const createAdmin=async enter=>{
+    try{
+      const name=val('adminName');
+      if(!name){alert('Entrez votre prénom / pseudo d\'administrateur.');document.getElementById('adminName').focus();return;}
+      const themes=[...document.querySelectorAll('.adminThemeBox:checked')].map(b=>b.value);
+      if(availableThemes.length&&!themes.length){alert('Choisissez au moins un thème.');return;}
+      const d=await api('/api/admin/create',{name,count:+val('adminCount'),duration:+val('adminDuration'),themes});
+      rememberAdminSession(d);
+      storedName=d.state&&d.state.me?d.state.me.name:name;
+      try{localStorage.setItem('quizNoelName',storedName)}catch(_){}
+      if(enter){saveSession(d);return;}
+      await refreshGamesList();
+      alert('Partie '+d.code+' créée. Elle est visible dans l\'application famille. Surveillez les inscrits ci-dessous, puis cliquez sur Démarrer.');
+      const list=document.getElementById('gamesList'); if(list)list.scrollIntoView({behavior:'smooth',block:'start'});
+    }catch(e){adminHome(e.message)}
+  };
+  document.getElementById('adminCreateEnter').onclick=()=>createAdmin(true);
+  document.getElementById('adminCreateStay').onclick=()=>createAdmin(false);
+  connectGamesList('admin');
 }
 
 // ---------- Blind test musical ----------
@@ -274,10 +558,16 @@ function render(){
   clearInterval(timerInt);
   if(!state||!state.me)return home();
   const me=state.me;
-  setTimeout(()=>{if(!document.getElementById('newGameNav')){const nav=document.createElement('div');nav.className='card';nav.innerHTML='<button class="secondary" id="newGameNav" style="margin:0">🆕 Nouvelle partie / Quitter cette partie</button><p class="small" style="margin:8px 0 0">Crée une partie séparée avec un autre code, sans supprimer celle-ci pour les autres joueurs.</p>';app.appendChild(nav);document.getElementById('newGameNav').onclick=leaveToNewGame;}
+  setTimeout(()=>{if(!document.getElementById('newGameNav')){const nav=document.createElement('div');nav.className='card';
+    nav.innerHTML=(adminMode||me.isHost?'<button class="secondary" id="adminNav" style="margin:0 0 10px">🛠️ Retour administrateur</button>':'')+
+      '<button class="secondary" id="newGameNav" style="margin:0">🆕 Nouvelle partie / Quitter cette partie</button><p class="small" style="margin:8px 0 0">'+(adminMode||me.isHost?'Retournez à l\'administration pour créer une partie séparée, sans supprimer celle-ci pour les autres joueurs.':'Retournez à la liste des parties, sans supprimer celle-ci pour les autres joueurs.')+'</p>';
+    app.appendChild(nav);
+    const adminBtn=document.getElementById('adminNav');
+    if(adminBtn)adminBtn.onclick=()=>{if(es)es.close();clearInterval(timerInt);stopSynth();state=null;history.replaceState(null,'','/admin');adminHome();};
+    document.getElementById('newGameNav').onclick=leaveToNewGame;}
   document.querySelectorAll('[data-kick]').forEach(b=>b.onclick=async()=>{if(!confirm('Retirer '+b.dataset.name+' de la partie ?\n\nÀ utiliser pour un doublon ou un joueur inactif.'))return;try{await api('/api/kick',{...session,targetId:b.dataset.kick})}catch(e){alert(e.message)}});},0);
   if(state.phase==='lobby'){
-    const link=location.origin+location.pathname+'?code='+state.code;
+    const link=location.origin+'/?code='+state.code; // toujours le lien famille, jamais /admin
     app.innerHTML=familyBanner()+`<div class="card"><div class="small" style="text-align:center">Code de la partie</div><div class="code">${state.code}</div>
     <p style="text-align:center">Lien à partager :<br><a href="${link}">${link}</a></p>
     ${state.notice?`<div class="msg" style="text-align:center">${esc(state.notice)}</div>`:''}
@@ -288,7 +578,7 @@ function render(){
     <p class="small" id="poolInfo"></p>`
     :`<p>${state.availableThemes.filter(t=>state.themes.includes(t.id)).map(t=>`<span class="badge">${t.icon} ${esc(t.label)}</span>`).join('')}</p>
     <p class="small">${state.count} questions, ${state.duration} secondes par question (12 secondes pour Vrai ou faux). Attendez que tout le monde soit là.</p>`}
-    ${me.isHost?`<button id="start">▶️ Lancer la partie (${state.players.length} joueur${state.players.length>1?'s':''})</button>`:'<div class="msg">En attente du lancement par l\'hôte…</div>'}
+    ${me.isHost?`<button id="start">▶️ Lancer la partie (${state.players.length} joueur${state.players.length>1?'s':''})</button>`:'<div class="msg">En attente du lancement par l\'administrateur…</div>'}
     <button class="secondary" id="leave">Quitter / changer de partie</button></div>${board('Joueurs')}${eveningHtml()}${resetEveningBtn()?'<div class="card">'+resetEveningBtn()+'</div>':''}`;
     document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(link);e.target.textContent='✅ Lien copié';}catch(_){prompt('Copiez le lien :',link)}};
     if(me.isHost){
@@ -311,7 +601,7 @@ function render(){
     const q=state.question;
     if(me.blocked){
       stopSynth(); lastPlayedKey=null; mp3State={key:null,time:0,playing:false}; blockMode=false; stealMode=false;
-      app.innerHTML=blockedScreenHtml(q,me)+(me.isHost?'<div class="card"><button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button><p class="small">Vous êtes bloqué sur cette question, mais en tant qu\'hôte vous pouvez toujours arrêter la manche. Même code et même lien, joueurs conservés ; points de la manche arrêtée annulés.</p></div>':'')+board();
+      app.innerHTML=blockedScreenHtml(q,me)+(me.isHost?'<div class="card"><button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button><p class="small">Vous êtes bloqué sur cette question, mais en tant qu\'administrateur/hôte vous pouvez toujours arrêter la manche. Même code et même lien, joueurs conservés ; points de la manche arrêtée annulés.</p></div>':'')+board();
       const stopBtn=document.getElementById('stopGame'); if(stopBtn)stopBtn.onclick=stopGame;
       const answerMini=async answer=>{const y=document.getElementById('unblockYes'),n=document.getElementById('unblockNo');if(y)y.disabled=true;if(n)n.disabled=true;
         try{await api('/api/unblock-answer',{...session,answer});}catch(e){alert(e.message);render();}};
@@ -396,7 +686,7 @@ function render(){
       :`<div class="msg" style="text-align:center">🥷 <b>${esc(st.thiefName)}</b> avait visé <b>${esc(st.targetName)}</b> en secret… mais ${esc(st.targetName)} a marqué 0 point sur cette question : vol de 0, bredouille !</div>`).join('')}
     <h3>Qui a trouvé ?</h3>
     <ul class="players">${[...r.results].sort((a,b)=>b.gained-a.gained).map(x=>`<li><span>${x.blocked?'🚫':x.correct?'✅':x.choice!==null?'❌':'⏰'} <b>${esc(x.name)}</b>${x.id===me.id?' (vous)':''}<br><span class="small">${x.unblocked?(x.choice!==null?'S\'est débloqué puis a répondu : '+esc(q.choices[x.choice]):'S\'est débloqué mais trop tard pour répondre'):x.blocked?'Bloqué sur cette question'+(x.blockedByName?' par '+esc(x.blockedByName):'')+(x.blockStatus==='failed'?' (mini-question ratée)':''): x.choice!==null?'A répondu : '+esc(q.choices[x.choice]):'Pas de réponse'}${x.doubled?' · points doublés ✖️2':''}${x.stolenAmount>0?' · 🥷 '+x.baseGained+' pts volés par '+esc(x.stolenByName||'un voleur'):''}${x.lootAmount>0?' · 🥷 +'+x.lootAmount+' pts volés à '+esc(x.stoleFromName||'un adversaire'):''}</span></span><b>${x.gained>0?'+'+x.gained+' pts':'0 pt'}</b></li>`).join('')}</ul>
-    ${me.isHost?`<button id="next">${state.qIndex+1>=state.totalQuestions?'🏆 Voir le podium':'Question suivante ▶️'}</button><p class="small">Prenez le temps de lire et de discuter : rien ne se lance tout seul, c'est vous qui passez à la suite.</p>`:'<div class="msg">💬 Discutez de la réponse… l\'hôte lancera la question suivante quand tout le monde aura lu.</div>'}
+    ${me.isHost?`<button id="next">${state.qIndex+1>=state.totalQuestions?'🏆 Voir le podium':'Question suivante ▶️'}</button><p class="small">Prenez le temps de lire et de discuter : rien ne se lance tout seul, c'est vous qui passez à la suite.</p>`:'<div class="msg">💬 Discutez de la réponse… l\'administrateur lancera la question suivante quand tout le monde aura lu.</div>'}
     ${me.isHost?'<button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button><p class="small">Même code et même lien, joueurs conservés : de nouveaux joueurs pourront rejoindre. ⚠️ Manche arrêtée = points annulés, non comptabilisés dans le cumul de soirée.</p>':''}
     </div>${board()}`;
     stopSynth(); lastPlayedKey=null; mp3State={key:null,time:0,playing:false};
@@ -410,7 +700,7 @@ function render(){
     const roundNum=state.evening&&state.evening.rounds.length?state.evening.rounds.length:state.currentRound;
     app.innerHTML=familyBanner()+`<div class="card"><h2 style="text-align:center">🏆 Podium de la manche ${roundNum}</h2>
     <ol class="players podium">${state.players.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>
-    ${me.isHost?'<button id="again">🔄 Manche suivante (même lien, thèmes modifiables)</button>':'<div class="msg">L\'hôte peut lancer la manche suivante, toujours sur le même lien.</div>'}
+    ${me.isHost?'<button id="again">🔄 Manche suivante (même lien, thèmes modifiables)</button>':'<div class="msg">L\'administrateur peut lancer la manche suivante, toujours sur le même lien.</div>'}
     ${resetEveningBtn()}
     <button class="secondary" id="leave">Quitter</button></div>${eveningHtml()}`;
     const a=document.getElementById('again'); if(a)a.onclick=()=>act('/api/reset');
@@ -427,22 +717,29 @@ async function stopGame(){
 async function joker(type,targetId){try{await api('/api/joker',{...session,type,targetId})}catch(e){alert(e.message)}}
 async function leaveToNewGame(){
   const isHost=state&&state.me&&state.me.isHost;
-  const msg=isHost
-    ? "Quitter l\'écran de cette partie et aller créer une nouvelle partie séparée ?\n\nCette partie continue d\'exister en ligne pour les autres joueurs, avec son code "+(session?session.code:'')+". Elle n\'est pas supprimée. Attention : sans vous, personne ne pourra lancer les questions ni passer à la suite dans l\'ancienne partie. Pour arrêter l\'ancienne manche pour tout le monde, utilisez plutôt ⏹️ Arrêter la partie."
-    : "Quitter cette partie et aller créer une nouvelle partie séparée ?\n\nLa partie actuelle continue pour les autres joueurs, elle n\'est pas supprimée. La nouvelle aura un autre code et un autre lien.";
+  const msg=isHost||adminMode
+    ? "Quitter l\'écran de cette partie et retourner à l\'administration pour créer une nouvelle partie séparée ?\n\nCette partie continue d\'exister en ligne pour les autres joueurs, avec son code "+(session?session.code:'')+". Elle n\'est pas supprimée. Vous pourrez la reprendre ou l\'administrer depuis la liste. Pour arrêter l\'ancienne manche pour tout le monde, utilisez ⏹️ Arrêter la partie."
+    : "Quitter cette partie et retourner à la liste des parties ?\n\nLa partie actuelle continue pour les autres joueurs, elle n\'est pas supprimée.";
   if(!confirm(msg))return;
   try{if(session&&!isHost&&(state.phase==='lobby'||state.phase==='finished'))await api('/api/leave',{...session})}catch(_){}
   if(es)es.close(); clearInterval(timerInt); stopSynth();
-  // On garde la session mémorisée pour pouvoir reprendre l'ancienne partie
-  // depuis l'écran ?nouvelle=1 ; seul cet onglet change d'écran.
+  // On garde la session mémorisée pour pouvoir reprendre l'ancienne partie ;
+  // seul cet onglet change d'écran.
   try{sessionStorage.removeItem('quizNoelTab')}catch(_){}
-  location.href=location.pathname+'?nouvelle=1';
+  location.href=(adminMode||isHost)?'/admin?nouvelle=1':'/?nouvelle=1';
 }
 async function leave(){return leaveToNewGame();}
 window.addEventListener('storage',e=>{
-  if(e.key==='quizNoel'&&e.newValue){try{const s2=JSON.parse(e.newValue);if(s2&&!wantNew&&!sessionStorage.getItem('quizNoelTab')&&(!session||s2.playerId!==session.playerId||s2.code!==session.code)){session=s2;try{sessionStorage.setItem('quizNoelTab',JSON.stringify(s2))}catch(_){}connect();}}catch(_){}}
+  if(e.key==='quizNoelAdminSessions'&&e.newValue){try{adminSessions=JSON.parse(e.newValue)||{}}catch(_){} if(listScreen==='admin')renderGamesList();}
+  if(e.key==='quizNoel'&&e.newValue){try{const s2=JSON.parse(e.newValue);
+    // Le tableau administrateur ne doit pas être aspiré dans une partie
+    // créée/rejointe dans un autre onglet.
+    if(adminMode&&listScreen==='admin'){session=s2;return;}
+    if(s2&&!wantNew&&!sessionStorage.getItem('quizNoelTab')&&(!session||s2.playerId!==session.playerId||s2.code!==session.code)){session=s2;try{sessionStorage.setItem('quizNoelTab',JSON.stringify(s2))}catch(_){}connect();}
+  }catch(_){}}
 });
 (async()=>{
+  if(adminMode){adminHome();return;}
   if(wantNew){home();return;}
   // Lien d'invitation vers une AUTRE partie que la session mémorisée :
   // on oublie l'ancienne session, l'invitation prime (rejoindre seulement).
@@ -453,7 +750,7 @@ window.addEventListener('storage',e=>{
   if(session){
     try{const d=await api('/api/join',{...session,name:'Reconnexion'});saveSession(d);return;}
     catch(e){localStorage.removeItem('quizNoel');session=null;
-      if(inviteCode)return inviteHome('Cette partie n\'existe plus (ou elle a été relancée). Demandez un nouveau lien à l\'hôte.');}
+      if(inviteCode)return inviteHome('Cette partie n\'existe plus (ou elle a été relancée). Demandez un nouveau lien à l\'administrateur.');}
   }
   home();
 })();
