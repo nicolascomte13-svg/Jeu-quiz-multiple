@@ -68,6 +68,7 @@ a{color:#166534;font-weight:700}
 .gamePlayers{list-style:none;padding:0;margin:8px 0}.gamePlayers li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #e5e7eb}
 .miniBtn{width:auto;margin:6px 6px 0 0;padding:9px 12px;font-size:.95rem}.miniBtn.danger{background:#fff;color:#991b1b;border:2px solid #dc2626}.miniBtn.neutral{background:#374151}
 .adminBanner{background:#111827;color:#fff;border-radius:14px;padding:14px;margin-bottom:14px}.adminBanner b{color:#fde68a}
+.recap{margin-top:14px}.recapQ{border:2px solid #d1d5db;border-radius:12px;margin:10px 0;background:#fff;overflow:hidden}.recapQ>summary{cursor:pointer;padding:13px 14px;font-weight:750;line-height:1.35}.recapBody{padding:0 14px 14px;line-height:1.5}.recapAnswer{background:#dcfce7;border:2px solid #86efac;border-radius:10px;padding:10px;font-weight:800}.recapChoices{margin:8px 0;padding-left:22px}.recapChoices .good{font-weight:900;color:#166534}
 </style></head><body><main>
 <h1>🎄 Quiz de Noël de la famille</h1>
 <div class="sub">Avec Alycia et toute la famille en photos 📸<br>Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël et blind test musical 🎵<br>30 secondes par question (12 secondes pour Vrai ou faux !), jokers : doubler, 50/50, bloquer ×2 (10 premières secondes, photo 8 s puis mini-question pour se débloquer), 🥷 voleur de points secret</div>
@@ -237,6 +238,7 @@ function gameCardHtml(g,admin){
   }else{
     actions=`<div class="msg ok"><b>🏆 Podium</b><ol class="players podium">${(g.podium||g.players||[]).map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol></div>
       <p class="small">Partie terminée : inscription fermée. L'administrateur peut rouvrir le lobby ou démarrer la manche suivante.</p>
+      ${recapHtml(g.recap)}
       <button type="button" class="secondary" data-resume-game="${esc(g.code)}">↩️ Déjà inscrit sur ce téléphone ? Voir mon podium</button>`;
   }
   return `<section class="gameCard ${g.status}">
@@ -526,6 +528,19 @@ const val=id=>document.getElementById(id).value.trim();
 function board(title='Classement'){
   return `<div class="card"><h3>${title}</h3><ol class="players">${state.players.map((p,i)=>`<li><span><span class="dot ${p.connected?'':'off'}"></span>${i===0&&state.phase!=='lobby'?'🏆 ':''}${esc(p.name)}${p.isHost?' 👑':''}${(()=>{const d=(state.blockedDetails||[]).find(x=>x.targetId===p.id);if(!d)return '';const lab=d.status==='unblocked'?' 🔓 (débloqué !)':d.status==='failed'?' 🚫 (mini-question ratée, bloqué par '+esc(d.blockerName)+')':' 🚫 (bloqué par '+esc(d.blockerName)+', tente de se débloquer)';return lab;})()}${state.answeredIds.includes(p.id)?' ✅':''}${!p.connected?' <span class="small">(déconnecté)</span>':''}</span><span><b>${p.score} pts</b>${state.me&&state.me.isHost&&!p.isHost?` <button class="kickBtn" data-kick="${p.id}" data-name="${esc(p.name)}" title="Retirer ce doublon ou joueur inactif" style="width:auto;margin:0 0 0 8px;padding:6px 9px;background:#fff;color:#991b1b;border:1px solid #dc2626">🚪 Retirer</button>`:''}</span></li>`).join('')}</ol></div>`;
 }
+
+function recapHtml(recap,title='📚 Récapitulatif des questions et explications'){
+  if(!Array.isArray(recap)||!recap.length)return '';
+  return `<div class="recap"><h3>${esc(title)}</h3><p class="small">Toutes les questions posées, dans l'ordre. Touchez une question pour voir la bonne réponse, l'explication, le détail et la source quand elle existe.</p>`+
+  recap.map(q=>`<details class="recapQ"><summary>Question ${q.number} · ${esc(q.themeLabel||q.category||'')} — ${esc(q.question)}</summary><div class="recapBody">
+    <ol class="recapChoices">${(q.choices||[]).map((c,i)=>`<li class="${i===q.answer?'good':''}">${esc(c)}${i===q.answer?' ✅ bonne réponse':''}</li>`).join('')}</ol>
+    <div class="recapAnswer">✅ Bonne réponse : ${esc(q.answerText||(q.choices||[])[q.answer]||'')}</div>
+    <p>💡 <b>Explication :</b> ${esc(q.explanation||'')}</p>
+    ${q.detail?`<details class="detailBox"><summary>📖 Lire l'explication détaillée</summary><div class="detailText">${esc(q.detail)}${q.source?`<br><a class="src" href="${esc(q.source.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(q.source.label)} (nouvel onglet)</a>`:''}</div></details>`:(q.source?`<p><a href="${esc(q.source.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(q.source.label)} (nouvel onglet)</a></p>`:'')}
+    ${(q.steals||[]).map(st=>`<p class="small">🥷 ${esc(st.thiefName)} ${st.success?'a volé '+st.amount+' points à':'avait visé'} ${esc(st.targetName)}${st.success?'':' (vol de 0)'}.</p>`).join('')}
+    ${q.results&&q.results.length?`<h4>Réponses des joueurs</h4><ul class="players">${[...q.results].sort((a,b)=>b.gained-a.gained).map(x=>`<li><span>${x.blocked?'🚫':x.correct?'✅':x.choice!==null?'❌':'⏰'} <b>${esc(x.name)}</b><br><span class="small">${x.blocked?'Bloqué'+(x.blockedByName?' par '+esc(x.blockedByName):''):x.choice!==null?'A répondu : '+esc(x.choiceText||''): 'Pas de réponse'}${x.doubled?' · points doublés ✖️2':''}${x.stolenAmount>0?' · '+x.baseGained+' pts volés':''}${x.lootAmount>0?' · +'+x.lootAmount+' pts volés':''}</span></span><b>${x.gained>0?'+'+x.gained+' pts':'0 pt'}</b></li>`).join('')}</ul>`:''}
+  </div></details>`).join('')+'</div>';
+}
 function eveningHtml(){
   const ev=state.evening; if(!ev||!ev.rounds.length)return '';
   const medals=['🥇','🥈','🥉'];
@@ -540,7 +555,7 @@ function eveningHtml(){
   h+=`<details><summary style="cursor:pointer;font-weight:700;margin-top:10px">📜 Détail des manches</summary>`;
   for(const r of [...ev.rounds].reverse()){
     h+=`<p style="margin:12px 0 2px"><b>Manche ${r.number}</b> · ${r.count} questions · ${r.themes.map(t=>t.icon+' '+esc(t.label)).join(', ')}</p>
-    <ol class="players">${r.rankings.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>`;
+    <ol class="players">${r.rankings.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>${recapHtml(r.recap,'📚 Questions et explications de la manche '+r.number)}`;
   }
   h+='</details></div>';
   return h;
@@ -700,6 +715,7 @@ function render(){
     const roundNum=state.evening&&state.evening.rounds.length?state.evening.rounds.length:state.currentRound;
     app.innerHTML=familyBanner()+`<div class="card"><h2 style="text-align:center">🏆 Podium de la manche ${roundNum}</h2>
     <ol class="players podium">${state.players.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>
+    ${recapHtml(state.recap)}
     ${me.isHost?'<button id="again">🔄 Manche suivante (même lien, thèmes modifiables)</button>':'<div class="msg">L\'administrateur peut lancer la manche suivante, toujours sur le même lien.</div>'}
     ${resetEveningBtn()}
     <button class="secondary" id="leave">Quitter</button></div>${eveningHtml()}`;
