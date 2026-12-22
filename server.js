@@ -54,6 +54,9 @@ const BLOCK_PHOTO_MS = 8000;
 const BLOCKS_PER_ROUND = 2;
 function freshJokers() { return { double: true, block: BLOCKS_PER_ROUND, fifty: true, steal: true }; }
 const games = new Map();
+// Écrans accueil famille et administrateur : liste des parties en temps réel.
+// Aucun jeton ni identifiant d'appareil n'est exposé dans cette liste.
+const gamesListClients = new Set();
 // Anti-répétition entre parties : historique global (en mémoire serveur) des
 // questions récemment posées, par thème, toutes parties confondues. Une
 // nouvelle partie évite donc aussi les questions de la partie précédente,
@@ -97,6 +100,7 @@ function makeGame(hostName, opts = {}) {
   const themes = cleanThemes(opts.themes);
   const count = Math.max(1, Math.min(poolFor(themes).length, opts.count || 20));
   const game = { code: code4(), hostId: host.id, players: new Map([[host.id, host]]),
+    adminCreated: !!opts.adminCreated, createdAt: Date.now(),
     phase: 'lobby', qIndex: -1, questions: [], duration, count, themes,
     answers: new Map(), blockedNow: new Set(), blockedBy: new Map(), blockChallenges: new Map(),
     // Vols de points de la question en cours, dans l'ordre d'arrivée.
@@ -133,6 +137,47 @@ setInterval(()=>{for(const g of games.values()) cleanupLobby(g);},30000).unref?.
 function leaderboard(game) {
   return [...game.players.values()].map(p => ({ id: p.id, name: p.name, score: p.score, connected: p.connected, isHost: p.id === game.hostId }))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+}
+function gameSummary(game) {
+  const host = game.players.get(game.hostId);
+  const status = game.phase === 'lobby' ? 'waiting' : game.phase === 'finished' ? 'finished' : 'playing';
+  return {
+    code: game.code, phase: game.phase, status,
+    adminCreated: !!game.adminCreated,
+    hostName: host ? host.name : null,
+    playerCount: game.players.size,
+    // En attente : ordre d'inscription (administrateur d'abord).
+    // En cours/terminée : classement par points.
+    players: status === 'waiting'
+      ? [...game.players.values()].map(p => ({ id: p.id, name: p.name, score: p.score, connected: p.connected, isHost: p.id === game.hostId }))
+      : leaderboard(game),
+    themes: THEMES.filter(t => game.themes.includes(t.id)).map(t => ({ id: t.id, label: t.label, icon: t.icon })),
+    count: game.count, duration: game.duration,
+    currentQuestion: status === 'playing' ? game.qIndex + 1 : null,
+    totalQuestions: game.questions.length || game.count,
+    joinable: game.phase === 'lobby' && game.players.size < 30,
+    full: game.players.size >= 30,
+    createdAt: game.createdAt || game.lastActivityAt || null,
+    lastActivityAt: game.lastActivityAt || null,
+    eveningRounds: game.history.length,
+    podium: game.phase === 'finished' ? leaderboard(game) : null
+  };
+}
+function gamesListState() {
+  const order = { waiting: 0, playing: 1, finished: 2 };
+  return {
+    games: [...games.values()].map(gameSummary)
+      .sort((a, b) => order[a.status] - order[b.status] || (b.createdAt || 0) - (a.createdAt || 0)),
+    availableThemes: THEMES.map(t => ({ id: t.id, label: t.label, icon: t.icon, count: t.questions.length, duration: t.duration })),
+    serverNow: Date.now()
+  };
+}
+function broadcastGamesList() {
+  if (!gamesListClients.size) return;
+  const data = `data: ${JSON.stringify(gamesListState())}\n\n`;
+  for (const res of [...gamesListClients]) {
+    try { res.write(data); } catch (_) { gamesListClients.delete(res); }
+  }
 }
 function eveningState(game) {
   const players = [...game.players.values()];
@@ -215,11 +260,25 @@ function sendEvent(player, game) {
   const data = `data: ${JSON.stringify(publicState(game, player))}\n\n`;
   for (const res of player.clients) { try { res.write(data); } catch (_) {} }
 }
-function broadcast(game) { game.lastActivityAt=Date.now(); for (const p of game.players.values()) sendEvent(p, game); }
-function expireGames(){const now=Date.now();for(const [code,g] of [...games.entries()]){
+function broadcast(game) {
+  game.lastActivityAt = Date.now();
+  for (const p of game.players.values()) sendEvent(p, game);
+  broadcastGamesList();
+}
+function deleteGame(game) {
+  clearTimeout(game.timer); clearTimeout(game.revealTimer);
+  clearBlockChallenges(game);
+  for (const p of game.players.values()) {
+    for (const res of p.clients) { try { res.end(); } catch (_) {} }
+    p.clients.clear(); p.connected = false;
+  }
+  games.delete(game.code);
+  broadcastGamesList();
+}
+function expireGames(){const now=Date.now();let changed=false;for(const [code,g] of [...games.entries()]){
   const anyConnected=[...g.players.values()].some(p=>p.connected||p.clients.size);
-  if(!anyConnected && now-(g.lastActivityAt||0)>6*60*60*1000){clearTimeout(g.timer);clearTimeout(g.revealTimer);clearBlockChallenges(g);games.delete(code);}
-}}
+  if(!anyConnected && now-(g.lastActivityAt||0)>6*60*60*1000){clearTimeout(g.timer);clearTimeout(g.revealTimer);clearBlockChallenges(g);games.delete(code);changed=true;}
+} if(changed) broadcastGamesList();}
 setInterval(expireGames,10*60*1000).unref?.();
 
 function prepareQuestions(game) {
@@ -372,6 +431,32 @@ function resetGame(game, notice = null) {
   broadcast(game);
 }
 
+function startRound(game) {
+  if (game.phase !== 'lobby' && game.phase !== 'finished') return false;
+  cleanupLobby(game);
+  if (game.phase === 'finished') resetGame(game);
+  for (const p of game.players.values()) { p.score = 0; p.jokers = freshJokers(); p.roundThemePoints = {}; }
+  game.roundPlayerIds = new Set(game.players.keys());
+  game.roundThemes = THEMES.filter(t => game.themes.includes(t.id)).map(t => ({ id: t.id, label: t.label, icon: t.icon }));
+  game.roundRecorded = false;
+  prepareQuestions(game); game.qIndex = 0; game.lastReveal = null; game.notice = null;
+  startQuestion(game);
+  return true;
+}
+function stopRound(game, actorLabel = "l'hôte") {
+  if (game.phase !== 'question' && game.phase !== 'reveal') return false;
+  resetGame(game, `⏹️ Partie arrêtée par ${actorLabel}. Retour au lobby : scores de la manche annulés (non comptabilisés dans le cumul de soirée), de nouveaux joueurs peuvent rejoindre avec le même lien ou le même code.`);
+  return true;
+}
+function kickPlayer(game, target, actorLabel = "l'hôte") {
+  if (!target || target.id === game.hostId) return false;
+  const name = target.name;
+  removePlayer(game, target);
+  game.notice = '🚪 ' + name + ` a été retiré de la partie par ${actorLabel} (doublon ou inactif).`;
+  broadcast(game); maybeEarlyReveal(game);
+  return name;
+}
+
 function json(res, status, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) });
@@ -395,9 +480,35 @@ function playerByDevice(game,deviceId){const d=cleanDeviceId(deviceId);return d?
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
-    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/admin' || url.pathname === '/admin/')) {
+      // Même application : / = famille (liste + rejoindre),
+      // /admin ou ?admin=1 = administrateur (sans mot de passe pour l'instant).
       const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'));
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(html);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(html);
+    }
+    // PWA installable : manifest, service worker, icônes (public/, noms seuls)
+    if (req.method === 'GET' && url.pathname === '/manifest.webmanifest') {
+      const data = fs.readFileSync(path.join(ROOT, 'public', 'manifest.webmanifest'));
+      res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(data);
+    }
+    if (req.method === 'GET' && url.pathname === '/admin-manifest.webmanifest') {
+      // Même PWA, mais l'icône installée depuis /admin rouvre l'administration.
+      const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'manifest.webmanifest'), 'utf8'));
+      manifest.id = '/admin'; manifest.start_url = '/admin';
+      manifest.name = 'Quiz de Noël — Administration'; manifest.short_name = 'Quiz Admin';
+      const data = Buffer.from(JSON.stringify(manifest));
+      res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': data.length }); return res.end(data);
+    }
+    if (req.method === 'GET' && url.pathname === '/sw.js') {
+      const data = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'));
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }); return res.end(data);
+    }
+    if (req.method === 'GET' && url.pathname.startsWith('/icons/')) {
+      const file = path.basename(decodeURIComponent(url.pathname.slice('/icons/'.length)));
+      const full = path.join(ROOT, 'public', 'icons', file);
+      if (!/\.png$/i.test(file) || !fs.existsSync(full)) return json(res, 404, { error: 'Icône introuvable' });
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': fs.statSync(full).size, 'Cache-Control': 'public, max-age=86400' });
+      return fs.createReadStream(full).pipe(res);
     }
     if (req.method === 'GET' && url.pathname.startsWith('/audio/')) {
       // Extraits personnels déposés dans public/audio/ (nom de fichier seul, pas de chemin)
@@ -440,6 +551,21 @@ const server = http.createServer(async (req, res) => {
         players: game.players.size, hostName: host ? host.name : null });
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/games') {
+      for (const g of games.values()) cleanupLobby(g);
+      return json(res, 200, gamesListState());
+    }
+    if (req.method === 'GET' && url.pathname === '/api/games/events') {
+      // Liste temps réel pour l'accueil famille et le tableau administrateur.
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      res.write(': connecté\n\n');
+      gamesListClients.add(res);
+      try { res.write(`data: ${JSON.stringify(gamesListState())}\n\n`); } catch (_) {}
+      const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) {} }, 25000);
+      req.on('close', () => { clearInterval(ping); gamesListClients.delete(res); });
+      return;
+    }
+
     if (req.method === 'GET' && url.pathname === '/events') {
       const game = games.get(String(url.searchParams.get('code') || '').toUpperCase());
       const player = auth(game, { playerId: url.searchParams.get('playerId'), token: url.searchParams.get('token') });
@@ -457,7 +583,55 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       if (url.pathname === '/api/create') {
         const { game, player } = makeGame(body.name, { duration: body.duration, count: body.count, themes: body.themes, deviceId: body.deviceId });
+        broadcastGamesList();
         return json(res, 200, { code: game.code, playerId: player.id, token: player.token, state: publicState(game, player) });
+      }
+      // ---- Administration sans mot de passe (pour l'instant) ----
+      // L'accès se fait par /admin ou ?admin=1. Ne pas partager ce lien :
+      // toute personne qui l'ouvre peut administrer les parties.
+      if (url.pathname === '/api/admin/create') {
+        const { game, player } = makeGame(body.name, { duration: body.duration, count: body.count, themes: body.themes, deviceId: body.deviceId, adminCreated: true });
+        broadcastGamesList();
+        return json(res, 200, { code: game.code, playerId: player.id, token: player.token, admin: true, state: publicState(game, player) });
+      }
+      if (url.pathname.startsWith('/api/admin/')) {
+        const adminGame = games.get(String(body.code || '').toUpperCase());
+        if (!adminGame) return json(res, 404, { error: 'Cette partie n\'existe plus (ou le code est faux).' });
+        if (url.pathname === '/api/admin/start') {
+          if (!startRound(adminGame)) return json(res, 409, { error: 'Partie déjà en cours : impossible de la démarrer une deuxième fois.' });
+          return json(res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase, players: adminGame.players.size });
+        }
+        if (url.pathname === '/api/admin/stop') {
+          if (!stopRound(adminGame, "l'administrateur")) return json(res, 409, { error: 'Aucune manche en cours à arrêter.' });
+          return json(res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase });
+        }
+        if (url.pathname === '/api/admin/reset') {
+          if (adminGame.phase === 'question' || adminGame.phase === 'reveal')
+            return json(res, 409, { error: 'Manche en cours : arrêtez-la d\'abord pour revenir au lobby.' });
+          resetGame(adminGame, '↩️ Retour au lobby par l\'administrateur : les inscriptions sont rouvertes, même code et même lien.');
+          return json(res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase });
+        }
+        if (url.pathname === '/api/admin/settings') {
+          if (adminGame.phase !== 'lobby') return json(res, 409, { error: 'Réglages possibles uniquement avant le démarrage, dans le lobby.' });
+          adminGame.themes = cleanThemes(body.themes);
+          if ([10, 20, 30].includes(body.duration)) adminGame.duration = body.duration;
+          adminGame.count = Math.max(1, Math.min(poolFor(adminGame.themes).length, Number(body.count) || adminGame.count));
+          broadcast(adminGame);
+          return json(res, 200, { ok: true, themes: adminGame.themes, count: adminGame.count, duration: adminGame.duration });
+        }
+        if (url.pathname === '/api/admin/kick') {
+          const target = adminGame.players.get(body.targetId);
+          if (!target) return json(res, 404, { error: 'Joueur introuvable' });
+          if (target.id === adminGame.hostId) return json(res, 409, { error: "L'hôte/administrateur ne peut pas être retiré ainsi ; supprimez la partie si besoin." });
+          const kicked = kickPlayer(adminGame, target, "l'administrateur");
+          return json(res, 200, { ok: true, kicked, players: adminGame.players.size });
+        }
+        if (url.pathname === '/api/admin/delete') {
+          const code = adminGame.code;
+          deleteGame(adminGame);
+          return json(res, 200, { ok: true, deleted: code });
+        }
+        return json(res, 404, { error: 'Route administrateur inconnue' });
       }
       const game = games.get(String(body.code || '').toUpperCase());
       if (!game) return json(res, 404, { error: 'Cette partie n\'existe plus (ou le code est faux). Demandez un nouveau lien à l\'hôte.' });
@@ -484,9 +658,7 @@ const server = http.createServer(async (req, res) => {
         const target=game.players.get(body.targetId);
         if(!target) return json(res,404,{error:'Joueur introuvable'});
         if(target.id===game.hostId) return json(res,409,{error:"L'hôte ne peut pas s'expulser"});
-        const name=target.name; removePlayer(game,target);
-        game.notice='🚪 '+name+' a été retiré de la partie par l\'hôte (doublon ou inactif).';
-        broadcast(game); maybeEarlyReveal(game);
+        const name=kickPlayer(game,target,"l'hôte");
         return json(res,200,{ok:true,kicked:name,players:game.players.size});
       }
       if (url.pathname === '/api/leave') {
@@ -506,15 +678,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (url.pathname === '/api/start') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut lancer" });
-        if (game.phase !== 'lobby' && game.phase !== 'finished') return json(res, 409, { error: 'Partie déjà en cours' });
-        cleanupLobby(game);
-        if (game.phase === 'finished') resetGame(game);
-        for (const p of game.players.values()) { p.score = 0; p.jokers = freshJokers(); p.roundThemePoints = {}; }
-        game.roundPlayerIds = new Set(game.players.keys());
-        game.roundThemes = THEMES.filter(t => game.themes.includes(t.id)).map(t => ({ id: t.id, label: t.label, icon: t.icon }));
-        game.roundRecorded = false;
-        prepareQuestions(game); game.qIndex = 0; game.lastReveal = null; game.notice = null;
-        startQuestion(game);
+        if (!startRound(game)) return json(res, 409, { error: 'Partie déjà en cours' });
         return json(res, 200, { ok: true });
       }
       if (url.pathname === '/api/answer') {
@@ -619,8 +783,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (url.pathname === '/api/stop') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut arrêter la partie" });
-        if (game.phase !== 'question' && game.phase !== 'reveal') return json(res, 409, { error: 'Aucune partie en cours à arrêter' });
-        resetGame(game, "⏹️ Partie arrêtée par l'hôte. Retour au lobby : scores de la manche annulés (non comptabilisés dans le cumul de soirée), de nouveaux joueurs peuvent rejoindre avec le même lien ou le même code.");
+        if (!stopRound(game, "l'hôte")) return json(res, 409, { error: 'Aucune partie en cours à arrêter' });
         return json(res, 200, { ok: true, code: game.code, phase: game.phase });
       }
       if (url.pathname === '/api/reset-evening') {
