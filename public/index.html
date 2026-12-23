@@ -48,7 +48,7 @@ a{color:#166534;font-weight:700}
 .familyBanner img{width:100%;height:92px;object-fit:cover;border-radius:12px;border:2px solid rgba(255,255,255,.75);box-shadow:0 4px 14px rgba(0,0,0,.3)}
 @media(max-width:560px){.familyBanner{grid-template-columns:repeat(5,1fr);gap:4px}.familyBanner img{height:64px;border-radius:9px}}
 .questionImage{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:14px;margin:10px 0 4px;border:3px solid #fde68a;box-shadow:0 4px 14px rgba(0,0,0,.2);background:#fff}
-.questionImageHint{text-align:center;margin:2px 0 10px}
+.questionImageHint{text-align:center;margin:2px 0 10px}.questionFigure{margin:0}.photoCredits{color:#fff;text-align:center;margin:-6px 0 14px;font-size:.9rem}.photoCredits summary{cursor:pointer;text-decoration:underline}.photoCredits p{background:rgba(255,255,255,.92);color:#17301f;border-radius:12px;padding:10px;line-height:1.5}.photoCredit{text-align:center;margin:6px 0}
 .qPhoto{float:right;width:104px;height:104px;object-fit:cover;border-radius:14px;margin:0 0 8px 12px;border:3px solid #fde68a;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 @media(max-width:560px){.qPhoto{width:76px;height:76px}}
 .detailBox{margin:10px 0}.detailBox summary{cursor:pointer;list-style:none;background:#166534;color:#fff;border-radius:12px;padding:13px 16px;font-weight:700;text-align:center}.detailBox summary::-webkit-details-marker{display:none}.detailBox .detailText{background:#f0fdf4;border:2px solid #86efac;border-radius:12px;padding:12px;margin-top:8px;line-height:1.5}.detailBox .src{display:inline-block;margin-top:8px}
@@ -85,7 +85,7 @@ a{color:#166534;font-weight:700}
 @media(prefers-reduced-motion:reduce){.prizeCard h2,.prizeTrophy,.prizeSuccess,.confettiLayer i{animation:none}.confettiLayer{display:none}}
 </style></head><body><main>
 <h1>🎄 Quiz de Noël de la famille</h1>
-<div class="sub">Avec Alycia et toute la famille en photos 📸<br>Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël, blind test musical, Culture / grandes idées 🧠 et Questionnaire famille 👨‍👩‍👧<br>30 secondes par question (12 secondes pour Vrai ou faux !), jokers : doubler, 50/50, bloquer ×2 (10 premières secondes, photo 8 s puis mini-question pour se débloquer), 🥷 voleur de points secret</div>
+<div class="sub">Neige, sapins, rennes et marché de Noël en photos libres 🎄<br>Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël, blind test musical, Culture / grandes idées 🧠 et Questionnaire famille 👨‍👩‍👧<br>30 secondes par question (12 secondes pour Vrai ou faux !), jokers : doubler, 50/50, bloquer ×2 (10 premières secondes, photo 8 s puis mini-question pour se débloquer), 🥷 voleur de points secret</div>
 <div id="installBox" role="region" aria-label="Installer l'application"></div>
 <div id="app"></div>
 </main>
@@ -122,7 +122,7 @@ const app=document.getElementById('app');
     show('<div class="installTitle">📲 Installer le Quiz de Noël sur votre iPhone</div><ol><li>Ouvrez cette page dans <b>Safari</b> (pas dans une autre application).</li><li>Touchez le bouton <b>Partager</b> ⬆️ en bas de l\'écran.</li><li>Choisissez <b>« Sur l\'écran d\'accueil »</b>, puis <b>Ajouter</b>.</li></ol><p class="small" style="margin:4px 0 0">Le jeu s\'ouvrira ensuite en plein écran depuis l\'icône d\'Alycia, comme une vraie application.</p>');
   }
   if('serviceWorker' in navigator){
-    window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});
+    window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=2').then(r=>r.update()).catch(()=>{});});
   }
 })();
 // Session de CET onglet d'abord (sessionStorage) : deux onglets peuvent être
@@ -165,24 +165,41 @@ if(adminMode){
 // Aucune création possible depuis ce lien, code verrouillé.
 const wantNew=params.get('nouvelle')==='1';
 const inviteCode=!adminMode&&!wantNew&&/^[A-Z]{4}$/.test((params.get('code')||'').toUpperCase())?(params.get('code')||'').toUpperCase():null;
-const FAMILY_PHOTOS=['alycia-poney.jpg','alycia-casque.jpg','famille-eglise.jpg','alycia-renne.jpg','canape-telephone.jpg','alycia-casque-audio.jpg','canape-grands-parents.jpg','alycia-bras.jpg','alycia-chien.jpg','chevre.jpg','lac-montagne.jpg','alycia-chapeau.jpg','canape-livre.jpg','chat-ordinateur.jpg','poussette.jpg'];
-const familyBanner=()=>`<div class="familyBanner" aria-label="Photos de famille">${['alycia-poney.jpg','alycia-renne.jpg','alycia-casque-audio.jpg','chat-ordinateur.jpg','lac-montagne.jpg'].map(f=>`<img src="/famille/${f}" alt="Photo de famille avec Alycia" loading="lazy">`).join('')}</div>`;
-const familyPhotoFile=seed=>{let h=0;const t=String(seed);for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return FAMILY_PHOTOS[h%FAMILY_PHOTOS.length];};
-const familyThumb=seed=>`<img class="qPhoto" src="/famille/${familyPhotoFile(seed)}" alt="Petite photo de famille" loading="lazy">`;
-const questionImageHtml=q=>q&&q.image?`<a href="/questions/${esc(q.image)}" target="_blank" rel="noopener noreferrer" title="Ouvrir la photo en plein écran"><img class="questionImage" src="/questions/${esc(q.image)}" alt="${esc(q.imageAlt||'Photo de la question')}"></a><p class="small questionImageHint">📸 Touchez la photo pour l’agrandir et compter tranquillement.</p>`:'';
-const blockedScreenHtml=(q,me)=>{const f=familyPhotoFile(state.code+':blocked:'+state.currentRound+':'+state.qIndex);const ch=me.blockChallenge||{status:'photo'};
+const CHRISTMAS_PHOTOS=[
+ {file:'sapin-colmar.jpg',alt:'Sapin de Noël au marché de Colmar',credit:'Tangopaso — domaine public'},
+ {file:'marche-noel-strasbourg.jpg',alt:'Décorations du marché de Noël de Strasbourg',credit:'Rama — CC BY-SA 2.0 fr'},
+ {file:'creche-avignon.jpg',alt:'Crèche de Noël à Avignon',credit:'Vi..Cult... — CC BY-SA 3.0'},
+ {file:'creche-saumane.jpg',alt:'Crèche de Noël à Saumane',credit:'Véronique Pagnier — CC BY-SA 3.0'},
+ {file:'pere-noel-traineau.jpg',alt:'Père Noël en traîneau tiré par des rennes dans la neige',credit:'Library of Congress — domaine public'},
+ {file:'village-pere-noel-neige.jpg',alt:'Village du Père Noël sous la neige à Rovaniemi',credit:'Ulla — domaine public'},
+ {file:'ski-neige.jpg',alt:'Ski dans la neige au soleil couchant',credit:'DimiTalen — CC0'},
+ {file:'sapin-neige.jpg',alt:'Sapin illuminé sous la neige',credit:'Jennajamal — CC0'},
+ {file:'sapin-strasbourg.jpg',alt:'Grand sapin de Noël illuminé à Strasbourg',credit:'Tangopaso — domaine public'},
+ {file:'renne.jpg',alt:'Renne dans la neige',credit:'West Robin L / U.S. Fish and Wildlife Service — domaine public'}
+];
+const christmasPhotoFile=seed=>{let h=0;const t=String(seed);for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return CHRISTMAS_PHOTOS[h%CHRISTMAS_PHOTOS.length];};
+const familyBanner=()=>`<div class="familyBanner" aria-label="Photos libres de Noël">${['sapin-colmar.jpg','pere-noel-traineau.jpg','village-pere-noel-neige.jpg','ski-neige.jpg','sapin-strasbourg.jpg'].map(f=>{const p=CHRISTMAS_PHOTOS.find(x=>x.file===f);return `<img src="/photos-libres/${f}?v=1" alt="${p.alt}" title="${p.credit}" loading="lazy">`;}).join('')}</div><details class="photoCredits"><summary>📸 Crédits des photos libres de Noël</summary><p>${CHRISTMAS_PHOTOS.map(p=>`${p.alt} : ${p.credit}`).join('<br>')}<br>Sources et licences détaillées dans <code>public/photos-libres/CREDITS.md</code>.</p></details>`;
+const familyThumb=seed=>{const p=christmasPhotoFile(seed);return `<img class="qPhoto" src="/photos-libres/${p.file}?v=1" alt="${p.alt}" title="${p.credit}" loading="lazy">`;};
+const questionImageHtml=q=>{
+  if(!q||!q.image)return '';
+  const src=q.imageUrl||('/questions/'+encodeURIComponent(q.image)+'?v=2');
+  const safeSrc=esc(src);
+  return `<figure class="questionFigure"><a href="${safeSrc}" target="_blank" rel="noopener noreferrer" title="Ouvrir la photo en plein écran"><img class="questionImage" src="${safeSrc}" alt="${esc(q.imageAlt||'Photo de la question')}" loading="eager" decoding="async" fetchpriority="high" onerror="if(!this.dataset.retry){this.dataset.retry='1';this.src='${safeSrc}${src.includes('?')?'&':'?'}retry='+Date.now();}else{this.style.display='none';this.closest('figure').querySelector('.questionImageError').style.display='block';}"></a><p class="msg err questionImageError" style="display:none">📸 La photo n’a pas pu se charger sur ce téléphone. <a href="${safeSrc}" target="_blank" rel="noopener noreferrer">Touchez ici pour l’ouvrir directement</a>, puis revenez au jeu.</p><figcaption class="small questionImageHint">📸 Photo de la question — touchez-la pour l’agrandir.</figcaption></figure>`;
+};
+const blockedScreenHtml=(q,me)=>{const p=christmasPhotoFile(state.code+':blocked:'+state.currentRound+':'+state.qIndex);const ch=me.blockChallenge||{status:'photo'};
   const failed=ch.status==='failed';
   const mini=ch.status==='pending'&&ch.question?`<div class="unblockBox"><div class="cat">🔓 Mini-question pour se débloquer · un seul essai · aucun point</div>
     <p class="unblockQ">${esc(ch.question)}</p>
     <p class="small">Répondez juste pour revenir immédiatement à la question en cours, avec le temps qu'il reste réellement. Si vous vous trompez, vous restez bloqué jusqu'à la révélation.</p>
     <div class="yesNo"><button class="yes" id="unblockYes" type="button">✅ Oui</button><button class="no" id="unblockNo" type="button">❌ Non</button></div></div>`
     :failed?`<div class="unblockBox"><p class="unblockQ">😬 Mauvaise réponse à la mini-question…</p><p>Vous restez bloqué jusqu'à la révélation. Regardez la photo, la prochaine question sera pour vous !</p></div>`
-    :`<div class="unblockBox"><p class="unblockQ">📸 La photo se décompose…</p><p>Vous restez bloqué <b>8 secondes</b> devant la photo, puis une question subsidiaire oui/non apparaîtra pour tenter de vous débloquer. Juste : vous reprenez la question avec le temps restant. Faux : 0 point sur cette question.</p></div>`;
+    :`<div class="unblockBox"><p class="unblockQ">📸 La photo de Noël se décompose…</p><p>Vous restez bloqué <b>8 secondes</b> devant cette belle photo libre de Noël, puis une question subsidiaire oui/non apparaîtra pour tenter de vous débloquer. Juste : vous reprenez la question avec le temps restant. Faux : 0 point sur cette question.</p></div>`;
   return `<div class="card blockedCard" role="status" aria-live="polite">
     <div class="cat">${esc(q.category)} · Question ${state.qIndex+1}/${state.totalQuestions}</div>
     <h2>🚫 Vous êtes bloqué${me.blockedByName?' par '+esc(me.blockedByName):''} !</h2>
     <p><b>La question se décompose…</b> ${failed?'La mini-question est ratée.':'Préparez-vous à répondre à la mini-question pour revenir dans le jeu.'}</p>
-    <div class="blockedPhotoWrap"><img src="/famille/${f}" alt="Grande photo de famille avec Alycia pendant que vous êtes bloqué"><div class="blockedVeil" aria-hidden="true"></div></div>
+    <div class="blockedPhotoWrap"><img src="/photos-libres/${p.file}?v=1" alt="${p.alt} pendant que vous êtes bloqué"><div class="blockedVeil" aria-hidden="true"></div></div>
+    <p class="small photoCredit">📸 ${p.alt} — ${p.credit}</p>
     <div class="blockedTimer" id="blockedTimer"></div>
     ${mini}
     <p class="small">Le minuteur de la question principale continue pendant la photo et la mini-question : plus vous tardez à vous débloquer, moins il restera de temps, et moins une bonne réponse rapportera de points.</p></div>`;};

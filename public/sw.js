@@ -4,8 +4,8 @@
 // - /api/, /events (SSE), /health, /audio/ : jamais interceptés, toujours réseau.
 // - Page et manifest : réseau d'abord (mises à jour immédiates après déploiement),
 //   copie en cache seulement si le réseau échoue.
-// - Icônes et photos de famille : cache d'abord (fichiers statiques).
-const CACHE = 'quiz-noel-pwa-v1';
+// - Icônes, photos libres de Noël et photos de questions : cache d'abord (fichiers statiques).
+const CACHE = 'quiz-noel-pwa-v2';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',
@@ -41,7 +41,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/api/') || url.pathname === '/events' ||
       url.pathname === '/health' || url.pathname.startsWith('/audio/')) return;
 
-  const isStatic = url.pathname.startsWith('/icons/') || url.pathname.startsWith('/famille/');
+  const isStatic = url.pathname.startsWith('/icons/') || url.pathname.startsWith('/famille/') || url.pathname.startsWith('/photos-libres/') || url.pathname.startsWith('/questions/');
   if (isStatic) {
     event.respondWith(
       caches.match(req).then(hit => hit || fetch(req).then(res => {
