@@ -83,7 +83,7 @@ a{color:#166534;font-weight:700}
 @media(prefers-reduced-motion:reduce){.prizeCard h2,.prizeTrophy,.prizeSuccess,.confettiLayer i{animation:none}.confettiLayer{display:none}}
 </style></head><body><main>
 <h1>🎄 Quiz de Noël de la famille</h1>
-<div class="sub">Avec Alycia et toute la famille en photos 📸<br>Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël et blind test musical 🎵<br>30 secondes par question (12 secondes pour Vrai ou faux !), jokers : doubler, 50/50, bloquer ×2 (10 premières secondes, photo 8 s puis mini-question pour se débloquer), 🥷 voleur de points secret</div>
+<div class="sub">Avec Alycia et toute la famille en photos 📸<br>Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël, blind test musical et Questionnaire famille 👨‍👩‍👧<br>30 secondes par question (12 secondes pour Vrai ou faux !), jokers : doubler, 50/50, bloquer ×2 (10 premières secondes, photo 8 s puis mini-question pour se débloquer), 🥷 voleur de points secret</div>
 <div id="installBox" role="region" aria-label="Installer l'application"></div>
 <div id="app"></div>
 </main>
@@ -143,6 +143,7 @@ let storedName=''; try{storedName=localStorage.getItem('quizNoelName')||''}catch
 let state=null, es=null, timerInt=null, blockMode=false, stealMode=false;
 // Lot mystère du gagnant : état local de CET écran seulement.
 let prizeOpenKey=null, prizeDraft='', prizeFeedback='', prizePhotoUrl=null, prizePhotoKey=null, prizeCelebratedKey=null;
+let familyDraft='', familyDraftKey=null, familyFeedback='';
 let gamesList=[], availableThemes=[], gamesEs=null, listScreen=null, listError='';
 let adminSessions={}; try{adminSessions=JSON.parse(localStorage.getItem('quizNoelAdminSessions')||'{}')}catch(_){}
 const params=new URLSearchParams(location.search);
@@ -267,7 +268,7 @@ function gameCardHtml(g,admin){
 function updateAdminThemeChoices(){
   const box=document.getElementById('adminThemes');
   if(!box||box.dataset.ready==='1'||!availableThemes.length)return;
-  box.innerHTML=availableThemes.map(t=>`<label class="theme"><input type="checkbox" class="adminThemeBox" value="${t.id}" checked> ${t.icon} ${esc(t.label)}<span class="n">${t.count} q.${t.duration?' · '+t.duration+' s':''}</span></label>`).join('');
+  box.innerHTML=availableThemes.map(t=>`<label class="theme"><input type="checkbox" class="adminThemeBox" value="${t.id}" checked> ${t.icon} ${esc(t.label)}<span class="n">${themeCountLabel(t)}${t.duration?' · '+t.duration+' s':''}</span></label>`).join('');
   box.dataset.ready='1';
 }
 function renderGamesList(){
@@ -436,6 +437,7 @@ function adminHome(error=''){
     <div><label>Temps par question</label><select id="adminDuration"><option value="10">10 s (rapide)</option><option value="20">20 s</option><option value="30" selected>30 s</option></select></div></div>
     <button id="adminCreateEnter">🎅 Créer et entrer dans le lobby</button>
     <button class="secondary" id="adminCreateStay">🛠️ Créer et rester administrateur</button>
+    <p class="small">👨‍👩‍👧 <b>Questionnaire famille</b> : 4 anecdotes fixes, plus des questions en direct sur Kevin, Jimmy, Clara, Suzette, Nathalie, Alycia, Olivier, mamie Nenou, papy Bruno, Cameron, Laura et Aphrodite. La personne concernée présente dans la partie saisit d’abord sa vraie réponse pendant que les autres attendent, puis le jeu génère 4 choix. Si elle est absente, sa question n’est pas tirée.</p>
     <p class="small">« Rester administrateur » crée la partie, l'affiche dans la liste famille et vous laisse ici pour voir les inscrits arriver, puis démarrer quand il y a assez de participants.</p>
   </div>
   <div class="card">
@@ -539,6 +541,7 @@ function wireAudio(q,key,autoplay){
 }
 
 const val=id=>document.getElementById(id).value.trim();
+const themeCountLabel=t=>t.live?((t.fixedCount||t.count)+' anecdotes + direct'):(t.count+' q.');
 function board(title='Classement'){
   return `<div class="card"><h3>${title}</h3><ol class="players">${state.players.map((p,i)=>`<li><span><span class="dot ${p.connected?'':'off'}"></span>${i===0&&state.phase!=='lobby'?'🏆 ':''}${esc(p.name)}${p.isHost?' 👑':''}${(()=>{const d=(state.blockedDetails||[]).find(x=>x.targetId===p.id);if(!d)return '';const lab=d.status==='unblocked'?' 🔓 (débloqué !)':d.status==='failed'?' 🚫 (mini-question ratée, bloqué par '+esc(d.blockerName)+')':' 🚫 (bloqué par '+esc(d.blockerName)+', tente de se débloquer)';return lab;})()}${state.answeredIds.includes(p.id)?' ✅':''}${!p.connected?' <span class="small">(déconnecté)</span>':''}</span><span><b>${p.score} pts</b>${state.me&&state.me.isHost&&!p.isHost?` <button class="kickBtn" data-kick="${p.id}" data-name="${esc(p.name)}" title="Retirer ce doublon ou joueur inactif" style="width:auto;margin:0 0 0 8px;padding:6px 9px;background:#fff;color:#991b1b;border:1px solid #dc2626">🚪 Retirer</button>`:''}</span></li>`).join('')}</ol></div>`;
 }
@@ -552,7 +555,7 @@ function recapHtml(recap,title='📚 Récapitulatif des questions et explication
     <p>💡 <b>Explication :</b> ${esc(q.explanation||'')}</p>
     ${q.detail?`<details class="detailBox"><summary>📖 Lire l'explication détaillée</summary><div class="detailText">${esc(q.detail)}${q.source?`<br><a class="src" href="${esc(q.source.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(q.source.label)} (nouvel onglet)</a>`:''}</div></details>`:(q.source?`<p><a href="${esc(q.source.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(q.source.label)} (nouvel onglet)</a></p>`:'')}
     ${(q.steals||[]).map(st=>`<p class="small">🥷 ${esc(st.thiefName)} ${st.success?'a volé '+st.amount+' points à':'avait visé'} ${esc(st.targetName)}${st.success?'':' (vol de 0)'}.</p>`).join('')}
-    ${q.results&&q.results.length?`<h4>Réponses des joueurs</h4><ul class="players">${[...q.results].sort((a,b)=>b.gained-a.gained).map(x=>`<li><span>${x.blocked?'🚫':x.correct?'✅':x.choice!==null?'❌':'⏰'} <b>${esc(x.name)}</b><br><span class="small">${x.blocked?'Bloqué'+(x.blockedByName?' par '+esc(x.blockedByName):''):x.choice!==null?'A répondu : '+esc(x.choiceText||''): 'Pas de réponse'}${x.doubled?' · points doublés ✖️2':''}${x.stolenAmount>0?' · '+x.baseGained+' pts volés':''}${x.lootAmount>0?' · +'+x.lootAmount+' pts volés':''}</span></span><b>${x.gained>0?'+'+x.gained+' pts':'0 pt'}</b></li>`).join('')}</ul>`:''}
+    ${q.results&&q.results.length?`<h4>Réponses des joueurs</h4><ul class="players">${[...q.results].sort((a,b)=>b.gained-a.gained).map(x=>`<li><span>${x.familyRespondent?'👨‍👩‍👧':x.blocked?'🚫':x.correct?'✅':x.choice!==null?'❌':'⏰'} <b>${esc(x.name)}</b><br><span class="small">${x.familyRespondent?'A donné la vraie réponse en direct · ne marque pas de point sur cette question':x.blocked?'Bloqué'+(x.blockedByName?' par '+esc(x.blockedByName):''):x.choice!==null?'A répondu : '+esc(x.choiceText||''): 'Pas de réponse'}${x.doubled?' · points doublés ✖️2':''}${x.stolenAmount>0?' · '+x.baseGained+' pts volés':''}${x.lootAmount>0?' · +'+x.lootAmount+' pts volés':''}</span></span><b>${x.gained>0?'+'+x.gained+' pts':'0 pt'}</b></li>`).join('')}</ul>`:''}
   </div></details>`).join('')+'</div>';
 }
 function eveningHtml(){
@@ -709,6 +712,7 @@ function render(){
   if(!state||!state.me)return home();
   const me=state.me;
   if(state.phase!=='finished'){prizeOpenKey=null;prizeDraft='';prizeFeedback='';prizeCelebratedKey=null;}
+  if(state.phase!=='family-waiting'){familyDraft='';familyDraftKey=null;familyFeedback='';}
   setTimeout(()=>{if(!document.getElementById('newGameNav')){const nav=document.createElement('div');nav.className='card';
     nav.innerHTML=(adminMode||me.isHost?'<button class="secondary" id="adminNav" style="margin:0 0 10px">🛠️ Retour administrateur</button>':'')+
       '<button class="secondary" id="newGameNav" style="margin:0">🆕 Nouvelle partie / Quitter cette partie</button><p class="small" style="margin:8px 0 0">'+(adminMode||me.isHost?'Retournez à l\'administration pour créer une partie séparée, sans supprimer celle-ci pour les autres joueurs.':'Retournez à la liste des parties, sans supprimer celle-ci pour les autres joueurs.')+'</p>';
@@ -723,7 +727,7 @@ function render(){
     <p style="text-align:center">Lien à partager :<br><a href="${link}">${link}</a></p>
     ${state.notice?`<div class="msg" style="text-align:center">${esc(state.notice)}</div>`:''}
     <button class="secondary" id="copy">📋 Copier le lien d'invitation</button>
-    ${me.isHost?`<label>Thèmes de la partie</label><div class="themes">${state.availableThemes.map(t=>`<label class="theme ${state.themes.includes(t.id)?'':'off'}"><input type="checkbox" class="themeBox" value="${t.id}" ${state.themes.includes(t.id)?'checked':''}> ${t.icon} ${esc(t.label)}<span class="n">${t.count} q.${t.duration?' · '+t.duration+' s':''}</span></label>`).join('')}</div>
+    ${me.isHost?`<label>Thèmes de la partie</label><div class="themes">${state.availableThemes.map(t=>`<label class="theme ${state.themes.includes(t.id)?'':'off'}"><input type="checkbox" class="themeBox" value="${t.id}" ${state.themes.includes(t.id)?'checked':''}> ${t.icon} ${esc(t.label)}<span class="n">${themeCountLabel(t)}${t.duration?' · '+t.duration+' s':''}</span></label>`).join('')}</div>
     <div class="row"><div><label>Nombre de questions</label><select id="countSel">${[10,15,20,30,40,60,90,120].map(n=>`<option ${n===state.count?'selected':''}>${n}</option>`).join('')}</select></div>
     <div><label>Temps par question</label><select id="durSel">${[10,20,30].map(n=>`<option value="${n}" ${n===state.duration?'selected':''}>${n} s</option>`).join('')}</select></div></div>
     <p class="small" id="poolInfo"></p>`
@@ -734,7 +738,8 @@ function render(){
     document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(link);e.target.textContent='✅ Lien copié';}catch(_){prompt('Copiez le lien :',link)}};
     if(me.isHost){
       const pool=()=>state.availableThemes.filter(t=>[...document.querySelectorAll('.themeBox:checked')].some(b=>b.value===t.id)).reduce((a,t)=>a+t.count,0);
-      const updInfo=()=>{const el=document.getElementById('poolInfo'); if(el)el.textContent=pool()+' questions disponibles dans les thèmes choisis.';};
+      const updInfo=()=>{const el=document.getElementById('poolInfo'); if(!el)return; const fam=[...document.querySelectorAll('.themeBox:checked')].some(b=>b.value==='famille');
+        el.textContent=pool()+' questions fixes disponibles dans les thèmes choisis.'+(fam?' Questionnaire famille ajoute des questions en direct selon les personnes présentes dans la partie : la personne concernée donne la vraie réponse, les autres attendent, puis 4 choix sont générés.':'');};
       updInfo();
       const saveSettings=async()=>{const themes=[...document.querySelectorAll('.themeBox:checked')].map(b=>b.value);
         if(!themes.length){alert('Choisissez au moins un thème.');render();return;}
@@ -748,8 +753,64 @@ function render(){
     wireResetEvening();
     return;
   }
+  if(state.phase==='family-waiting'){
+    const q=state.question, live=q.live||{};
+    const key=state.code+':'+state.currentRound+':'+state.qIndex;
+    if(familyDraftKey!==key){familyDraftKey=key;familyDraft='';familyFeedback='';}
+    const hostControls=me.isHost?`<button class="secondary" id="familySkip">⏭️ Sauter cette question famille</button>
+      <button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button>
+      <p class="small">Sauter seulement si ${esc(live.respondentName||'la personne concernée')} ne peut pas répondre. Même code et même lien ; la manche arrêtée ne compte pas dans le cumul de soirée.</p>`:'';
+    if(live.isRespondent){
+      app.innerHTML=`<div class="card"><div class="cat">👨‍👩‍👧 Questionnaire famille en direct · Question ${state.qIndex+1}/${state.totalQuestions}</div>
+      ${familyThumb(state.code+':'+state.currentRound+':'+state.qIndex)}<div class="q">${esc(q.question)}</div>
+      <div class="msg ok">🎤 <b>C’est à vous de donner la vraie réponse.</b><br>${esc(live.prompt||'Écrivez une réponse simple et courte.')}
+      <br><span class="small">Les autres joueurs sont bloqués en attente et ne voient pas votre réponse. Quand vous validez, le jeu génère 4 choix : votre vraie réponse et trois fausses réponses plausibles, mélangées. Vous ne répondrez pas à cette question et ne marquerez pas de point dessus.</span></div>
+      ${familyFeedback?`<div class="msg err">${esc(familyFeedback)}</div>`:''}
+      <label>Votre vraie réponse</label>
+      <input id="familyAnswer" maxlength="60" autocomplete="off" inputmode="${esc(live.inputMode||'text')}" placeholder="${esc(live.placeholder||'Votre réponse')}" value="${esc(familyDraft)}">
+      <button id="familySubmit">✅ Valider ma vraie réponse</button>
+      ${hostControls}</div>${board()}`;
+      const input=document.getElementById('familyAnswer');
+      input.oninput=()=>{familyDraft=input.value;};
+      input.onkeydown=e=>{if(e.key==='Enter')document.getElementById('familySubmit').click();};
+      document.getElementById('familySubmit').onclick=async()=>{
+        familyDraft=input.value;
+        if(!familyDraft.trim()){familyFeedback='Écrivez d’abord votre vraie réponse, en quelques mots simples.';render();return;}
+        const btn=document.getElementById('familySubmit'); btn.disabled=true; btn.textContent='⏳ Génération des 4 choix…';
+        try{await api('/api/family-answer',{...session,answer:familyDraft});familyDraft='';familyFeedback='';}
+        catch(e){familyFeedback=e.message;render();}
+      };
+      setTimeout(()=>{const el=document.getElementById('familyAnswer');if(el&&document.activeElement!==el)el.focus();},50);
+    }else{
+      app.innerHTML=`<div class="card"><div class="cat">👨‍👩‍👧 Questionnaire famille en direct · Question ${state.qIndex+1}/${state.totalQuestions}</div>
+      ${familyThumb(state.code+':'+state.currentRound+':'+state.qIndex)}<div class="q">${esc(q.question)}</div>
+      <div class="msg" style="text-align:center;font-size:1.08rem">⏳ <b>En attente de ${esc(live.respondentName||'la personne concernée')}…</b><br>
+      <span class="small">${live.proxy?esc(live.respondentName)+' répond pour '+esc(live.subjectName)+' ('+esc(live.relation)+').':'La personne concernée saisit sa vraie réponse en secret.'}
+      Vous êtes bloqué pour le moment : dès qu’elle valide, 4 choix apparaîtront ici et le minuteur démarrera.</span></div>
+      ${hostControls}</div>${board()}`;
+    }
+    const skip=document.getElementById('familySkip');
+    if(skip)skip.onclick=async()=>{if(!confirm('Sauter cette question famille ?\n\nÀ utiliser seulement si la personne concernée ne peut pas donner sa vraie réponse.'))return;
+      try{await api('/api/family-skip',{...session})}catch(e){alert(e.message)}};
+    const stopBtn=document.getElementById('stopGame'); if(stopBtn)stopBtn.onclick=stopGame;
+    return;
+  }
   if(state.phase==='question'){
     const q=state.question;
+    if(q.live&&q.live.isRespondent){
+      app.innerHTML=`<div class="card"><div class="cat">👨‍👩‍👧 Questionnaire famille en direct · Question ${state.qIndex+1}/${state.totalQuestions}</div>
+      ${familyThumb(state.code+':'+state.currentRound+':'+state.qIndex)}<div class="q">${esc(q.question)}</div>
+      <div class="timerWrap"><div class="timer" id="timerBar"></div></div><div class="tnum" id="timerNum"></div>
+      <div class="msg ok" style="text-align:center">🎤 <b>Vous avez donné la vraie réponse.</b><br>
+      <span class="small">Les autres joueurs choisissent maintenant parmi les 4 réponses générées. Vous ne répondez pas à cette question et ne marquez pas de point dessus. Regardez qui vous connaît le mieux !</span></div>
+      <div class="choices">${q.choices.map((c,i)=>`<button class="choice" disabled>${'ABCD'[i]}. ${esc(c)}</button>`).join('')}</div>
+      ${me.isHost?'<button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button>':''}</div>${board()}`;
+      const stopBtn=document.getElementById('stopGame'); if(stopBtn)stopBtn.onclick=stopGame;
+      const tick=()=>{const left=Math.max(0,state.endsAt-Date.now());const bar=document.getElementById('timerBar'),num=document.getElementById('timerNum');
+        if(bar)bar.style.width=(100*left/((state.questionDuration||state.duration)*1000))+'%'; if(num)num.textContent=Math.ceil(left/1000)+' s';};
+      tick(); timerInt=setInterval(tick,100);
+      return;
+    }
     if(me.blocked){
       stopSynth(); lastPlayedKey=null; mp3State={key:null,time:0,playing:false}; blockMode=false; stealMode=false;
       app.innerHTML=blockedScreenHtml(q,me)+(me.isHost?'<div class="card"><button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button><p class="small">Vous êtes bloqué sur cette question, mais en tant qu\'administrateur/hôte vous pouvez toujours arrêter la manche. Même code et même lien, joueurs conservés ; points de la manche arrêtée annulés.</p></div>':'')+board();
@@ -765,6 +826,7 @@ function render(){
     app.innerHTML=`<div class="card"><div class="cat">${esc(q.category)} · Question ${state.qIndex+1}/${state.totalQuestions}</div>
     ${familyThumb(state.code+':'+state.currentRound+':'+state.qIndex)}<div class="q">${esc(q.question)}</div>
     ${audioBoxHtml(q)}
+    ${q.live?`<div class="msg">👨‍👩‍👧 <b>Réponse donnée en direct par ${esc(q.live.respondentName)}</b>${q.live.proxy?' pour '+esc(q.live.subjectName)+' ('+esc(q.live.relation)+')':''}. Une seule des 4 réponses est la vraie ; les trois autres ont été générées par le jeu.</div>`:''}
     <div class="timerWrap"><div class="timer" id="timerBar"></div></div><div class="tnum" id="timerNum"></div>
     ${me.blocked?`<div class="msg err">🚫 Vous êtes bloqué sur cette question${me.blockedByName?' par <b>'+esc(me.blockedByName)+'</b>':''} ! Vous ne pouvez pas répondre à celle-ci (la suivante, si).</div>`:''}
     ${me.blockChallenge&&me.blockChallenge.status==='unblocked'?'<div class="msg ok">🔓 <b>Débloqué !</b> Vite, répondez à la question avec le temps qu\'il reste.</div>':''}
@@ -789,7 +851,7 @@ function render(){
       if(stealMode){
         const el=document.getElementById('stealList');
         el.innerHTML=`<div class="msg">🥷 <b>Vol en secret :</b> qui voulez-vous voler sur <b>cette</b> question ? La cible ne saura rien… jusqu'à la révélation, où <b>tous les points qu'elle aura gagnés sur cette question vous seront transférés</b>, en plus de vos propres points. Si elle marque 0, le vol rapporte 0. Premier voleur sur une cible = tout le butin. Jouable tant que la question est active, avant ou après votre réponse.</div>`+
-          state.players.filter(p=>p.id!==me.id).map(p=>
+          state.players.filter(p=>p.id!==me.id&&!(q.live&&p.id===q.live.respondentId)).map(p=>
             `<button class="secondary" data-steal="${p.id}">🥷 Voler les points de ${esc(p.name)} en secret</button>`).join('');
         el.querySelectorAll('[data-steal]').forEach(b=>b.onclick=async()=>{stealMode=false;await joker('steal',b.dataset.steal);});
       }
@@ -800,7 +862,7 @@ function render(){
         const el=document.getElementById('blockList');
         const win=state.blockWindowSeconds||10;
         el.innerHTML=`<div class="msg">🚫 Qui voulez-vous bloquer sur <b>cette</b> question ? Vous avez <b>${win} secondes</b> après le début de la question pour décider, le temps de la lire. Un adversaire qui a déjà répondu ne peut plus être bloqué (blocage conservé), et rien ne se reporte sur la question suivante. La cible restera 8 secondes devant la photo décomposée, puis aura une question subsidiaire oui/non pour tenter de revenir. Il vous reste <b>'+me.jokers.block+' blocage'+(me.jokers.block>1?'s':'')+'</b> sur la manche.</div>`+
-          state.players.filter(p=>p.id!==me.id).map(p=>{
+          state.players.filter(p=>p.id!==me.id&&!(q.live&&p.id===q.live.respondentId)).map(p=>{
             const answered=state.answeredIds.includes(p.id), already=state.blockedIds.includes(p.id);
             const why=answered?' — a déjà répondu, trop tard':already?' — déjà bloqué':'';
             return `<button class="secondary" data-target="${p.id}" ${answered||already?'disabled':''}>🚫 Bloquer ${esc(p.name)}${why}</button>`;
@@ -836,7 +898,7 @@ function render(){
       :st.reason==='already-stolen'?`<div class="msg" style="text-align:center">🥷 <b>${esc(st.thiefName)}</b> avait aussi visé <b>${esc(st.targetName)}</b> en secret… mais un autre voleur est arrivé avant : butin 0 !</div>`
       :`<div class="msg" style="text-align:center">🥷 <b>${esc(st.thiefName)}</b> avait visé <b>${esc(st.targetName)}</b> en secret… mais ${esc(st.targetName)} a marqué 0 point sur cette question : vol de 0, bredouille !</div>`).join('')}
     <h3>Qui a trouvé ?</h3>
-    <ul class="players">${[...r.results].sort((a,b)=>b.gained-a.gained).map(x=>`<li><span>${x.blocked?'🚫':x.correct?'✅':x.choice!==null?'❌':'⏰'} <b>${esc(x.name)}</b>${x.id===me.id?' (vous)':''}<br><span class="small">${x.unblocked?(x.choice!==null?'S\'est débloqué puis a répondu : '+esc(q.choices[x.choice]):'S\'est débloqué mais trop tard pour répondre'):x.blocked?'Bloqué sur cette question'+(x.blockedByName?' par '+esc(x.blockedByName):'')+(x.blockStatus==='failed'?' (mini-question ratée)':''): x.choice!==null?'A répondu : '+esc(q.choices[x.choice]):'Pas de réponse'}${x.doubled?' · points doublés ✖️2':''}${x.stolenAmount>0?' · 🥷 '+x.baseGained+' pts volés par '+esc(x.stolenByName||'un voleur'):''}${x.lootAmount>0?' · 🥷 +'+x.lootAmount+' pts volés à '+esc(x.stoleFromName||'un adversaire'):''}</span></span><b>${x.gained>0?'+'+x.gained+' pts':'0 pt'}</b></li>`).join('')}</ul>
+    <ul class="players">${[...r.results].sort((a,b)=>b.gained-a.gained).map(x=>`<li><span>${x.familyRespondent?'👨‍👩‍👧':x.blocked?'🚫':x.correct?'✅':x.choice!==null?'❌':'⏰'} <b>${esc(x.name)}</b>${x.id===me.id?' (vous)':''}<br><span class="small">${x.familyRespondent?'A donné la vraie réponse en direct · ne marque pas de point sur cette question':x.unblocked?(x.choice!==null?'S\'est débloqué puis a répondu : '+esc(q.choices[x.choice]):'S\'est débloqué mais trop tard pour répondre'):x.blocked?'Bloqué sur cette question'+(x.blockedByName?' par '+esc(x.blockedByName):'')+(x.blockStatus==='failed'?' (mini-question ratée)':''): x.choice!==null?'A répondu : '+esc(q.choices[x.choice]):'Pas de réponse'}${x.doubled?' · points doublés ✖️2':''}${x.stolenAmount>0?' · 🥷 '+x.baseGained+' pts volés par '+esc(x.stolenByName||'un voleur'):''}${x.lootAmount>0?' · 🥷 +'+x.lootAmount+' pts volés à '+esc(x.stoleFromName||'un adversaire'):''}</span></span><b>${x.gained>0?'+'+x.gained+' pts':'0 pt'}</b></li>`).join('')}</ul>
     ${me.isHost?`<button id="next">${state.qIndex+1>=state.totalQuestions?'🏆 Voir le podium':'Question suivante ▶️'}</button><p class="small">Prenez le temps de lire et de discuter : rien ne se lance tout seul, c'est vous qui passez à la suite.</p>`:'<div class="msg">💬 Discutez de la réponse… l\'administrateur lancera la question suivante quand tout le monde aura lu.</div>'}
     ${me.isHost?'<button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button><p class="small">Même code et même lien, joueurs conservés : de nouveaux joueurs pourront rejoindre. ⚠️ Manche arrêtée = points annulés, non comptabilisés dans le cumul de soirée.</p>':''}
     </div>${board()}`;
