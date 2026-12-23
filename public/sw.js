@@ -5,7 +5,7 @@
 // - Page et manifest : réseau d'abord (mises à jour immédiates après déploiement),
 //   copie en cache seulement si le réseau échoue.
 // - Icônes, photos libres de Noël et photos de questions : cache d'abord (fichiers statiques).
-const CACHE = 'quiz-noel-pwa-v2';
+const CACHE = 'quiz-noel-pwa-v3';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',
@@ -41,7 +41,21 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/api/') || url.pathname === '/events' ||
       url.pathname === '/health' || url.pathname.startsWith('/audio/')) return;
 
-  const isStatic = url.pathname.startsWith('/icons/') || url.pathname.startsWith('/famille/') || url.pathname.startsWith('/photos-libres/') || url.pathname.startsWith('/questions/');
+  // Photos de questions : réseau d'abord, jamais un vieux cache ni un 404
+  // collé côté invité (bug du 23/12) ; cache seulement en secours hors-ligne.
+  if (url.pathname.startsWith('/questions/')) {
+    event.respondWith(
+      fetch(req).then(res => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(cache => cache.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
+  const isStatic = url.pathname.startsWith('/icons/') || url.pathname.startsWith('/famille/') || url.pathname.startsWith('/photos-libres/');
   if (isStatic) {
     event.respondWith(
       caches.match(req).then(hit => hit || fetch(req).then(res => {
