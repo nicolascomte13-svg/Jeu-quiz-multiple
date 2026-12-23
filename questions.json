@@ -8030,6 +8030,61 @@
           "explanation": "Vrai. La ville s’étend de part et d’autre du Bosphore, entre l’Europe et l’Asie."
         }
       ]
+    },
+    {
+      "id": "famille",
+      "label": "Questionnaire famille",
+      "icon": "👨‍👩‍👧",
+      "questions": [
+        {
+          "category": "Questionnaire famille",
+          "question": "Quel événement Nicolas a-t-il vécu à 3 ans ?",
+          "choices": [
+            "Il a mangé sa première fraise",
+            "Il a traversé un grand boulevard tout seul",
+            "Il a conduit le tracteur de son grand-père",
+            "Il s'est perdu dans une fête foraine"
+          ],
+          "answer": 1,
+          "explanation": "À 3 ans, Nicolas a traversé un grand boulevard tout seul. Anecdote racontée par Nicolas lui-même."
+        },
+        {
+          "category": "Questionnaire famille",
+          "question": "Quelle chanson très ancienne mamie Suzette adorait-elle chanter quand elle était gamine ?",
+          "choices": [
+            "La Vie en rose",
+            "Petit papa Noël",
+            "Ramona",
+            "Douce France"
+          ],
+          "answer": 2,
+          "explanation": "Mamie Suzette adorait chanter « Ramona » quand elle était gamine."
+        },
+        {
+          "category": "Questionnaire famille",
+          "question": "Quelle particularité physique Kevin avait-il quand il était petit ?",
+          "choices": [
+            "Il avait les cheveux rouges",
+            "Il portait des lunettes rondes",
+            "Il avait une dent en or",
+            "Il avait une queue de cheval"
+          ],
+          "answer": 3,
+          "explanation": "Petit, Kevin avait une queue de cheval."
+        },
+        {
+          "category": "Questionnaire famille",
+          "question": "En combien de temps Nicolas a-t-il couru le Marseille-Cassis ?",
+          "choices": [
+            "1 h 28",
+            "2 h 05",
+            "1 h 43",
+            "2 h 31"
+          ],
+          "answer": 2,
+          "explanation": "Nicolas a couru le Marseille-Cassis en 1 h 43."
+        }
+      ]
     }
   ]
 }

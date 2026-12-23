@@ -22,6 +22,121 @@ function cleanThemes(list) {
   return ids.length ? [...new Set(ids)] : THEMES.map(t => t.id);
 }
 function poolFor(themeIds) { return THEMES.filter(t => themeIds.includes(t.id)).flatMap(t => t.questions); }
+const FAMILY_THEME_ID = 'famille';
+// ---- Questionnaire famille en direct ----
+// Relations exactement dictées par Nicolas. Alycia (A-L-Y-C-I-A) est la fille
+// de Clara ; Aphrodite est la chienne de Kevin. Pour ces deux-là, si elles ne
+// sont pas joueuses elles-mêmes, Clara (maman) et Kevin (maître) donnent la
+// vraie réponse à leur place ; sinon la question est sautée/non tirée.
+function deName(person){return /^[AEIOUYÀÂÉÈÊËÎÏÔÖÙÛÜ]/i.test(person.name)?'d’'+person.name:'de '+person.name;}
+const FAMILY_PEOPLE = [
+  { id:'kevin', name:'Kevin', gender:'m', kind:'adult', relation:'le fils de Nicolas', aliases:['kevin'] },
+  { id:'jimmy', name:'Jimmy', gender:'m', kind:'adult', relation:'le fils de Nicolas', aliases:['jimmy'] },
+  { id:'clara', name:'Clara', gender:'f', kind:'adult', relation:'la fille de Nicolas', aliases:['clara'] },
+  { id:'suzette', name:'Suzette', gender:'f', kind:'adult', relation:'mamie, la maman de Nicolas', aliases:['suzette','mamie suzette','mamie'] },
+  { id:'nathalie', name:'Nathalie', gender:'f', kind:'adult', relation:'la femme de Nicolas', aliases:['nathalie'] },
+  { id:'alycia', name:'Alycia', gender:'f', kind:'child', relation:'la fille de Clara', aliases:['alycia'], proxyAliases:['clara'], proxyLabel:'Clara, sa maman' },
+  { id:'olivier', name:'Olivier', gender:'m', kind:'adult', relation:'le frère de Nicolas', aliases:['olivier'] },
+  { id:'nenou', name:'mamie Nenou', gender:'f', kind:'adult', relation:'la mère de Nathalie', aliases:['nenou','mamie nenou'] },
+  { id:'bruno', name:'papy Bruno', gender:'m', kind:'adult', relation:'le père de Nathalie', aliases:['bruno','papy bruno'] },
+  { id:'cameron', name:'Cameron', gender:'m', kind:'adult', relation:"le fils d'Olivier", aliases:['cameron'] },
+  { id:'laura', name:'Laura', gender:'f', kind:'adult', relation:"la fille d'Olivier", aliases:['laura'] },
+  { id:'aphrodite', name:'Aphrodite', gender:'f', kind:'dog', relation:'la chienne de Kevin', aliases:['aphrodite','didite'], proxyAliases:['kevin'], proxyLabel:'Kevin, son maître' }
+];
+const FAMILY_LIVE_TEMPLATES = [
+  { id:'taille', kind:'numeric', unit:'cm', inputMode:'decimal', placeholder:'Ex. 163', offsets:[-8,-6,-4,-3,3,4,6,8],
+    question:p=>p.kind==='dog'?`Quelle est la taille au garrot ${deName(p)} (${p.relation}) ?`:`Quelle est la taille ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='dog'?'Écris sa taille au garrot en centimètres, par exemple 45.':p.kind==='child'?'Écris sa taille en centimètres, par exemple 92.':'Écris ta taille en centimètres, par exemple 163 (1m63 est accepté).' },
+  { id:'poids', kind:'numeric', unit:'kg', inputMode:'decimal', placeholder:'Ex. 70', offsets:[-9,-6,-4,-3,3,4,6,9],
+    question:p=>`Combien pèse ${p.name} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris ton poids en kilos, par exemple 70.':'Écris son poids en kilos, par exemple 12.' },
+  { id:'age', kind:'numeric', unit:'ans', inputMode:'numeric', placeholder:'Ex. 42', offsets:[-6,-4,-3,-2,2,3,4,6],
+    question:p=>`Quel âge a ${p.name} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris ton âge en années, par exemple 42.':'Écris son âge en années, par exemple 2.' },
+  { id:'pointure', kind:'numeric', unit:'', inputMode:'decimal', placeholder:'Ex. 42', offsets:[-3,-2,-1,1,2,3], kinds:['adult'],
+    question:p=>`Quelle est la pointure ${deName(p)} (${p.relation}) ?`,
+    prompt:()=>'Écris ta pointure, par exemple 42.' },
+  { id:'yeux', kind:'choice', placeholder:'Ex. marron', decoys:['marron','bleus','verts','noisette','gris','noirs'],
+    question:p=>`De quelle couleur sont les yeux ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris la couleur de tes yeux, en un mot simple.':'Écris la couleur de ses yeux, en un mot simple.' },
+  { id:'cheveux', kind:'choice', placeholder:'Ex. châtains', kinds:['adult','child'], decoys:['blonds','bruns','châtains','noirs','roux','gris','blancs'],
+    question:p=>`De quelle couleur sont les cheveux ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris la couleur de tes cheveux, en un mot simple.':'Écris la couleur de ses cheveux, en un mot simple.' },
+  { id:'pelage', kind:'choice', placeholder:'Ex. noir et feu', kinds:['dog'], decoys:['noir','blanc','fauve','marron','gris','noir et feu','tricolore'],
+    question:p=>`De quelle couleur est le pelage ${deName(p)} (${p.relation}) ?`,
+    prompt:()=>'Écris la couleur de son pelage, en quelques mots simples.' },
+  { id:'couleur-preferee', kind:'choice', placeholder:'Ex. bleu', kinds:['adult','child'], decoys:['bleu','rouge','vert','jaune','rose','violet','orange','noir','blanc'],
+    question:p=>`Quelle est la couleur préférée ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris ta couleur préférée, en un mot.':'Écris sa couleur préférée, en un mot.' },
+  { id:'chanson-preferee', kind:'text', placeholder:'Ex. Ramona', kinds:['adult','child'],
+    decoys:['La Vie en rose','Ramona','Douce France','Les Champs-Élysées','La Mer','Petit papa Noël','Frère Jacques','Au clair de la lune','Mistral gagnant','Emmenez-moi'],
+    question:p=>p.kind==='child'?`Quelle est la chanson ou comptine préférée ${deName(p)} (${p.relation}) ?`:`Quelle est la chanson préférée ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris juste le titre de ta chanson préférée.':'Écris juste le titre de sa chanson ou comptine préférée.' },
+  { id:'plat-prefere', kind:'text', placeholder:'Ex. la daube', decoys:['la pizza','les pâtes','le couscous','la daube','la bouillabaisse','le poulet rôti','les sushis','la raclette','le burger','la salade niçoise','les croquettes','le fromage'],
+    question:p=>p.kind==='dog'?`Quel est le plat ou la friandise préférée ${deName(p)} (${p.relation}) ?`:`Quel est le plat préféré ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris juste le nom de ton plat préféré.':p.kind==='dog'?'Écris juste son plat ou sa friandise préférée.':'Écris juste le nom de son plat préféré.' },
+  { id:'ville', kind:'text', placeholder:'Ex. Fuveau', kinds:['adult'], decoys:['Fuveau','Aix-en-Provence','Marseille','Paris','Lyon','Nice','Toulon','Avignon','Montpellier','Bordeaux'],
+    question:p=>`Dans quelle ville habite ${p.name} (${p.relation}) ?`,
+    prompt:()=>'Écris juste le nom de ta ville.' },
+  { id:'passion', kind:'text', placeholder:'Ex. la course à pied', kinds:['adult','child'],
+    decoys:['la course à pied','le football','la musique','le jardinage','la cuisine','les voyages','le vélo','la lecture','la pêche','la pétanque','le dessin','les jeux vidéo'],
+    question:p=>`Quelle est la grande passion ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris ta passion en quelques mots simples.':'Écris sa passion en quelques mots simples.' },
+  { id:'jeu-prefere', kind:'text', placeholder:'Ex. la balle', kinds:['child','dog'], decoys:['la balle','la peluche','les cubes','la poupée','le ballon','la corde à tirer','le toboggan','les petites voitures'],
+    question:p=>`Quel est le jeu ou jouet préféré ${deName(p)} (${p.relation}) ?`,
+    prompt:()=>'Écris son jeu ou jouet préféré en quelques mots simples.' },
+  { id:'metier-activite', kind:'text', placeholder:'Ex. infirmière', kinds:['adult'],
+    decoys:['enseignant','infirmier','commerçant','retraité','agriculteur','informaticien','artisan','fonctionnaire','conducteur','coiffeur'],
+    question:p=>`Quel est le métier ou l’activité principale ${deName(p)} (${p.relation}) ?`,
+    prompt:()=>'Écris ton métier ou ton activité principale en quelques mots simples.' },
+  { id:'animal-prefere', kind:'choice', placeholder:'Ex. le chien', kinds:['adult','child'], decoys:['le chien','le chat','le cheval','le lapin','le dauphin','le lion','le panda','l’oiseau'],
+    question:p=>`Quel est l’animal préféré ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris ton animal préféré, en un ou deux mots.':'Écris son animal préféré, en un ou deux mots.' },
+  { id:'dessert-prefere', kind:'text', placeholder:'Ex. la tarte au citron', kinds:['adult','child'],
+    decoys:['la tarte au citron','le fondant au chocolat','la crème brûlée','le tiramisu','la glace à la vanille','les profiteroles','la tarte aux pommes','le fraisier'],
+    question:p=>`Quel est le dessert préféré ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris juste le nom de ton dessert préféré.':'Écris juste le nom de son dessert préféré.' },
+  { id:'boisson-preferee', kind:'text', placeholder:'Ex. le café', kinds:['adult','child'],
+    decoys:['le café','le thé','le jus d’orange','l’eau pétillante','le chocolat chaud','la limonade','le jus de pomme','le lait'],
+    question:p=>`Quelle est la boisson préférée ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris juste le nom de ta boisson préférée.':'Écris juste le nom de sa boisson préférée.' },
+  { id:'film-prefere', kind:'text', placeholder:'Ex. Le Grand Bleu', kinds:['adult','child'],
+    decoys:['Le Grand Bleu','Amélie Poulain','Les Visiteurs','Titanic','Le Roi Lion','Astérix et Obélix','Intouchables','Le Fabuleux Destin d’Amélie Poulain','La Grande Vadrouille'],
+    question:p=>`Quel est le film préféré ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris juste le titre de ton film préféré.':'Écris juste le titre de son film préféré.' },
+  { id:'sport-activite', kind:'text', placeholder:'Ex. la pétanque', kinds:['adult','child'],
+    decoys:['la pétanque','le football','le tennis','la natation','le vélo','la course à pied','le rugby','le judo','la danse','la randonnée'],
+    question:p=>`Quel sport ou quelle activité ${p.name} (${p.relation}) préfère-t-${p.gender==='f'?'elle':'il'} ?`,
+    prompt:p=>p.kind==='adult'?'Écris ton sport ou ton activité préférée en quelques mots.':'Écris son sport ou son activité préférée en quelques mots.' },
+  { id:'saison-preferee', kind:'choice', placeholder:'Ex. l’été', kinds:['adult','child'], decoys:['le printemps','l’été','l’automne','l’hiver'],
+    question:p=>`Quelle est la saison préférée ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris ta saison préférée.':'Écris sa saison préférée.' },
+  { id:'mois-anniversaire', kind:'choice', placeholder:'Ex. décembre', decoys:['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],
+    question:p=>`En quel mois tombe l’anniversaire ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris juste le mois de ton anniversaire.':'Écris juste le mois de son anniversaire.' },
+  { id:'lieu-vacances', kind:'text', placeholder:'Ex. la mer', kinds:['adult','child'],
+    decoys:['la mer','la montagne','la campagne','la Provence','la Corse','l’Italie','l’Espagne','le bord d’un lac'],
+    question:p=>`Quel est le lieu de vacances préféré ${deName(p)} (${p.relation}) ?`,
+    prompt:p=>p.kind==='adult'?'Écris ton lieu de vacances préféré en quelques mots.':'Écris son lieu de vacances préféré en quelques mots.' }
+];
+function familyTemplatesFor(person) {
+  return FAMILY_LIVE_TEMPLATES.filter(t => !t.kinds || t.kinds.includes(person.kind));
+}
+function poolSizeFor(themeIds) {
+  return THEMES.filter(t => themeIds.includes(t.id)).reduce((sum,t) =>
+    sum + t.questions.length + (t.id === FAMILY_THEME_ID
+      ? FAMILY_PEOPLE.reduce((n,p) => n + familyTemplatesFor(p).length, 0) : 0), 0);
+}
+function themeMeta(t) {
+  const meta = { id:t.id, label:t.label, icon:t.icon, count:t.questions.length, duration:t.duration };
+  if (t.id === FAMILY_THEME_ID) {
+    meta.live = true;
+    meta.fixedCount = t.questions.length;
+    meta.liveTemplateCount = FAMILY_LIVE_TEMPLATES.length;
+    meta.livePeople = FAMILY_PEOPLE.map(p => p.name);
+  }
+  return meta;
+}
 // Mini-questions de déblocage : faciles, amusantes, oui/non, sans points.
 // La bonne réponse reste côté serveur ; un seul essai par blocage.
 const UNBLOCK_QUESTIONS = [
@@ -95,7 +210,7 @@ const globalRecent = new Map(); // themeId -> [qid, ...] du plus ancien au plus 
 function markGlobalRecent(q) {
   if (!q || !q.qid) return;
   const theme = THEMES.find(t => t.id === q.themeId);
-  const cap = theme ? theme.questions.length : 100;
+  const cap = theme ? (theme.id === FAMILY_THEME_ID ? poolSizeFor([theme.id]) : theme.questions.length) : 100;
   const list = (globalRecent.get(q.themeId) || []).filter(x => x !== q.qid);
   list.push(q.qid);
   while (list.length > cap) list.shift();
@@ -111,6 +226,124 @@ function code4() {
 }
 function shuffle(a) { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
 function cleanName(n) { return String(n || '').trim().slice(0, 24) || 'Joueur'; }
+function normalizeFamilyName(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/\(\d+\)\s*$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function findFamilyRespondent(game, person) {
+  const players = [...game.players.values()];
+  const direct = players.find(p => person.aliases.includes(normalizeFamilyName(p.name)));
+  if (direct) return { player: direct, proxy: false };
+  if (person.proxyAliases) {
+    const proxy = players.find(p => person.proxyAliases.includes(normalizeFamilyName(p.name)));
+    if (proxy) return { player: proxy, proxy: true };
+  }
+  return null;
+}
+function familyLiveCandidates(game) {
+  if (!game || game.players.size < 2) return [];
+  const out = [];
+  for (const person of FAMILY_PEOPLE) {
+    const found = findFamilyRespondent(game, person);
+    if (!found) continue; // personne absente : question non tirée / sautée
+    if (![...game.players.values()].some(p => p.id !== found.player.id)) continue;
+    for (const template of familyTemplatesFor(person)) {
+      out.push({
+        qid: 'famille-live#' + person.id + '#' + template.id,
+        category: 'Questionnaire famille', themeId: FAMILY_THEME_ID, themeLabel: 'Questionnaire famille',
+        question: template.question(person), choices: [], answer: -1, explanation: '', duration: null,
+        live: {
+          personId: person.id, subjectName: person.name, relation: person.relation, personKind: person.kind,
+          templateId: template.id, respondentId: found.player.id, respondentName: found.player.name,
+          proxy: found.proxy, proxyLabel: found.proxy ? person.proxyLabel : null,
+          prompt: template.prompt(person), placeholder: template.placeholder || 'Votre réponse',
+          inputMode: template.inputMode || 'text', status: 'waiting', trueAnswer: null
+        }
+      });
+    }
+  }
+  return out;
+}
+function cleanFamilyTextAnswer(value) {
+  const text = String(value || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  if (!text) return null;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+function formatFamilyNumber(template, value) {
+  const rounded = Math.round(value * 10) / 10;
+  const shown = Number.isInteger(rounded) ? String(rounded) : String(rounded).replace('.', ',');
+  if (template.id === 'age') return shown + (rounded === 1 ? ' an' : ' ans');
+  return template.unit ? shown + ' ' + template.unit : shown;
+}
+function parseFamilyNumeric(template, person, raw) {
+  const text = String(raw || '').trim().toLowerCase().replace(',', '.');
+  let value = null;
+  if (template.id === 'taille') {
+    const m = text.match(/(\d+)\s*m\s*(\d{1,2})?/);
+    if (m) value = Number(m[1]) * 100 + Number(m[2] || 0);
+  }
+  if (value === null) {
+    const m = text.match(/\d+(?:\.\d+)?/);
+    if (m) value = Number(m[0]);
+  }
+  if (value === null || !Number.isFinite(value)) return null;
+  if (template.id === 'taille' && value > 0 && value < 3) value *= 100;
+  const ranges = {
+    taille: person.kind === 'dog' ? [15, 110] : person.kind === 'child' ? [50, 160] : [120, 220],
+    poids: person.kind === 'dog' ? [1, 90] : person.kind === 'child' ? [5, 80] : [35, 220],
+    age: person.kind === 'dog' ? [0, 25] : person.kind === 'child' ? [0, 17] : [10, 110],
+    pointure: [30, 55]
+  };
+  const range = ranges[template.id] || [0, 10000];
+  if (value < range[0] || value > range[1]) return null;
+  return Math.round(value * 10) / 10;
+}
+function buildFamilyChoices(q, rawAnswer) {
+  const person = FAMILY_PEOPLE.find(p => p.id === q.live.personId);
+  const template = FAMILY_LIVE_TEMPLATES.find(t => t.id === q.live.templateId);
+  if (!person || !template) return null;
+  let trueAnswer, decoys;
+  if (template.kind === 'numeric') {
+    const value = parseFamilyNumeric(template, person, rawAnswer);
+    if (value === null) return null;
+    trueAnswer = formatFamilyNumber(template, value);
+    const values = [];
+    for (const offset of shuffle(template.offsets || [-3,-2,2,3])) {
+      const candidate = Math.round((value + offset) * 10) / 10;
+      if (candidate < 0 || candidate === value || values.includes(candidate)) continue;
+      if (template.id === 'age' && candidate > 110) continue;
+      if (template.id === 'taille' && (candidate < 15 || candidate > 230)) continue;
+      if (template.id === 'poids' && candidate <= 0) continue;
+      values.push(candidate);
+      if (values.length === 3) break;
+    }
+    let extra = 1;
+    while (values.length < 3) {
+      const candidate = value + extra;
+      if (!values.includes(candidate)) values.push(candidate);
+      extra++;
+    }
+    decoys = values.map(v => formatFamilyNumber(template, v));
+  } else {
+    trueAnswer = cleanFamilyTextAnswer(rawAnswer);
+    if (!trueAnswer) return null;
+    // Même casse que les fausses réponses, sinon la vraie se repère à sa majuscule.
+    if (!['chanson-preferee','film-prefere','ville'].includes(template.id))
+      trueAnswer = trueAnswer.charAt(0).toLowerCase() + trueAnswer.slice(1);
+    const normTrue = normalizeFamilyName(trueAnswer);
+    decoys = shuffle(template.decoys || []).filter(d => {
+      const nd = normalizeFamilyName(d);
+      return nd && nd !== normTrue && !nd.includes(normTrue) && !normTrue.includes(nd);
+    }).slice(0, 3);
+    if (decoys.length < 3) return null;
+  }
+  const choices = shuffle([trueAnswer, ...decoys]);
+  return { choices, answer: choices.indexOf(trueAnswer), trueAnswer };
+}
+function currentFamilyLive(game) {
+  const q = game && game.questions ? game.questions[game.qIndex] : null;
+  return q && q.live ? q : null;
+}
 
 function cleanDeviceId(v) { const d=String(v||'').trim(); return /^[A-Za-z0-9_-]{16,80}$/.test(d)?d:null; }
 function uniqueDisplayName(game,name,deviceId) {
@@ -128,7 +361,7 @@ function makeGame(hostName, opts = {}) {
   const host = newPlayer(hostName, opts.deviceId);
   const duration = [10, 20, 30].includes(opts.duration) ? opts.duration : 30;
   const themes = cleanThemes(opts.themes);
-  const count = Math.max(1, Math.min(poolFor(themes).length, opts.count || 20));
+  const count = Math.max(1, Math.min(poolSizeFor(themes), opts.count || 20));
   const game = { code: code4(), hostId: host.id, players: new Map([[host.id, host]]),
     adminCreated: !!opts.adminCreated, createdAt: Date.now(),
     phase: 'lobby', qIndex: -1, questions: [], duration, count, themes,
@@ -204,7 +437,7 @@ function gamesListState() {
   return {
     games: [...games.values()].map(gameSummary)
       .sort((a, b) => order[a.status] - order[b.status] || (b.createdAt || 0) - (a.createdAt || 0)),
-    availableThemes: THEMES.map(t => ({ id: t.id, label: t.label, icon: t.icon, count: t.questions.length, duration: t.duration })),
+    availableThemes: THEMES.map(themeMeta),
     serverNow: Date.now()
   };
 }
@@ -264,10 +497,10 @@ function clearBlockChallenges(game) {
   game.blockedNow = new Set(); game.blockedBy = new Map();
 }
 function publicState(game, me) {
-  const q = game.phase === 'question' || game.phase === 'reveal' ? game.questions[game.qIndex] : null;
+  const q = ['question','reveal','family-waiting'].includes(game.phase) ? game.questions[game.qIndex] : null;
   const state = {
     code: game.code, phase: game.phase, hostId: game.hostId, duration: game.duration, questionDuration: game.currentDuration || game.duration, count: game.count,
-    themes: game.themes, availableThemes: THEMES.map(t => ({ id: t.id, label: t.label, icon: t.icon, count: t.questions.length, duration: t.duration })),
+    themes: game.themes, availableThemes: THEMES.map(themeMeta),
     totalQuestions: game.questions.length || game.count,
     qIndex: game.qIndex, players: leaderboard(game),
     me: me ? { id: me.id, name: me.name, score: me.score, isHost: me.id === game.hostId, jokers: me.jokers,
@@ -278,6 +511,7 @@ function publicState(game, me) {
       stealTargetName: (() => { const st = (game.steals || []).find(x => x.thiefId === me.id);
         return st ? (game.players.get(st.targetId) || {}).name || null : null; })(),
       doubleActive: game.doubleNow.has(me.id), fiftyHidden: game.fiftyHidden.get(me.id) || [],
+      familyRespondent: !!(q && q.live && q.live.respondentId === me.id),
       // Lot mystère : présent uniquement dans l'état du/des gagnant(s).
       prize: prizeStateFor(game, me) } : null,
     notice: game.notice || null,
@@ -295,6 +529,11 @@ function publicState(game, me) {
     endsAt: game.phase === 'question' ? game.endsAt : null,
     serverNow: Date.now(),
     question: q ? { category: q.category, themeId: q.themeId, themeLabel: q.themeLabel, question: q.question, choices: q.choices,
+      live: q.live ? { subjectName: q.live.subjectName, relation: q.live.relation,
+        respondentId: q.live.respondentId, respondentName: q.live.respondentName,
+        proxy: !!q.live.proxy, proxyLabel: q.live.proxyLabel || null, status: q.live.status,
+        prompt: q.live.prompt, placeholder: q.live.placeholder, inputMode: q.live.inputMode,
+        isRespondent: !!(me && me.id === q.live.respondentId) } : null,
       // Blind test : notes synthétisées (domaine public) et/ou fichier audio personnel.
       // Jamais la bonne réponse ni l'explication avant la révélation.
       notes: q.notes || null, tempo: q.tempo || null, audio: q.audio || null } : null,
@@ -348,8 +587,31 @@ function prepareQuestions(game) {
   };
   // Mélange équilibré : on pioche à tour de rôle dans chaque thème choisi,
   // pour qu'une partie "tous thèmes" ne soit pas dominée par un seul thème.
-  const decks = THEMES.filter(t => game.themes.includes(t.id)).map(t =>
-    shuffle(t.questions).sort((a, b) => tier(a) - tier(b)));
+  const decks = THEMES.filter(t => game.themes.includes(t.id)).map(t => {
+    if (t.id !== FAMILY_THEME_ID) return shuffle(t.questions).sort((a, b) => tier(a) - tier(b));
+    // Questionnaire famille : les 4 anecdotes fixes ne doivent pas être noyées
+    // par les nombreuses questions en direct. Rythme : 1 anecdote, 2 direct,
+    // et les questions en direct tournent entre les personnes présentes.
+    const fixed = shuffle(t.questions).sort((a, b) => tier(a) - tier(b));
+    const bySubject = new Map();
+    for (const q of familyLiveCandidates(game)) {
+      if (!bySubject.has(q.live.subjectName)) bySubject.set(q.live.subjectName, []);
+      bySubject.get(q.live.subjectName).push(q);
+    }
+    const subjectDecks = shuffle([...bySubject.values()].map(deck =>
+      shuffle(deck).sort((a, b) => tier(a) - tier(b))));
+    const live = [];
+    for (let round = 0; subjectDecks.some(d => d.length > round); round++)
+      for (const deck of subjectDecks) if (deck[round]) live.push(deck[round]);
+    const merged = [];
+    let fi = 0, li = 0;
+    while (fi < fixed.length || li < live.length) {
+      if (fi < fixed.length) merged.push(fixed[fi++]);
+      for (let k = 0; k < 2 && li < live.length; k++) merged.push(live[li++]);
+      if (fi >= fixed.length) while (li < live.length) merged.push(live[li++]);
+    }
+    return merged.sort((a,b)=>tier(a)-tier(b)); // stable: rythme conservé à palier égal, anti-répétition prioritaire
+  });
   const picked = [];
   let round = 0;
   while (picked.length < game.count && decks.some(d => d.length > round)) {
@@ -360,26 +622,59 @@ function prepareQuestions(game) {
     round++;
   }
   game.questions = shuffle(picked).map(q => {
+    if (q.live) return { qid:q.qid, category:q.category, themeId:q.themeId, themeLabel:q.themeLabel,
+      question:q.question, choices:[], answer:-1, explanation:'', detail:null, source:null,
+      notes:null, tempo:null, duration:null, audio:null, live:{ ...q.live, status:'waiting', trueAnswer:null } };
     const order = shuffle(q.choices.map((_, i) => i));
     return { qid: q.qid, category: q.category, themeId: q.themeId, themeLabel: q.themeLabel, question: q.question,
       choices: order.map(i => q.choices[i]), answer: order.indexOf(q.answer), explanation: q.explanation,
       detail: q.detail || null, source: (q.source && /^https:\/\//.test(q.source.url||'')) ? { label: String(q.source.label||'Source'), url: String(q.source.url) } : null,
       notes: q.notes || null, tempo: q.tempo || null, duration: q.duration || null,
-      audio: q.audio ? path.basename(String(q.audio)) : null };
+      audio: q.audio ? path.basename(String(q.audio)) : null, live: null };
   });
+}
+function beginTimedQuestion(game) {
+  clearTimeout(game.timer); clearTimeout(game.revealTimer);
+  const q = game.questions[game.qIndex];
+  game.phase = 'question';
+  game.currentDuration = q && q.duration ? q.duration : game.duration;
+  game.startedAt = Date.now(); game.endsAt = game.startedAt + game.currentDuration * 1000;
+  game.timer = setTimeout(() => reveal(game), game.currentDuration * 1000 + 250);
+  broadcast(game);
 }
 function startQuestion(game) {
   clearTimeout(game.timer); clearTimeout(game.revealTimer);
-  game.phase = 'question';
   game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map(); game.steals = [];
   // Le blocage ne vaut que pour la question en cours : rien ne se reporte.
   clearBlockChallenges(game);
   const q = game.questions[game.qIndex];
   if (q && q.qid) { game.seenQids.add(q.qid); game.currentRoundQids.add(q.qid); markGlobalRecent(q); }
   game.currentDuration = q && q.duration ? q.duration : game.duration;
-  game.startedAt = Date.now(); game.endsAt = game.startedAt + game.currentDuration * 1000;
-  game.timer = setTimeout(() => reveal(game), game.currentDuration * 1000 + 250);
-  broadcast(game);
+  if (q && q.live && q.live.status === 'waiting') {
+    // Famille en direct : tout le monde est bloqué en attente, sans minuteur,
+    // tant que la personne concernée n'a pas validé sa vraie réponse.
+    game.phase = 'family-waiting';
+    game.startedAt = 0; game.endsAt = 0;
+    broadcast(game);
+    return;
+  }
+  beginTimedQuestion(game);
+}
+function skipFamilyQuestion(game, reason) {
+  if (game.phase !== 'family-waiting') return false;
+  const q = currentFamilyLive(game);
+  if (!q) return false;
+  q.live.status = 'skipped';
+  game.notice = reason || ('⏭️ Question famille sautée : ' + q.live.respondentName + ' ne peut pas donner la vraie réponse.');
+  if (game.qIndex + 1 >= game.questions.length) {
+    recordRound(game);
+    game.phase = 'finished';
+    broadcast(game);
+    return true;
+  }
+  game.qIndex++;
+  startQuestion(game);
+  return true;
 }
 function maybeEarlyReveal(game) {
   if (game.phase !== 'question') return;
@@ -387,7 +682,8 @@ function maybeEarlyReveal(game) {
   // anticipée ; s'il a raté sa mini-question, il ne la retient plus.
   const waitingUnlock = [...game.blockChallenges.values()].some(ch => ch.status === 'photo' || ch.status === 'pending');
   if (waitingUnlock) return;
-  const active = [...game.players.values()].filter(p => !game.blockedNow.has(p.id));
+  const liveQ = currentFamilyLive(game);
+  const active = [...game.players.values()].filter(p => !game.blockedNow.has(p.id) && !(liveQ && p.id === liveQ.live.respondentId));
   if (active.length && active.every(p => game.answers.has(p.id))) reveal(game);
 }
 function reveal(game) {
@@ -448,14 +744,19 @@ function reveal(game) {
       blockStatus: game.blockChallenges.has(p.id) ? game.blockChallenges.get(p.id).status : null,
       unblocked: game.blockChallenges.has(p.id) && game.blockChallenges.get(p.id).status === 'unblocked',
       blockedByName: game.blockedBy.has(p.id) ? (game.players.get(game.blockedBy.get(p.id)) || {}).name || null : null,
-      doubled: game.doubleNow.has(p.id) });
+      doubled: game.doubleNow.has(p.id),
+      familyRespondent: !!(q.live && p.id === q.live.respondentId) });
   }
-  game.lastReveal = { answer: q.answer, explanation: q.explanation, detail: q.detail || null, source: q.source || null, results, steals };
+  game.lastReveal = { answer: q.answer, explanation: q.explanation, detail: q.detail || null, source: q.source || null, results, steals,
+    family: q.live ? { subjectName:q.live.subjectName, relation:q.live.relation, respondentName:q.live.respondentName,
+      proxy:!!q.live.proxy, proxyLabel:q.live.proxyLabel || null, trueAnswer:q.live.trueAnswer } : null };
   if (!game.roundRecap) game.roundRecap = [];
   if (!game.roundRecap.some(x => x.number === game.qIndex + 1)) game.roundRecap.push({
     number: game.qIndex + 1, category: q.category, themeId: q.themeId, themeLabel: q.themeLabel,
     question: q.question, choices: q.choices, answer: q.answer, answerText: q.choices[q.answer],
     explanation: q.explanation, detail: q.detail || null, source: q.source || null, steals,
+    family: q.live ? { subjectName:q.live.subjectName, relation:q.live.relation, respondentName:q.live.respondentName,
+      proxy:!!q.live.proxy, proxyLabel:q.live.proxyLabel || null, trueAnswer:q.live.trueAnswer } : null,
     results: results.map(r => ({ ...r, choiceText: r.choice === null ? null : q.choices[r.choice] }))
   });
   game.phase = 'reveal';
@@ -498,7 +799,7 @@ function startRound(game) {
   return true;
 }
 function stopRound(game, actorLabel = "l'hôte") {
-  if (game.phase !== 'question' && game.phase !== 'reveal') return false;
+  if (!['question','reveal','family-waiting'].includes(game.phase)) return false;
   resetGame(game, `⏹️ Partie arrêtée par ${actorLabel}. Retour au lobby : scores de la manche annulés (non comptabilisés dans le cumul de soirée), de nouveaux joueurs peuvent rejoindre avec le même lien ou le même code.`);
   return true;
 }
@@ -507,6 +808,13 @@ function kickPlayer(game, target, actorLabel = "l'hôte") {
   const name = target.name;
   removePlayer(game, target);
   game.notice = '🚪 ' + name + ` a été retiré de la partie par ${actorLabel} (doublon ou inactif).`;
+  const liveQ = currentFamilyLive(game);
+  if (game.phase === 'family-waiting' && liveQ &&
+      (!game.players.has(liveQ.live.respondentId) ||
+       ![...game.players.values()].some(p => p.id !== liveQ.live.respondentId))) {
+    skipFamilyQuestion(game, '⏭️ Question famille sautée : la personne qui devait donner la vraie réponse n’est plus là.');
+    return name;
+  }
   broadcast(game); maybeEarlyReveal(game);
   return name;
 }
@@ -592,7 +900,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': fs.statSync(full).size, 'Cache-Control': 'public, max-age=86400' });
       return fs.createReadStream(full).pipe(res);
     }
-    if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, games: games.size, questions: ALL_QUESTIONS.length, themes: THEMES.map(t => ({ id: t.id, label: t.label, count: t.questions.length })) });
+    if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, games: games.size, questions: ALL_QUESTIONS.length, fixedQuestions: ALL_QUESTIONS.length, familyLiveTemplates: FAMILY_LIVE_TEMPLATES.length, familyPeople: FAMILY_PEOPLE.map(p=>p.name), themes: THEMES.map(themeMeta) });
 
     if (req.method === 'GET' && url.pathname === '/api/invite') {
       // Lien d'invitation : permet à la page de savoir si la partie existe et
@@ -659,8 +967,13 @@ const server = http.createServer(async (req, res) => {
           if (!stopRound(adminGame, "l'administrateur")) return json(res, 409, { error: 'Aucune manche en cours à arrêter.' });
           return json(res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase });
         }
+        if (url.pathname === '/api/admin/family-skip') {
+          if (!skipFamilyQuestion(adminGame, '⏭️ Question famille sautée par l’administrateur.'))
+            return json(res, 409, { error: 'Aucune question famille en attente à sauter.' });
+          return json(res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase });
+        }
         if (url.pathname === '/api/admin/reset') {
-          if (adminGame.phase === 'question' || adminGame.phase === 'reveal')
+          if (['question','reveal','family-waiting'].includes(adminGame.phase))
             return json(res, 409, { error: 'Manche en cours : arrêtez-la d\'abord pour revenir au lobby.' });
           resetGame(adminGame, '↩️ Retour au lobby par l\'administrateur : les inscriptions sont rouvertes, même code et même lien.');
           return json(res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase });
@@ -669,7 +982,7 @@ const server = http.createServer(async (req, res) => {
           if (adminGame.phase !== 'lobby') return json(res, 409, { error: 'Réglages possibles uniquement avant le démarrage, dans le lobby.' });
           adminGame.themes = cleanThemes(body.themes);
           if ([10, 20, 30].includes(body.duration)) adminGame.duration = body.duration;
-          adminGame.count = Math.max(1, Math.min(poolFor(adminGame.themes).length, Number(body.count) || adminGame.count));
+          adminGame.count = Math.max(1, Math.min(poolSizeFor(adminGame.themes), Number(body.count) || adminGame.count));
           broadcast(adminGame);
           return json(res, 200, { ok: true, themes: adminGame.themes, count: adminGame.count, duration: adminGame.duration });
         }
@@ -707,6 +1020,35 @@ const server = http.createServer(async (req, res) => {
       const player = auth(game, body);
       if (!player) return json(res, 401, { error: 'Joueur non reconnu, rejoignez la partie' });
 
+      if (url.pathname === '/api/family-answer') {
+        if (game.phase !== 'family-waiting') return json(res, 409, { error: 'Aucune question famille en attente de vraie réponse.' });
+        const q = currentFamilyLive(game);
+        if (!q) return json(res, 409, { error: 'Aucune question famille en cours.' });
+        if (player.id !== q.live.respondentId)
+          return json(res, 403, { error: 'Seule la personne concernée peut donner la vraie réponse. Les autres joueurs sont en attente.' });
+        const built = buildFamilyChoices(q, body.answer);
+        if (!built) return json(res, 400, { error: 'Réponse trop courte ou incompréhensible. ' + q.live.prompt });
+        q.choices = built.choices; q.answer = built.answer; q.live.trueAnswer = built.trueAnswer;
+        q.live.status = 'ready'; q.live.submittedAt = Date.now();
+        q.explanation = 'La vraie réponse a été donnée en direct par ' + q.live.respondentName +
+          (q.live.proxy ? ' pour ' + q.live.subjectName + ' (' + q.live.relation + ')' : ' (' + q.live.subjectName + ', ' + q.live.relation + ')') +
+          ' : ' + built.trueAnswer + '. ' + q.live.respondentName + ' ne marquait pas de point sur cette question.';
+        q.detail = 'Questionnaire famille en direct : les autres joueurs étaient bloqués en attente pendant que ' +
+          q.live.respondentName + ' saisissait la vraie réponse. Le jeu a ensuite généré trois fausses réponses plausibles, mélangées avec la vraie.';
+        if (![...game.players.values()].some(p => p.id !== player.id)) {
+          skipFamilyQuestion(game, '⏭️ Question famille sautée : il ne reste aucun autre joueur pour répondre.');
+          return json(res, 200, { ok: true, skipped: true });
+        }
+        game.notice = null;
+        beginTimedQuestion(game);
+        return json(res, 200, { ok: true, choices: q.choices.length });
+      }
+      if (url.pathname === '/api/family-skip') {
+        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte/administrateur peut sauter une question famille en attente." });
+        if (!skipFamilyQuestion(game, '⏭️ Question famille sautée par l’hôte.'))
+          return json(res, 409, { error: 'Aucune question famille en attente à sauter.' });
+        return json(res, 200, { ok: true, phase: game.phase });
+      }
       if (url.pathname === '/api/prize-photo') {
         // Photo du lot : gagnant authentifié de la manche terminée uniquement.
         if (!prizeStateFor(game, player)) return json(res, 403, { error: 'Le lot mystère est réservé au gagnant de la manche.' });
@@ -741,7 +1083,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (url.pathname === '/api/leave') {
         if(player.id===game.hostId) return json(res,409,{error:"L'hôte ne peut pas quitter ainsi"});
-        if(game.phase==='question'||game.phase==='reveal') return json(res,409,{error:'Quitter possible dans le lobby ou au podium'});
+        if(['question','reveal','family-waiting'].includes(game.phase)) return json(res,409,{error:'Quitter possible dans le lobby ou au podium'});
         removePlayer(game,player); broadcast(game);
         return json(res,200,{ok:true});
       }
@@ -750,7 +1092,7 @@ const server = http.createServer(async (req, res) => {
         if (game.phase !== 'lobby') return json(res, 409, { error: 'Réglages possibles uniquement dans le lobby' });
         game.themes = cleanThemes(body.themes);
         if ([10, 20, 30].includes(body.duration)) game.duration = body.duration;
-        game.count = Math.max(1, Math.min(poolFor(game.themes).length, Number(body.count) || game.count));
+        game.count = Math.max(1, Math.min(poolSizeFor(game.themes), Number(body.count) || game.count));
         broadcast(game);
         return json(res, 200, { ok: true, themes: game.themes, count: game.count, duration: game.duration });
       }
@@ -763,6 +1105,9 @@ const server = http.createServer(async (req, res) => {
         if (game.phase !== 'question') return json(res, 409, { error: 'Pas de question en cours' });
         if (Date.now() > game.endsAt + 250) return json(res, 409, { error: 'Temps écoulé' });
         if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué sur cette question' });
+        const liveAnswerQ = currentFamilyLive(game);
+        if (liveAnswerQ && player.id === liveAnswerQ.live.respondentId)
+          return json(res, 403, { error: 'C’est votre question famille : vous avez donné la vraie réponse, vous ne répondez pas et ne marquez pas de point sur celle-ci.' });
         if (game.answers.has(player.id)) return json(res, 409, { error: 'Réponse déjà envoyée' });
         const choice = Number(body.choice);
         const qNow = game.questions[game.qIndex];
@@ -776,6 +1121,9 @@ const server = http.createServer(async (req, res) => {
         if (!['double', 'block', 'fifty', 'steal'].includes(type)) return json(res, 400, { error: 'Joker inconnu' });
         if (!player.jokers[type]) return json(res, 409, { error: type === 'block' ? 'Plus de blocage : les 2 blocages de la manche sont utilisés' : 'Joker déjà utilisé' });
         if (game.phase !== 'question') return json(res, 409, { error: 'Jokers utilisables pendant une question' });
+        const liveJokerQ = currentFamilyLive(game);
+        if (liveJokerQ && player.id === liveJokerQ.live.respondentId)
+          return json(res, 403, { error: 'C’est votre question famille : pas de joker pour la personne qui a donné la vraie réponse, joker conservé.' });
         if (Date.now() > game.endsAt + 250) return json(res, 409, { error: 'Temps écoulé : joker conservé' });
         // Bloquer et Voleur restent jouables après avoir répondu, tant que la
         // question est active et que la révélation n'a pas eu lieu.
@@ -799,6 +1147,8 @@ const server = http.createServer(async (req, res) => {
             return json(res, 409, { error: `Trop tard pour bloquer : le délai de ${windowSeconds} secondes après le début de la question est dépassé. Joker conservé.` });
           const target = game.players.get(body.targetId);
           if (!target || target.id === player.id) return json(res, 400, { error: 'Choisissez un adversaire' });
+          if (liveJokerQ && target.id === liveJokerQ.live.respondentId)
+            return json(res, 409, { error: target.name + ' a donné la vraie réponse à cette question famille et ne marque pas de point : impossible de le bloquer, joker conservé.' });
           if (game.answers.has(target.id))
             return json(res, 409, { error: `${target.name} a déjà répondu à cette question : trop tard pour le bloquer, joker conservé. Choisissez un autre adversaire.` });
           if (game.blockedNow.has(target.id))
@@ -827,6 +1177,8 @@ const server = http.createServer(async (req, res) => {
           if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué : joker conservé' });
           const target = game.players.get(body.targetId);
           if (!target || target.id === player.id) return json(res, 400, { error: 'Choisissez un adversaire à voler' });
+          if (liveJokerQ && target.id === liveJokerQ.live.respondentId)
+            return json(res, 409, { error: target.name + ' a donné la vraie réponse à cette question famille et ne marque pas de point : vol impossible, joker conservé.' });
           game.steals.push({ thiefId: player.id, targetId: target.id, at: Date.now() });
           player.jokers.steal = false;
           // Broadcast nécessaire pour que le voleur voie sa confirmation ;
@@ -886,4 +1238,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => console.log(`Jeu quiz Noël sur http://0.0.0.0:${PORT} (${ALL_QUESTIONS.length} questions, ${THEMES.length} thèmes)`));
+server.listen(PORT, '0.0.0.0', () => console.log(`Jeu quiz Noël sur http://0.0.0.0:${PORT} (${ALL_QUESTIONS.length} questions fixes, ${THEMES.length} thèmes, famille en direct ${FAMILY_LIVE_TEMPLATES.length} modèles)`));
