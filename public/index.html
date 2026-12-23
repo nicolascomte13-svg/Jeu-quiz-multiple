@@ -69,6 +69,18 @@ a{color:#166534;font-weight:700}
 .miniBtn{width:auto;margin:6px 6px 0 0;padding:9px 12px;font-size:.95rem}.miniBtn.danger{background:#fff;color:#991b1b;border:2px solid #dc2626}.miniBtn.neutral{background:#374151}
 .adminBanner{background:#111827;color:#fff;border-radius:14px;padding:14px;margin-bottom:14px}.adminBanner b{color:#fde68a}
 .recap{margin-top:14px}.recapQ{border:2px solid #d1d5db;border-radius:12px;margin:10px 0;background:#fff;overflow:hidden}.recapQ>summary{cursor:pointer;padding:13px 14px;font-weight:750;line-height:1.35}.recapBody{padding:0 14px 14px;line-height:1.5}.recapAnswer{background:#dcfce7;border:2px solid #86efac;border-radius:10px;padding:10px;font-weight:800}.recapChoices{margin:8px 0;padding-left:22px}.recapChoices .good{font-weight:900;color:#166534}
+.prizeCard{position:relative;overflow:hidden;text-align:center;background:linear-gradient(160deg,#fffbeb,#fef3c7 55%,#dcfce7);border:4px solid #f59e0b}
+.prizeCard h2{font-size:2.15rem;line-height:1.1;margin:.25em 0;color:#92400e;animation:prizePop .65s ease-out both}
+.prizeTrophy{font-size:4.4rem;line-height:1;animation:prizeBounce .8s ease-in-out 3}
+.prizePhoto{display:block;width:min(100%,430px);max-height:62vh;object-fit:contain;margin:14px auto;border-radius:18px;border:4px solid #fde68a;box-shadow:0 12px 32px rgba(0,0,0,.25);background:#fff}
+.prizeQuestion{font-size:1.22rem;font-weight:800;line-height:1.4;color:#17301f}
+.prizeSuccess{font-size:clamp(1.7rem,7vw,2.8rem);font-weight:950;line-height:1.18;color:#166534;margin:.35em 0;animation:prizePop .7s ease-out both}
+.confettiLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confettiLayer i{position:absolute;top:-24px;width:11px;height:18px;border-radius:3px;opacity:.95;animation:confettiFall 2.8s ease-in forwards}
+@keyframes confettiFall{to{transform:translateY(760px) rotate(720deg);opacity:.15}}
+@keyframes prizePop{0%{transform:scale(.65);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes prizeBounce{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-16px) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.prizeCard h2,.prizeTrophy,.prizeSuccess,.confettiLayer i{animation:none}.confettiLayer{display:none}}
 </style></head><body><main>
 <h1>🎄 Quiz de Noël de la famille</h1>
 <div class="sub">Avec Alycia et toute la famille en photos 📸<br>Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël et blind test musical 🎵<br>30 secondes par question (12 secondes pour Vrai ou faux !), jokers : doubler, 50/50, bloquer ×2 (10 premières secondes, photo 8 s puis mini-question pour se débloquer), 🥷 voleur de points secret</div>
@@ -129,6 +141,8 @@ function deviceId(){
 const DEVICE_ID=deviceId();
 let storedName=''; try{storedName=localStorage.getItem('quizNoelName')||''}catch(_){}
 let state=null, es=null, timerInt=null, blockMode=false, stealMode=false;
+// Lot mystère du gagnant : état local de CET écran seulement.
+let prizeOpenKey=null, prizeDraft='', prizeFeedback='', prizePhotoUrl=null, prizePhotoKey=null, prizeCelebratedKey=null;
 let gamesList=[], availableThemes=[], gamesEs=null, listScreen=null, listError='';
 let adminSessions={}; try{adminSessions=JSON.parse(localStorage.getItem('quizNoelAdminSessions')||'{}')}catch(_){}
 const params=new URLSearchParams(location.search);
@@ -569,10 +583,132 @@ function wireResetEvening(){
   b.onclick=async()=>{ if(!confirm('Remettre les compteurs de soirée à zéro ?\n\nHistorique des manches, cumul général et classements par catégorie seront effacés. Le code et le lien restent les mêmes.'))return;
     await act('/api/reset-evening'); };
 }
+// ---------- Lot mystère du gagnant ----------
+// Visible uniquement si le serveur a mis me.prize dans MON état (gagnant ou
+// gagnants ex æquo de la manche terminée). Les non-gagnants ne reçoivent ni
+// cet écran, ni la photo, ni la possibilité de répondre.
+function prizeKey(me){return state.code+':'+((me.prize&&me.prize.round)||state.currentRound)+':'+me.id;}
+function confettiHtml(){
+  const colors=['#dc2626','#f59e0b','#16a34a','#2563eb','#9333ea','#ec4899'];
+  let pieces='';
+  for(let i=0;i<70;i++){
+    const left=(i*37)%100, delay=((i*13)%18)/10, dur=2.2+((i*7)%10)/10;
+    pieces+=`<i style="left:${left}%;background:${colors[i%colors.length]};animation-delay:${delay}s;animation-duration:${dur}s;transform:rotate(${(i*29)%180}deg)"></i>`;
+  }
+  return `<div class="confettiLayer" aria-hidden="true">${pieces}</div>`;
+}
+function playPrizeCheers(){
+  // Cris de joie synthétisés (aucun fichier son) : applaudissements de bruit
+  // filtré + petite fanfare montante. Si le navigateur bloque le son sans
+  // geste, le bouton « Réécouter les cris de joie » relance la séquence.
+  ensureAudio(); if(!audioCtx)return;
+  try{
+    const now=audioCtx.currentTime+0.05;
+    for(let burst=0;burst<7;burst++){
+      const start=now+burst*0.24, dur=0.34;
+      const buffer=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*dur),audioCtx.sampleRate);
+      const data=buffer.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);
+      const src=audioCtx.createBufferSource(); src.buffer=buffer;
+      const filter=audioCtx.createBiquadFilter(); filter.type='bandpass';
+      filter.frequency.value=900+burst*160; filter.Q.value=0.8;
+      const gain=audioCtx.createGain();
+      gain.gain.setValueAtTime(0,start);
+      gain.gain.linearRampToValueAtTime(0.20,start+0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001,start+dur);
+      src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      src.start(start); src.stop(start+dur+0.03); playingNodes.push(src);
+    }
+    playNotes('C5:0.45 E5:0.45 G5:0.45 C6:1.1 G5:0.35 C6:1.5',132);
+  }catch(_){}
+}
+function prizeHtml(me){
+  const prize=me.prize; if(!prize||!prize.isWinner)return '';
+  const key=prizeKey(me);
+  if(prize.solved){
+    return `<div class="card prizeCard" role="status" aria-live="polite">${confettiHtml()}
+      <div class="prizeTrophy">🎁🏆🎉</div>
+      <div class="prizeSuccess">Le lot que vous avez gagné va vous être remis par papy Nicolas!</div>
+      <p><b>Bravo ${esc(me.name)} !</b> Vous avez trouvé l’ingrédient mystère.</p>
+      <button class="secondary" id="prizeCheers" type="button">🔊 Réécouter les cris de joie</button></div>`;
+  }
+  const tiedText=prize.tied?`<p><b>Victoire ex æquo :</b> ${prize.winnerNames.map(esc).join(', ')}.</p>`:'';
+  if(prizeOpenKey!==key){
+    return `<div class="card prizeCard" role="status" aria-live="polite">${confettiHtml()}
+      <div class="prizeTrophy">🏆🎉</div>
+      <h2>Vous avez gagné !</h2>
+      <p><b>Bravo ${esc(me.name)} !</b> Un lot mystère vous attend…</p>${tiedText}
+      <button id="prizeOpen" type="button">🎁 Consultez votre lot</button>
+      <button class="secondary" id="prizeCheers" type="button">🔊 Réécouter les cris de joie</button></div>`;
+  }
+  return `<div class="card prizeCard">${confettiHtml()}
+    <div class="prizeTrophy">🎁</div>
+    <h2>Votre lot mystère</h2>${tiedText}
+    ${prizePhotoUrl&&prizePhotoKey===key?`<img class="prizePhoto" src="${prizePhotoUrl}" alt="Photo de l’ingrédient mystère du lot">`:'<p class="msg">📸 Chargement de la photo du lot…</p>'}
+    <p class="prizeQuestion">Cet ingrédient a participé au lot que vous avez gagné. Trouvez ce que c'est.</p>
+    <label for="prizeAnswer" style="text-align:left">Votre réponse</label>
+    <input id="prizeAnswer" type="text" autocomplete="off" autocapitalize="words" placeholder="Écrivez votre réponse ici" value="${esc(prizeDraft)}">
+    ${prizeFeedback?`<div class="msg err" role="status">${esc(prizeFeedback)}</div>`:''}
+    <button id="prizeSubmit" type="button">✅ Valider ma réponse</button>
+    <p class="small">Réponse en deux mots. Accents, majuscules et pluriels ne comptent pas.</p></div>`;
+}
+async function loadPrizePhoto(me){
+  const key=prizeKey(me);
+  if(prizePhotoKey===key)return;
+  prizePhotoKey=key;
+  try{
+    const r=await fetch('/api/prize-photo',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({deviceId:DEVICE_ID,...session})});
+    if(!r.ok)throw new Error('Photo indisponible');
+    const blob=await r.blob();
+    if(prizePhotoUrl)URL.revokeObjectURL(prizePhotoUrl);
+    prizePhotoUrl=URL.createObjectURL(blob);
+    if(state&&state.phase==='finished'&&state.me&&state.me.prize&&prizeOpenKey===key)render();
+  }catch(_){
+    prizeFeedback='La photo du lot n’a pas pu se charger. Touchez à nouveau « Consultez votre lot » dans un instant.';
+    prizePhotoKey=null; prizeOpenKey=null;
+    if(state&&state.phase==='finished')render();
+  }
+}
+function wirePrize(me){
+  if(!me.prize||!me.prize.isWinner)return;
+  const key=prizeKey(me);
+  if(prizeCelebratedKey!==key){prizeCelebratedKey=key;setTimeout(playPrizeCheers,120);}
+  const cheers=document.getElementById('prizeCheers');
+  if(cheers)cheers.onclick=playPrizeCheers;
+  const open=document.getElementById('prizeOpen');
+  if(open)open.onclick=()=>{prizeOpenKey=key;prizeFeedback='';render();loadPrizePhoto(me);};
+  const input=document.getElementById('prizeAnswer');
+  if(input){
+    input.oninput=()=>{prizeDraft=input.value;};
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const b=document.getElementById('prizeSubmit');if(b)b.click();}};
+    if(prizePhotoKey!==key)loadPrizePhoto(me);
+  }
+  const submit=document.getElementById('prizeSubmit');
+  if(submit)submit.onclick=async()=>{
+    const answer=(document.getElementById('prizeAnswer')||{}).value||prizeDraft;
+    prizeDraft=answer;
+    if(!answer.trim()){prizeFeedback='Écrivez d’abord votre réponse, en deux mots.';render();return;}
+    submit.disabled=true;
+    try{
+      const d=await api('/api/prize-answer',{...session,answer});
+      if(d.correct){
+        prizeFeedback=''; prizeDraft=''; prizeCelebratedKey=null;
+        if(state&&state.me&&state.me.prize)state.me.prize.solved=true;
+        render();
+      }else{
+        prizeFeedback=d.hint||'Ce n’est pas encore ça. Essayez encore !';
+        render();
+        const again=document.getElementById('prizeAnswer'); if(again){again.focus();again.select();}
+      }
+    }catch(e){prizeFeedback=e.message;render();}
+  };
+}
 function render(){
   clearInterval(timerInt);
   if(!state||!state.me)return home();
   const me=state.me;
+  if(state.phase!=='finished'){prizeOpenKey=null;prizeDraft='';prizeFeedback='';prizeCelebratedKey=null;}
   setTimeout(()=>{if(!document.getElementById('newGameNav')){const nav=document.createElement('div');nav.className='card';
     nav.innerHTML=(adminMode||me.isHost?'<button class="secondary" id="adminNav" style="margin:0 0 10px">🛠️ Retour administrateur</button>':'')+
       '<button class="secondary" id="newGameNav" style="margin:0">🆕 Nouvelle partie / Quitter cette partie</button><p class="small" style="margin:8px 0 0">'+(adminMode||me.isHost?'Retournez à l\'administration pour créer une partie séparée, sans supprimer celle-ci pour les autres joueurs.':'Retournez à la liste des parties, sans supprimer celle-ci pour les autres joueurs.')+'</p>';
@@ -713,13 +849,14 @@ function render(){
   if(state.phase==='finished'){
     const medals=['🥇','🥈','🥉'];
     const roundNum=state.evening&&state.evening.rounds.length?state.evening.rounds.length:state.currentRound;
-    app.innerHTML=familyBanner()+`<div class="card"><h2 style="text-align:center">🏆 Podium de la manche ${roundNum}</h2>
+    app.innerHTML=familyBanner()+prizeHtml(me)+`<div class="card"><h2 style="text-align:center">🏆 Podium de la manche ${roundNum}</h2>
     <ol class="players podium">${state.players.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>
     ${recapHtml(state.recap)}
     ${me.isHost?'<button id="again">🔄 Manche suivante (même lien, thèmes modifiables)</button>':'<div class="msg">L\'administrateur peut lancer la manche suivante, toujours sur le même lien.</div>'}
     ${resetEveningBtn()}
     <button class="secondary" id="leave">Quitter</button></div>${eveningHtml()}`;
     const a=document.getElementById('again'); if(a)a.onclick=()=>act('/api/reset');
+    wirePrize(me);
     wireResetEvening();
     document.getElementById('leave').onclick=leave;
   }
