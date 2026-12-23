@@ -52,6 +52,36 @@ const UNBLOCK_QUESTIONS = [
 ].map(([question, answer], i) => ({ id: 'unblock#' + i, question, answer }));
 const BLOCK_PHOTO_MS = 8000;
 const BLOCKS_PER_ROUND = 2;
+// Lot mystère du gagnant : la photo vit dans public/lot/, mais elle n'est
+// JAMAIS servie en statique. Seul un gagnant authentifié de la manche
+// terminée peut la recevoir, via POST /api/prize-photo. La réponse attendue
+// reste côté serveur : les deux mots « achard » et « citron » (ordre libre,
+// accents/casse/pluriels ignorés).
+const PRIZE_PHOTO_FILE = path.join(ROOT, 'public', 'lot', 'ingredient-lot.jpg');
+function normalizePrizeAnswer(value) {
+  return String(value || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    .split(/\s+/).filter(Boolean)
+    .map(word => word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word);
+}
+function checkPrizeAnswer(value) {
+  const words = normalizePrizeAnswer(value);
+  const hasAchard = words.includes('achard') || words.includes('hachard');
+  const hasCitron = words.includes('citron');
+  return { correct: hasAchard && hasCitron, hasAchard, hasCitron };
+}
+function prizeStateFor(game, me) {
+  if (!game || game.phase !== 'finished' || !game.prize || !me) return null;
+  if (!game.prize.winnerIds.includes(me.id)) return null;
+  return {
+    isWinner: true,
+    tied: game.prize.winnerIds.length > 1,
+    winnerNames: game.prize.winnerIds.map(pid => (game.players.get(pid) || {}).name).filter(Boolean),
+    round: game.prize.round,
+    solved: game.prize.solvedIds.includes(me.id)
+  };
+}
 function freshJokers() { return { double: true, block: BLOCKS_PER_ROUND, fifty: true, steal: true }; }
 const games = new Map();
 // Écrans accueil famille et administrateur : liste des parties en temps réel.
@@ -107,7 +137,7 @@ function makeGame(hostName, opts = {}) {
     // SECRET : jamais exposés dans publicState avant la révélation.
     steals: [],
     doubleNow: new Set(), fiftyHidden: new Map(), startedAt: 0, endsAt: 0, currentDuration: duration, timer: null, revealTimer: null, lastReveal: null, notice: null,
-    history: [], roundRecap: [], roundPlayerIds: new Set(), roundThemes: [], roundRecorded: false,
+    history: [], roundRecap: [], roundPlayerIds: new Set(), roundThemes: [], roundRecorded: false, prize: null,
     seenQids: new Set(), lastRoundQids: new Set(), currentRoundQids: new Set(), lastActivityAt: Date.now() };
   games.set(game.code, game);
   return { game, player: host };
@@ -121,6 +151,11 @@ function removePlayer(game,player) {
   for(const [tid,by] of [...game.blockedBy.entries()]) if(by===player.id){game.blockedBy.delete(tid);}
   game.steals=(game.steals||[]).filter(st=>st.thiefId!==player.id&&st.targetId!==player.id);
   game.roundPlayerIds.delete(player.id);
+  if (game.prize) {
+    game.prize.winnerIds = game.prize.winnerIds.filter(pid => pid !== player.id);
+    game.prize.solvedIds = game.prize.solvedIds.filter(pid => pid !== player.id);
+    if (!game.prize.winnerIds.length) game.prize = null;
+  }
   return true;
 }
 function cleanupLobby(game) {
@@ -206,7 +241,15 @@ function recordRound(game) {
     p.roundsPlayed += 1;
     for (const [tid, pts] of Object.entries(p.roundThemePoints)) p.eveningThemePoints[tid] = (p.eveningThemePoints[tid] || 0) + pts;
   }
-  game.history.push({ number: game.history.length + 1, themes: game.roundThemes, count: game.questions.length, rankings, recap: [...(game.roundRecap || [])] });
+  const roundNumber = game.history.length + 1;
+  game.history.push({ number: roundNumber, themes: game.roundThemes, count: game.questions.length, rankings, recap: [...(game.roundRecap || [])] });
+  // Lot mystère : le ou les gagnants ex æquo de CETTE manche, et eux seuls.
+  const bestScore = rankings.length ? rankings[0].score : null;
+  game.prize = rankings.length ? {
+    round: roundNumber,
+    winnerIds: rankings.filter(p => p.score === bestScore).map(p => p.id),
+    solvedIds: []
+  } : null;
 }
 function publicBlockChallenge(game, me) {
   const ch = game.blockChallenges.get(me.id);
@@ -234,7 +277,9 @@ function publicState(game, me) {
       // Le voleur, et lui seul, voit sa cible secrète de la question en cours.
       stealTargetName: (() => { const st = (game.steals || []).find(x => x.thiefId === me.id);
         return st ? (game.players.get(st.targetId) || {}).name || null : null; })(),
-      doubleActive: game.doubleNow.has(me.id), fiftyHidden: game.fiftyHidden.get(me.id) || [] } : null,
+      doubleActive: game.doubleNow.has(me.id), fiftyHidden: game.fiftyHidden.get(me.id) || [],
+      // Lot mystère : présent uniquement dans l'état du/des gagnant(s).
+      prize: prizeStateFor(game, me) } : null,
     notice: game.notice || null,
     evening: eveningState(game), currentRound: game.history.length + 1,
     blockedIds: [...game.blockedNow],
@@ -432,7 +477,7 @@ function resetGame(game, notice = null) {
   game.timer = null; game.revealTimer = null;
   for (const p of game.players.values()) { p.score = 0; p.jokers = freshJokers(); p.roundThemePoints = {}; }
   // Même code, mêmes joueurs et mêmes réglages : retour au lobby, repartir à zéro.
-  game.phase = 'lobby'; game.qIndex = -1; game.questions = []; game.lastReveal = null; game.roundRecap = [];
+  game.phase = 'lobby'; game.qIndex = -1; game.questions = []; game.lastReveal = null; game.roundRecap = []; game.prize = null;
   game.answers = new Map(); game.doubleNow = new Set(); game.fiftyHidden = new Map(); game.steals = [];
   clearBlockChallenges(game);
   game.startedAt = 0; game.endsAt = 0; game.currentDuration = game.duration;
@@ -448,7 +493,7 @@ function startRound(game) {
   game.roundPlayerIds = new Set(game.players.keys());
   game.roundThemes = THEMES.filter(t => game.themes.includes(t.id)).map(t => ({ id: t.id, label: t.label, icon: t.icon }));
   game.roundRecorded = false;
-  prepareQuestions(game); game.qIndex = 0; game.lastReveal = null; game.notice = null; game.roundRecap = [];
+  prepareQuestions(game); game.qIndex = 0; game.lastReveal = null; game.notice = null; game.roundRecap = []; game.prize = null;
   startQuestion(game);
   return true;
 }
@@ -662,6 +707,30 @@ const server = http.createServer(async (req, res) => {
       const player = auth(game, body);
       if (!player) return json(res, 401, { error: 'Joueur non reconnu, rejoignez la partie' });
 
+      if (url.pathname === '/api/prize-photo') {
+        // Photo du lot : gagnant authentifié de la manche terminée uniquement.
+        if (!prizeStateFor(game, player)) return json(res, 403, { error: 'Le lot mystère est réservé au gagnant de la manche.' });
+        if (!fs.existsSync(PRIZE_PHOTO_FILE)) return json(res, 404, { error: 'Photo du lot introuvable' });
+        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': fs.statSync(PRIZE_PHOTO_FILE).size,
+          'Cache-Control': 'private, no-store' });
+        return fs.createReadStream(PRIZE_PHOTO_FILE).pipe(res);
+      }
+      if (url.pathname === '/api/prize-answer') {
+        if (!prizeStateFor(game, player)) return json(res, 403, { error: 'Le lot mystère est réservé au gagnant de la manche.' });
+        const result = checkPrizeAnswer(body.answer);
+        if (!result.correct) {
+          const hint = result.hasCitron && !result.hasAchard
+            ? 'Indice : ce n’est pas seulement « citron ». Il faut nommer la préparation complète, en deux mots.'
+            : result.hasAchard && !result.hasCitron
+              ? 'Indice : il manque le deuxième mot, celui de l’ingrédient en photo.'
+              : 'Indice : la réponse tient en deux mots, dont l’ingrédient en photo.';
+          return json(res, 200, { ok: true, correct: false, hint });
+        }
+        if (!game.prize.solvedIds.includes(player.id)) game.prize.solvedIds.push(player.id);
+        broadcast(game);
+        return json(res, 200, { ok: true, correct: true,
+          message: 'Le lot que vous avez gagné va vous être remis par papy Nicolas!' });
+      }
       if (url.pathname === '/api/kick') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut expulser un joueur" });
         const target=game.players.get(body.targetId);
