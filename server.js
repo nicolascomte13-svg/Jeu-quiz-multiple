@@ -23,109 +23,105 @@ function cleanThemes(list) {
 }
 function poolFor(themeIds) { return THEMES.filter(t => themeIds.includes(t.id)).flatMap(t => t.questions); }
 const FAMILY_THEME_ID = 'famille';
-// ---- Questionnaire famille en direct ----
-// Relations exactement dictées par Nicolas. Alycia (A-L-Y-C-I-A) est la fille
-// de Clara ; Aphrodite est la chienne de Kevin. Pour ces deux-là, si elles ne
-// sont pas joueuses elles-mêmes, Clara (maman) et Kevin (maître) donnent la
-// vraie réponse à leur place ; sinon la question est sautée/non tirée.
+// ---- Questionnaire famille en direct, dynamique ----
+// Tout joueur connecté, quel que soit le prénom saisi (Jean-Loup,
+// Tati Nathalie, un invité inconnu…), peut être le sujet de questions
+// directes et donne lui-même sa vraie réponse. Aucune liste fermée.
+// Seuls cas spéciaux : Alycia (A-L-Y-C-I-A, petite) et Aphrodite (chienne)
+// ne répondent pas elles-mêmes. Alycia n'est tirée que si Clara est
+// connectée (Clara répond pour elle) ; Aphrodite n'est tirée que si Kevin
+// est connecté (Kevin répond pour elle). Sinon, elles ne sont pas tirées.
 function deName(person){return /^[AEIOUYÀÂÉÈÊËÎÏÔÖÙÛÜ]/i.test(person.name)?'d’'+person.name:'de '+person.name;}
-const FAMILY_PEOPLE = [
-  { id:'kevin', name:'Kevin', gender:'m', kind:'adult', relation:'le fils de Nicolas', aliases:['kevin'] },
-  { id:'jimmy', name:'Jimmy', gender:'m', kind:'adult', relation:'le fils de Nicolas', aliases:['jimmy'] },
-  { id:'clara', name:'Clara', gender:'f', kind:'adult', relation:'la fille de Nicolas', aliases:['clara'] },
-  { id:'suzette', name:'Suzette', gender:'f', kind:'adult', relation:'mamie, la maman de Nicolas', aliases:['suzette','mamie suzette','mamie'] },
-  { id:'nathalie', name:'Nathalie', gender:'f', kind:'adult', relation:'la femme de Nicolas', aliases:['nathalie'] },
-  { id:'alycia', name:'Alycia', gender:'f', kind:'child', relation:'la fille de Clara', aliases:['alycia'], proxyAliases:['clara'], proxyLabel:'Clara, sa maman' },
-  { id:'olivier', name:'Olivier', gender:'m', kind:'adult', relation:'le frère de Nicolas', aliases:['olivier'] },
-  { id:'nenou', name:'mamie Nenou', gender:'f', kind:'adult', relation:'la mère de Nathalie', aliases:['nenou','mamie nenou'] },
-  { id:'bruno', name:'papy Bruno', gender:'m', kind:'adult', relation:'le père de Nathalie', aliases:['bruno','papy bruno'] },
-  { id:'cameron', name:'Cameron', gender:'m', kind:'adult', relation:"le fils d'Olivier", aliases:['cameron'] },
-  { id:'laura', name:'Laura', gender:'f', kind:'adult', relation:"la fille d'Olivier", aliases:['laura'] },
-  { id:'aphrodite', name:'Aphrodite', gender:'f', kind:'dog', relation:'la chienne de Kevin', aliases:['aphrodite','didite'], proxyAliases:['kevin'], proxyLabel:'Kevin, son maître' }
+function relSuffix(person){return person.relation?' ('+person.relation+')':'';}
+const FAMILY_SPECIAL_SUBJECTS = [
+  { id:'alycia', name:'Alycia', kind:'child', relation:'la fille de Clara', proxyName:'clara', proxyLabel:'Clara, sa maman' },
+  { id:'aphrodite', name:'Aphrodite', kind:'dog', relation:'la chienne de Kevin', proxyName:'kevin', proxyLabel:'Kevin, son maître' }
 ];
 const FAMILY_LIVE_TEMPLATES = [
   { id:'taille', kind:'numeric', unit:'cm', inputMode:'decimal', placeholder:'Ex. 163', offsets:[-8,-6,-4,-3,3,4,6,8],
-    question:p=>p.kind==='dog'?`Quelle est la taille au garrot ${deName(p)} (${p.relation}) ?`:`Quelle est la taille ${deName(p)} (${p.relation}) ?`,
+    question:p=>p.kind==='dog'?`Quelle est la taille au garrot ${deName(p)}${relSuffix(p)} ?`:`Quelle est la taille ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='dog'?'Écris sa taille au garrot en centimètres, par exemple 45.':p.kind==='child'?'Écris sa taille en centimètres, par exemple 92.':'Écris ta taille en centimètres, par exemple 163 (1m63 est accepté).' },
   { id:'poids', kind:'numeric', unit:'kg', inputMode:'decimal', placeholder:'Ex. 70', offsets:[-9,-6,-4,-3,3,4,6,9],
-    question:p=>`Combien pèse ${p.name} (${p.relation}) ?`,
+    question:p=>`Combien pèse ${p.name}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris ton poids en kilos, par exemple 70.':'Écris son poids en kilos, par exemple 12.' },
   { id:'age', kind:'numeric', unit:'ans', inputMode:'numeric', placeholder:'Ex. 42', offsets:[-6,-4,-3,-2,2,3,4,6],
-    question:p=>`Quel âge a ${p.name} (${p.relation}) ?`,
+    question:p=>`Quel âge a ${p.name}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris ton âge en années, par exemple 42.':'Écris son âge en années, par exemple 2.' },
   { id:'pointure', kind:'numeric', unit:'', inputMode:'decimal', placeholder:'Ex. 42', offsets:[-3,-2,-1,1,2,3], kinds:['adult'],
-    question:p=>`Quelle est la pointure ${deName(p)} (${p.relation}) ?`,
+    question:p=>`Quelle est la pointure ${deName(p)}${relSuffix(p)} ?`,
     prompt:()=>'Écris ta pointure, par exemple 42.' },
   { id:'yeux', kind:'choice', placeholder:'Ex. marron', decoys:['marron','bleus','verts','noisette','gris','noirs'],
-    question:p=>`De quelle couleur sont les yeux ${deName(p)} (${p.relation}) ?`,
+    question:p=>`De quelle couleur sont les yeux ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris la couleur de tes yeux, en un mot simple.':'Écris la couleur de ses yeux, en un mot simple.' },
   { id:'cheveux', kind:'choice', placeholder:'Ex. châtains', kinds:['adult','child'], decoys:['blonds','bruns','châtains','noirs','roux','gris','blancs'],
-    question:p=>`De quelle couleur sont les cheveux ${deName(p)} (${p.relation}) ?`,
+    question:p=>`De quelle couleur sont les cheveux ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris la couleur de tes cheveux, en un mot simple.':'Écris la couleur de ses cheveux, en un mot simple.' },
   { id:'pelage', kind:'choice', placeholder:'Ex. noir et feu', kinds:['dog'], decoys:['noir','blanc','fauve','marron','gris','noir et feu','tricolore'],
-    question:p=>`De quelle couleur est le pelage ${deName(p)} (${p.relation}) ?`,
+    question:p=>`De quelle couleur est le pelage ${deName(p)}${relSuffix(p)} ?`,
     prompt:()=>'Écris la couleur de son pelage, en quelques mots simples.' },
   { id:'couleur-preferee', kind:'choice', placeholder:'Ex. bleu', kinds:['adult','child'], decoys:['bleu','rouge','vert','jaune','rose','violet','orange','noir','blanc'],
-    question:p=>`Quelle est la couleur préférée ${deName(p)} (${p.relation}) ?`,
+    question:p=>`Quelle est la couleur préférée ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris ta couleur préférée, en un mot.':'Écris sa couleur préférée, en un mot.' },
   { id:'chanson-preferee', kind:'text', placeholder:'Ex. Ramona', kinds:['adult','child'],
     decoys:['La Vie en rose','Ramona','Douce France','Les Champs-Élysées','La Mer','Petit papa Noël','Frère Jacques','Au clair de la lune','Mistral gagnant','Emmenez-moi'],
-    question:p=>p.kind==='child'?`Quelle est la chanson ou comptine préférée ${deName(p)} (${p.relation}) ?`:`Quelle est la chanson préférée ${deName(p)} (${p.relation}) ?`,
+    question:p=>p.kind==='child'?`Quelle est la chanson ou comptine préférée ${deName(p)}${relSuffix(p)} ?`:`Quelle est la chanson préférée ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris juste le titre de ta chanson préférée.':'Écris juste le titre de sa chanson ou comptine préférée.' },
   { id:'plat-prefere', kind:'text', placeholder:'Ex. la daube', decoys:['la pizza','les pâtes','le couscous','la daube','la bouillabaisse','le poulet rôti','les sushis','la raclette','le burger','la salade niçoise','les croquettes','le fromage'],
-    question:p=>p.kind==='dog'?`Quel est le plat ou la friandise préférée ${deName(p)} (${p.relation}) ?`:`Quel est le plat préféré ${deName(p)} (${p.relation}) ?`,
+    question:p=>p.kind==='dog'?`Quel est le plat ou la friandise préférée ${deName(p)}${relSuffix(p)} ?`:`Quel est le plat préféré ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris juste le nom de ton plat préféré.':p.kind==='dog'?'Écris juste son plat ou sa friandise préférée.':'Écris juste le nom de son plat préféré.' },
   { id:'ville', kind:'text', placeholder:'Ex. Fuveau', kinds:['adult'], decoys:['Fuveau','Aix-en-Provence','Marseille','Paris','Lyon','Nice','Toulon','Avignon','Montpellier','Bordeaux'],
-    question:p=>`Dans quelle ville habite ${p.name} (${p.relation}) ?`,
+    question:p=>`Dans quelle ville habite ${p.name}${relSuffix(p)} ?`,
     prompt:()=>'Écris juste le nom de ta ville.' },
   { id:'passion', kind:'text', placeholder:'Ex. la course à pied', kinds:['adult','child'],
     decoys:['la course à pied','le football','la musique','le jardinage','la cuisine','les voyages','le vélo','la lecture','la pêche','la pétanque','le dessin','les jeux vidéo'],
-    question:p=>`Quelle est la grande passion ${deName(p)} (${p.relation}) ?`,
+    question:p=>`Quelle est la grande passion ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris ta passion en quelques mots simples.':'Écris sa passion en quelques mots simples.' },
   { id:'jeu-prefere', kind:'text', placeholder:'Ex. la balle', kinds:['child','dog'], decoys:['la balle','la peluche','les cubes','la poupée','le ballon','la corde à tirer','le toboggan','les petites voitures'],
-    question:p=>`Quel est le jeu ou jouet préféré ${deName(p)} (${p.relation}) ?`,
+    question:p=>`Quel est le jeu ou jouet préféré ${deName(p)}${relSuffix(p)} ?`,
     prompt:()=>'Écris son jeu ou jouet préféré en quelques mots simples.' },
   { id:'metier-activite', kind:'text', placeholder:'Ex. infirmière', kinds:['adult'],
     decoys:['enseignant','infirmier','commerçant','retraité','agriculteur','informaticien','artisan','fonctionnaire','conducteur','coiffeur'],
-    question:p=>`Quel est le métier ou l’activité principale ${deName(p)} (${p.relation}) ?`,
+    question:p=>`Quel est le métier ou l’activité principale ${deName(p)}${relSuffix(p)} ?`,
     prompt:()=>'Écris ton métier ou ton activité principale en quelques mots simples.' },
   { id:'animal-prefere', kind:'choice', placeholder:'Ex. le chien', kinds:['adult','child'], decoys:['le chien','le chat','le cheval','le lapin','le dauphin','le lion','le panda','l’oiseau'],
-    question:p=>`Quel est l’animal préféré ${deName(p)} (${p.relation}) ?`,
+    question:p=>`Quel est l’animal préféré ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris ton animal préféré, en un ou deux mots.':'Écris son animal préféré, en un ou deux mots.' },
   { id:'dessert-prefere', kind:'text', placeholder:'Ex. la tarte au citron', kinds:['adult','child'],
     decoys:['la tarte au citron','le fondant au chocolat','la crème brûlée','le tiramisu','la glace à la vanille','les profiteroles','la tarte aux pommes','le fraisier'],
-    question:p=>`Quel est le dessert préféré ${deName(p)} (${p.relation}) ?`,
+    question:p=>`Quel est le dessert préféré ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris juste le nom de ton dessert préféré.':'Écris juste le nom de son dessert préféré.' },
   { id:'boisson-preferee', kind:'text', placeholder:'Ex. le café', kinds:['adult','child'],
     decoys:['le café','le thé','le jus d’orange','l’eau pétillante','le chocolat chaud','la limonade','le jus de pomme','le lait'],
-    question:p=>`Quelle est la boisson préférée ${deName(p)} (${p.relation}) ?`,
+    question:p=>`Quelle est la boisson préférée ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris juste le nom de ta boisson préférée.':'Écris juste le nom de sa boisson préférée.' },
   { id:'film-prefere', kind:'text', placeholder:'Ex. Le Grand Bleu', kinds:['adult','child'],
     decoys:['Le Grand Bleu','Amélie Poulain','Les Visiteurs','Titanic','Le Roi Lion','Astérix et Obélix','Intouchables','Le Fabuleux Destin d’Amélie Poulain','La Grande Vadrouille'],
-    question:p=>`Quel est le film préféré ${deName(p)} (${p.relation}) ?`,
+    question:p=>`Quel est le film préféré ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris juste le titre de ton film préféré.':'Écris juste le titre de son film préféré.' },
   { id:'sport-activite', kind:'text', placeholder:'Ex. la pétanque', kinds:['adult','child'],
     decoys:['la pétanque','le football','le tennis','la natation','le vélo','la course à pied','le rugby','le judo','la danse','la randonnée'],
-    question:p=>`Quel sport ou quelle activité ${p.name} (${p.relation}) préfère-t-${p.gender==='f'?'elle':'il'} ?`,
+    question:p=>`Quel sport ou quelle activité ${p.name}${relSuffix(p)} préfère ?`,
     prompt:p=>p.kind==='adult'?'Écris ton sport ou ton activité préférée en quelques mots.':'Écris son sport ou son activité préférée en quelques mots.' },
   { id:'saison-preferee', kind:'choice', placeholder:'Ex. l’été', kinds:['adult','child'], decoys:['le printemps','l’été','l’automne','l’hiver'],
-    question:p=>`Quelle est la saison préférée ${deName(p)} (${p.relation}) ?`,
+    question:p=>`Quelle est la saison préférée ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris ta saison préférée.':'Écris sa saison préférée.' },
   { id:'mois-anniversaire', kind:'choice', placeholder:'Ex. décembre', decoys:['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],
-    question:p=>`En quel mois tombe l’anniversaire ${deName(p)} (${p.relation}) ?`,
+    question:p=>`En quel mois tombe l’anniversaire ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris juste le mois de ton anniversaire.':'Écris juste le mois de son anniversaire.' },
   { id:'lieu-vacances', kind:'text', placeholder:'Ex. la mer', kinds:['adult','child'],
     decoys:['la mer','la montagne','la campagne','la Provence','la Corse','l’Italie','l’Espagne','le bord d’un lac'],
-    question:p=>`Quel est le lieu de vacances préféré ${deName(p)} (${p.relation}) ?`,
+    question:p=>`Quel est le lieu de vacances préféré ${deName(p)}${relSuffix(p)} ?`,
     prompt:p=>p.kind==='adult'?'Écris ton lieu de vacances préféré en quelques mots.':'Écris son lieu de vacances préféré en quelques mots.' }
 ];
 function familyTemplatesFor(person) {
   return FAMILY_LIVE_TEMPLATES.filter(t => !t.kinds || t.kinds.includes(person.kind));
 }
 function poolSizeFor(themeIds) {
+  // Famille dynamique : le nombre exact dépend des joueurs connectés au
+  // démarrage (max 30 joueurs + 2 sujets spéciaux). Plafond de création.
   return THEMES.filter(t => themeIds.includes(t.id)).reduce((sum,t) =>
     sum + t.questions.length + (t.id === FAMILY_THEME_ID
-      ? FAMILY_PEOPLE.reduce((n,p) => n + familyTemplatesFor(p).length, 0) : 0), 0);
+      ? FAMILY_LIVE_TEMPLATES.length * 32 : 0), 0);
 }
 function themeMeta(t) {
   const meta = { id:t.id, label:t.label, icon:t.icon, count:t.questions.length, duration:t.duration };
@@ -133,7 +129,8 @@ function themeMeta(t) {
     meta.live = true;
     meta.fixedCount = t.questions.length;
     meta.liveTemplateCount = FAMILY_LIVE_TEMPLATES.length;
-    meta.livePeople = FAMILY_PEOPLE.map(p => p.name);
+    meta.liveDynamic = true;
+    meta.liveSpecialSubjects = FAMILY_SPECIAL_SUBJECTS.map(p => p.name);
   }
   return meta;
 }
@@ -199,6 +196,10 @@ function prizeStateFor(game, me) {
 }
 function freshJokers() { return { double: true, block: BLOCKS_PER_ROUND, fifty: true, steal: true }; }
 const games = new Map();
+// Historique des scores de la soirée, TOUTES parties et manches confondues
+// (en mémoire serveur : effacé par le reset soirée admin ou un redémarrage).
+// Une entrée par manche terminée, même si la partie est ensuite supprimée.
+const scoreHistory = [];
 // Écrans accueil famille et administrateur : liste des parties en temps réel.
 // Aucun jeton ni identifiant d'appareil n'est exposé dans cette liste.
 const gamesListClients = new Set();
@@ -230,32 +231,43 @@ function normalizeFamilyName(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/\(\d+\)\s*$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
-function findFamilyRespondent(game, person) {
-  const players = [...game.players.values()];
-  const direct = players.find(p => person.aliases.includes(normalizeFamilyName(p.name)));
-  if (direct) return { player: direct, proxy: false };
-  if (person.proxyAliases) {
-    const proxy = players.find(p => person.proxyAliases.includes(normalizeFamilyName(p.name)));
-    if (proxy) return { player: proxy, proxy: true };
-  }
-  return null;
+function familySubjectSlug(name) {
+  return normalizeFamilyName(name).replace(/\s+/g, '-') || 'joueur';
 }
 function familyLiveCandidates(game) {
   if (!game || game.players.size < 2) return [];
+  const players = [...game.players.values()];
+  const subjects = [];
+  // 1) Dynamique : chaque joueur connecté est sujet et répondant de ses
+  //    propres questions, sous le prénom affiché saisi à l'inscription.
+  //    Alycia/Aphrodite saisis comme joueurs ne répondent pas eux-mêmes :
+  //    ils relèvent uniquement des cas spéciaux ci-dessous.
+  for (const player of players) {
+    const normalized = normalizeFamilyName(player.name);
+    if (['alycia','aphrodite','didite'].includes(normalized)) continue;
+    subjects.push({
+      person: { id:'joueur-' + familySubjectSlug(player.name), name:player.name, kind:'adult', relation:null },
+      respondent: player, proxy:false, proxyLabel:null
+    });
+  }
+  // 2) Cas spéciaux seulement, si le répondant par procuration est connecté.
+  for (const special of FAMILY_SPECIAL_SUBJECTS) {
+    const proxy = players.find(p => normalizeFamilyName(p.name) === special.proxyName);
+    if (!proxy) continue; // Clara/Kevin absent : Alycia/Aphrodite non tirées
+    subjects.push({ person:special, respondent:proxy, proxy:true, proxyLabel:special.proxyLabel });
+  }
   const out = [];
-  for (const person of FAMILY_PEOPLE) {
-    const found = findFamilyRespondent(game, person);
-    if (!found) continue; // personne absente : question non tirée / sautée
-    if (![...game.players.values()].some(p => p.id !== found.player.id)) continue;
+  for (const { person, respondent, proxy, proxyLabel } of subjects) {
+    if (!players.some(p => p.id !== respondent.id)) continue;
     for (const template of familyTemplatesFor(person)) {
       out.push({
         qid: 'famille-live#' + person.id + '#' + template.id,
         category: 'Questionnaire famille', themeId: FAMILY_THEME_ID, themeLabel: 'Questionnaire famille',
         question: template.question(person), choices: [], answer: -1, explanation: '', duration: null,
         live: {
-          personId: person.id, subjectName: person.name, relation: person.relation, personKind: person.kind,
-          templateId: template.id, respondentId: found.player.id, respondentName: found.player.name,
-          proxy: found.proxy, proxyLabel: found.proxy ? person.proxyLabel : null,
+          personId: person.id, subjectName: person.name, relation: person.relation || null, personKind: person.kind,
+          templateId: template.id, respondentId: respondent.id, respondentName: respondent.name,
+          proxy, proxyLabel,
           prompt: template.prompt(person), placeholder: template.placeholder || 'Votre réponse',
           inputMode: template.inputMode || 'text', status: 'waiting', trueAnswer: null
         }
@@ -299,7 +311,7 @@ function parseFamilyNumeric(template, person, raw) {
   return Math.round(value * 10) / 10;
 }
 function buildFamilyChoices(q, rawAnswer) {
-  const person = FAMILY_PEOPLE.find(p => p.id === q.live.personId);
+  const person = { id:q.live.personId, name:q.live.subjectName, kind:q.live.personKind || 'adult' };
   const template = FAMILY_LIVE_TEMPLATES.find(t => t.id === q.live.templateId);
   if (!person || !template) return null;
   let trueAnswer, decoys;
@@ -371,7 +383,7 @@ function makeGame(hostName, opts = {}) {
     steals: [],
     doubleNow: new Set(), fiftyHidden: new Map(), startedAt: 0, endsAt: 0, currentDuration: duration, timer: null, revealTimer: null, lastReveal: null, notice: null,
     history: [], roundRecap: [], roundPlayerIds: new Set(), roundThemes: [], roundRecorded: false, prize: null,
-    seenQids: new Set(), lastRoundQids: new Set(), currentRoundQids: new Set(), lastActivityAt: Date.now() };
+    seenQids: new Set(), lastRoundQids: new Set(), currentRoundQids: new Set(), familyLiveRotation: 0, lastActivityAt: Date.now() };
   games.set(game.code, game);
   return { game, player: host };
 }
@@ -409,6 +421,7 @@ function leaderboard(game) {
 function gameSummary(game) {
   const host = game.players.get(game.hostId);
   const status = game.phase === 'lobby' ? 'waiting' : game.phase === 'finished' ? 'finished' : 'playing';
+  const waitingQ = game.phase === 'family-waiting' ? currentFamilyLive(game) : null;
   return {
     code: game.code, phase: game.phase, status,
     adminCreated: !!game.adminCreated,
@@ -428,9 +441,158 @@ function gameSummary(game) {
     createdAt: game.createdAt || game.lastActivityAt || null,
     lastActivityAt: game.lastActivityAt || null,
     eveningRounds: game.history.length,
+    // Questionnaire famille : l'administrateur (et la liste) voient qui doit
+    // donner la vraie réponse, sans jamais voir cette réponse avant validation.
+    familyWaiting: waitingQ ? {
+      questionNumber: game.qIndex + 1, totalQuestions: game.questions.length,
+      question: waitingQ.question, subjectName: waitingQ.live.subjectName,
+      relation: waitingQ.live.relation, respondentName: waitingQ.live.respondentName,
+      proxy: !!waitingQ.live.proxy, proxyLabel: waitingQ.live.proxyLabel || null
+    } : null,
     podium: game.phase === 'finished' ? leaderboard(game) : null,
     recap: game.phase === 'finished' ? ((game.history[game.history.length-1]||{}).recap || game.roundRecap || []) : null
   };
+}
+function scoreHistoryState() {
+  // Cumul soirée toutes parties confondues, regroupé par prénom
+  // (accents/casse ignorés, suffixe « (2) » conservé comme joueur distinct
+  // seulement s'il fait partie du prénom affiché normalisé).
+  const byName = new Map();
+  for (const entry of scoreHistory) {
+    for (const r of entry.rankings) {
+      const key = String(r.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() || 'joueur';
+      const cur = byName.get(key) || { name: r.name, total: 0, roundsPlayed: 0, games: new Set() };
+      cur.name = r.name; cur.total += r.score || 0; cur.roundsPlayed += 1; cur.games.add(entry.code);
+      byName.set(key, cur);
+    }
+  }
+  const totalsByName = [...byName.values()]
+    .map(x => ({ name: x.name, total: x.total, roundsPlayed: x.roundsPlayed, gamesPlayed: x.games.size }))
+    .sort((a,b) => b.total - a.total || a.name.localeCompare(b.name));
+  // Palmarès : gagnant(s) de chaque manche terminée.
+  const winnersByRound = scoreHistory.map(entry => {
+    const best = entry.rankings.length ? Math.max(...entry.rankings.map(r => r.score || 0)) : 0;
+    return { code: entry.code, number: entry.number, finishedAt: entry.finishedAt,
+      winnerNames: entry.rankings.filter(r => (r.score || 0) === best).map(r => r.name),
+      winningScore: best };
+  });
+  // Super gagnant : total de points toutes manches et toutes parties.
+  const superWinner = totalsByName.length ? {
+    names: totalsByName.filter(x => x.total === totalsByName[0].total).map(x => x.name),
+    total: totalsByName[0].total,
+    roundsPlayed: totalsByName[0].roundsPlayed
+  } : null;
+  // Meilleur par catégorie/thème sur toute la soirée, par prénom.
+  const byTheme = new Map();
+  for (const entry of scoreHistory) {
+    for (const r of entry.rankings) {
+      for (const [themeId, pts] of Object.entries(r.themePoints || {})) {
+        if (!byTheme.has(themeId)) byTheme.set(themeId, new Map());
+        const key = String(r.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() || 'joueur';
+        const cur = byTheme.get(themeId).get(key) || { name: r.name, points: 0 };
+        cur.name = r.name; cur.points += pts || 0;
+        byTheme.get(themeId).set(key, cur);
+      }
+    }
+  }
+  const bestByCategory = [...byTheme.entries()].map(([themeId, names]) => {
+    const theme = THEMES.find(t => t.id === themeId) || { id: themeId, label: themeId, icon: '❓' };
+    const rankings = [...names.values()].sort((a,b) => b.points - a.points || a.name.localeCompare(b.name));
+    return { id: theme.id, label: theme.label, icon: theme.icon, rankings,
+      bestNames: rankings.length ? rankings.filter(x => x.points === rankings[0].points).map(x => x.name) : [],
+      bestPoints: rankings.length ? rankings[0].points : 0 };
+  }).sort((a,b) => a.label.localeCompare(b.label));
+  return {
+    // Plus récentes d'abord pour l'affichage.
+    entries: [...scoreHistory].reverse(),
+    totalsByName, winnersByRound, superWinner, bestByCategory,
+    // Limite anti-perte : mémoire serveur seulement.
+    persistence: 'memory-only'
+  };
+}
+
+function cleanHistoryText(v, max=500) { return String(v == null ? '' : v).slice(0, max); }
+function sanitizeScoreHistoryEntries(raw) {
+  if (!Array.isArray(raw)) return null;
+  const entries = [];
+  for (const e of raw.slice(0, 200)) {
+    if (!e || typeof e !== 'object') continue;
+    const code = String(e.code || '').toUpperCase();
+    if (!/^[A-Z]{4}$/.test(code)) continue;
+    const rankings = (Array.isArray(e.rankings) ? e.rankings : []).slice(0, 30)
+      .filter(r => r && cleanHistoryText(r.name, 24).trim())
+      .map(r => ({
+        name: cleanHistoryText(r.name, 24),
+        score: Math.max(0, Math.min(1000000, Math.round(Number(r.score) || 0))),
+        themePoints: Object.fromEntries(Object.entries(r.themePoints || {}).slice(0, 20)
+          .map(([k,v]) => [cleanHistoryText(k, 40), Math.max(-1000000, Math.min(1000000, Math.round(Number(v) || 0)))]))
+      }));
+    if (!rankings.length) continue;
+    const recap = (Array.isArray(e.recap) ? e.recap : []).slice(0, 200).map(q => ({
+      number: Math.max(1, Math.min(500, Math.round(Number(q && q.number) || 1))),
+      category: cleanHistoryText(q && q.category, 80), themeId: cleanHistoryText(q && q.themeId, 40),
+      themeLabel: cleanHistoryText(q && q.themeLabel, 80), question: cleanHistoryText(q && q.question, 1000),
+      choices: (Array.isArray(q && q.choices) ? q.choices : []).slice(0, 8).map(c => cleanHistoryText(c, 300)),
+      answer: Math.max(0, Math.min(7, Math.round(Number(q && q.answer) || 0))),
+      answerText: cleanHistoryText(q && q.answerText, 300),
+      explanation: cleanHistoryText(q && q.explanation, 2000),
+      detail: q && q.detail ? cleanHistoryText(q.detail, 4000) : null,
+      source: q && q.source && /^https:\/\//.test(String(q.source.url || ''))
+        ? { label: cleanHistoryText(q.source.label, 120), url: cleanHistoryText(q.source.url, 500) } : null,
+      steals: (Array.isArray(q && q.steals) ? q.steals : []).slice(0, 30).map(st => ({
+        thiefName: cleanHistoryText(st && st.thiefName, 24), targetName: cleanHistoryText(st && st.targetName, 24),
+        amount: Math.max(0, Math.round(Number(st && st.amount) || 0)), success: !!(st && st.success) })),
+      family: q && q.family ? {
+        subjectName: cleanHistoryText(q.family.subjectName, 40), relation: q.family.relation ? cleanHistoryText(q.family.relation, 120) : null,
+        respondentName: cleanHistoryText(q.family.respondentName, 24), proxy: !!q.family.proxy,
+        proxyLabel: q.family.proxyLabel ? cleanHistoryText(q.family.proxyLabel, 80) : null,
+        trueAnswer: cleanHistoryText(q.family.trueAnswer, 200) } : null,
+      results: (Array.isArray(q && q.results) ? q.results : []).slice(0, 30).map(r => ({
+        name: cleanHistoryText(r && r.name, 24), choice: r && r.choice === null ? null : Math.max(0, Math.min(7, Math.round(Number(r && r.choice) || 0))),
+        choiceText: r && r.choiceText ? cleanHistoryText(r.choiceText, 300) : null,
+        correct: !!(r && r.correct), gained: Math.round(Number(r && r.gained) || 0),
+        baseGained: Math.round(Number(r && r.baseGained) || 0),
+        stolenAmount: Math.round(Number(r && r.stolenAmount) || 0), lootAmount: Math.round(Number(r && r.lootAmount) || 0),
+        blocked: !!(r && r.blocked), blockedByName: r && r.blockedByName ? cleanHistoryText(r.blockedByName, 24) : null,
+        doubled: !!(r && r.doubled), familyRespondent: !!(r && r.familyRespondent) }))
+    }));
+    const finishedAt = Number(e.finishedAt) > 0 ? Number(e.finishedAt) : Date.now();
+    entries.push({
+      id: code + '-' + Math.max(1, Math.round(Number(e.number) || 1)) + '-' + finishedAt,
+      code, number: Math.max(1, Math.min(500, Math.round(Number(e.number) || 1))), finishedAt,
+      themes: (Array.isArray(e.themes) ? e.themes : []).slice(0, 20).map(t => ({
+        id: cleanHistoryText(t && t.id, 40), label: cleanHistoryText(t && t.label, 80), icon: cleanHistoryText(t && t.icon, 8) || '❓' })),
+      count: Math.max(0, Math.min(500, Math.round(Number(e.count) || recap.length))),
+      players: rankings.map(r => r.name), rankings, recap
+    });
+  }
+  entries.sort((a,b) => a.finishedAt - b.finishedAt);
+  return entries;
+}
+function restoreScoreHistory(rawEntries) {
+  const entries = sanitizeScoreHistoryEntries(rawEntries);
+  if (!entries) return null;
+  scoreHistory.length = 0;
+  scoreHistory.push(...entries);
+  // Resynchroniser les parties encore présentes sur le serveur.
+  for (const g of games.values()) {
+    g.history = entries.filter(e => e.code === g.code);
+    for (const p of g.players.values()) {
+      p.eveningTotal = 0; p.eveningThemePoints = {}; p.roundsPlayed = 0;
+      for (const entry of g.history) {
+        const r = entry.rankings.find(x => x.name === p.name);
+        if (!r) continue;
+        p.eveningTotal += r.score || 0; p.roundsPlayed += 1;
+        for (const [tid, pts] of Object.entries(r.themePoints || {}))
+          p.eveningThemePoints[tid] = (p.eveningThemePoints[tid] || 0) + pts;
+      }
+    }
+    broadcast(g);
+  }
+  broadcastGamesList();
+  return entries;
 }
 function gamesListState() {
   const order = { waiting: 0, playing: 1, finished: 2 };
@@ -438,6 +600,7 @@ function gamesListState() {
     games: [...games.values()].map(gameSummary)
       .sort((a, b) => order[a.status] - order[b.status] || (b.createdAt || 0) - (a.createdAt || 0)),
     availableThemes: THEMES.map(themeMeta),
+    scoreHistory: scoreHistoryState(),
     serverNow: Date.now()
   };
 }
@@ -475,7 +638,12 @@ function recordRound(game) {
     for (const [tid, pts] of Object.entries(p.roundThemePoints)) p.eveningThemePoints[tid] = (p.eveningThemePoints[tid] || 0) + pts;
   }
   const roundNumber = game.history.length + 1;
-  game.history.push({ number: roundNumber, themes: game.roundThemes, count: game.questions.length, rankings, recap: [...(game.roundRecap || [])] });
+  const finishedAt = Date.now();
+  const entry = { id: game.code + '-' + roundNumber + '-' + finishedAt, code: game.code,
+    number: roundNumber, finishedAt, themes: game.roundThemes, count: game.questions.length,
+    players: rankings.map(p => p.name), rankings, recap: [...(game.roundRecap || [])] };
+  game.history.push(entry);
+  scoreHistory.push(entry);
   // Lot mystère : le ou les gagnants ex æquo de CETTE manche, et eux seuls.
   const bestScore = rankings.length ? rankings[0].score : null;
   game.prize = rankings.length ? {
@@ -515,7 +683,7 @@ function publicState(game, me) {
       // Lot mystère : présent uniquement dans l'état du/des gagnant(s).
       prize: prizeStateFor(game, me) } : null,
     notice: game.notice || null,
-    evening: eveningState(game), currentRound: game.history.length + 1,
+    evening: eveningState(game), scoreHistory: scoreHistoryState(), currentRound: game.history.length + 1,
     blockedIds: [...game.blockedNow],
     blockedDetails: [...game.blockChallenges.entries()].map(([targetId, ch]) => ({
       targetId, targetName: (game.players.get(targetId) || {}).name || 'Joueur',
@@ -593,16 +761,43 @@ function prepareQuestions(game) {
     // par les nombreuses questions en direct. Rythme : 1 anecdote, 2 direct,
     // et les questions en direct tournent entre les personnes présentes.
     const fixed = shuffle(t.questions).sort((a, b) => tier(a) - tier(b));
-    const bySubject = new Map();
+    // Répartition strictement égale des questions DIRECTES entre les joueurs
+    // concernés présents, comptés par répondant : Clara répondant aussi pour
+    // Alycia, ou Kevin pour Aphrodite, ne reçoit pas une part double.
+    // L'ordre est tournant (un tour complet avant qu'un répondant revienne),
+    // donc tout préfixe du paquet a des compteurs qui diffèrent d'au plus 1 :
+    // 10 questions directes et 5 répondants = exactement 2 chacun.
+    // Le point de départ tourne d'une manche à l'autre pour le reste éventuel.
+    // Les anecdotes fixes restent séparées et ne comptent pas dans ce partage.
+    const byRespondent = new Map();
     for (const q of familyLiveCandidates(game)) {
-      if (!bySubject.has(q.live.subjectName)) bySubject.set(q.live.subjectName, []);
-      bySubject.get(q.live.subjectName).push(q);
+      if (!byRespondent.has(q.live.respondentId)) byRespondent.set(q.live.respondentId, []);
+      byRespondent.get(q.live.respondentId).push(q);
     }
-    const subjectDecks = shuffle([...bySubject.values()].map(deck =>
-      shuffle(deck).sort((a, b) => tier(a) - tier(b))));
+    const playerOrder = new Map([...game.players.keys()].map((pid, i) => [pid, i]));
+    const respondentIds = [...byRespondent.keys()]
+      .sort((a, b) => (playerOrder.get(a) ?? 999) - (playerOrder.get(b) ?? 999));
+    const rotation = respondentIds.length
+      ? ((game.familyLiveRotation || 0) % respondentIds.length + respondentIds.length) % respondentIds.length : 0;
+    const orderedRespondents = respondentIds.slice(rotation).concat(respondentIds.slice(0, rotation));
+    const respondentDecks = orderedRespondents.map(rid => {
+      // Dans la part d'un répondant, alterner ses sujets (lui-même puis la
+      // personne pour qui il répond, par exemple Clara puis Alycia).
+      const bySubject = new Map();
+      for (const q of byRespondent.get(rid)) {
+        if (!bySubject.has(q.live.personId)) bySubject.set(q.live.personId, []);
+        bySubject.get(q.live.personId).push(q);
+      }
+      const subjectDecks = [...bySubject.values()].map(deck =>
+        shuffle(deck).sort((a, b) => tier(a) - tier(b)));
+      const deck = [];
+      for (let round = 0; subjectDecks.some(d => d.length > round); round++)
+        for (const subjectDeck of subjectDecks) if (subjectDeck[round]) deck.push(subjectDeck[round]);
+      return deck;
+    });
     const live = [];
-    for (let round = 0; subjectDecks.some(d => d.length > round); round++)
-      for (const deck of subjectDecks) if (deck[round]) live.push(deck[round]);
+    for (let round = 0; respondentDecks.some(d => d.length > round); round++)
+      for (const deck of respondentDecks) if (deck[round]) live.push(deck[round]);
     const merged = [];
     let fi = 0, li = 0;
     while (fi < fixed.length || li < live.length) {
@@ -610,7 +805,10 @@ function prepareQuestions(game) {
       for (let k = 0; k < 2 && li < live.length; k++) merged.push(live[li++]);
       if (fi >= fixed.length) while (li < live.length) merged.push(live[li++]);
     }
-    return merged.sort((a,b)=>tier(a)-tier(b)); // stable: rythme conservé à palier égal, anti-répétition prioritaire
+    // Pas de tri global par palier ici : il casserait le partage égal et
+    // l'ordre tournant. L'anti-répétition est déjà appliquée dans chaque
+    // paquet (anecdotes, et sujets de chaque répondant).
+    return merged;
   });
   const picked = [];
   let round = 0;
@@ -621,7 +819,15 @@ function prepareQuestions(game) {
     }
     round++;
   }
-  game.questions = shuffle(picked).map(q => {
+  // Mélange général, mais les questions directes gardent entre elles leur
+  // ordre tournant : chacun est concerné à tour de rôle, jamais deux fois
+  // de suite tant que tous les répondants présents n'ont pas eu leur tour.
+  const orderedLive = picked.filter(q => q.live);
+  const livePickedCount = orderedLive.length;
+  if (livePickedCount) game.familyLiveRotation = (game.familyLiveRotation || 0) + livePickedCount;
+  let liveCursor = 0;
+  const orderedPicked = shuffle(picked).map(q => q.live ? orderedLive[liveCursor++] : q);
+  game.questions = orderedPicked.map(q => {
     if (q.live) return { qid:q.qid, category:q.category, themeId:q.themeId, themeLabel:q.themeLabel,
       question:q.question, choices:[], answer:-1, explanation:'', detail:null, source:null,
       notes:null, tempo:null, duration:null, audio:null, live:{ ...q.live, status:'waiting', trueAnswer:null } };
@@ -827,7 +1033,7 @@ function json(res, status, obj) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = '';
-    req.on('data', c => { data += c; if (data.length > 20000) req.destroy(); });
+    req.on('data', c => { data += c; if (data.length > 2000000) req.destroy(); });
     req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(e); } });
     req.on('error', reject);
   });
@@ -900,7 +1106,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': fs.statSync(full).size, 'Cache-Control': 'public, max-age=86400' });
       return fs.createReadStream(full).pipe(res);
     }
-    if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, games: games.size, questions: ALL_QUESTIONS.length, fixedQuestions: ALL_QUESTIONS.length, familyLiveTemplates: FAMILY_LIVE_TEMPLATES.length, familyPeople: FAMILY_PEOPLE.map(p=>p.name), themes: THEMES.map(themeMeta) });
+    if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, games: games.size, questions: ALL_QUESTIONS.length, fixedQuestions: ALL_QUESTIONS.length, familyLiveTemplates: FAMILY_LIVE_TEMPLATES.length, familyDynamic: true, familySpecialSubjects: FAMILY_SPECIAL_SUBJECTS.map(p=>p.name), themes: THEMES.map(themeMeta) });
 
     if (req.method === 'GET' && url.pathname === '/api/invite') {
       // Lien d'invitation : permet à la page de savoir si la partie existe et
@@ -955,6 +1161,29 @@ const server = http.createServer(async (req, res) => {
         const { game, player } = makeGame(body.name, { duration: body.duration, count: body.count, themes: body.themes, deviceId: body.deviceId, adminCreated: true });
         broadcastGamesList();
         return json(res, 200, { code: game.code, playerId: player.id, token: player.token, admin: true, state: publicState(game, player) });
+      }
+      if (url.pathname === '/api/admin/reset-evening') {
+        // Reset soirée global (admin, sans mot de passe pour l'instant) :
+        // historique toutes parties + cumuls de chaque partie.
+        scoreHistory.length = 0;
+        for (const g of games.values()) {
+          g.history = [];
+          for (const p of g.players.values()) { p.eveningTotal = 0; p.eveningThemePoints = {}; p.roundsPlayed = 0; }
+          g.notice = '🧹 Historique et cumul de soirée remis à zéro par l\'administrateur.';
+          broadcast(g);
+        }
+        broadcastGamesList();
+        return json(res, 200, { ok: true, scoreHistory: scoreHistoryState() });
+      }
+      if (url.pathname === '/api/admin/restore-evening') {
+        // Réinjection de la sauvegarde navigateur admin après un sommeil /
+        // redémarrage Render : historique et palmarès seulement (les parties
+        // et joueurs en cours, eux, ne survivent pas au redémarrage).
+        const raw = body.scoreHistory && Array.isArray(body.scoreHistory.entries)
+          ? body.scoreHistory.entries : body.entries;
+        const restored = restoreScoreHistory(raw);
+        if (!restored) return json(res, 400, { error: 'Sauvegarde illisible : JSON du palmarès attendu.' });
+        return json(res, 200, { ok: true, restored: restored.length, scoreHistory: scoreHistoryState() });
       }
       if (url.pathname.startsWith('/api/admin/')) {
         const adminGame = games.get(String(body.code || '').toUpperCase());
@@ -1031,7 +1260,7 @@ const server = http.createServer(async (req, res) => {
         q.choices = built.choices; q.answer = built.answer; q.live.trueAnswer = built.trueAnswer;
         q.live.status = 'ready'; q.live.submittedAt = Date.now();
         q.explanation = 'La vraie réponse a été donnée en direct par ' + q.live.respondentName +
-          (q.live.proxy ? ' pour ' + q.live.subjectName + ' (' + q.live.relation + ')' : ' (' + q.live.subjectName + ', ' + q.live.relation + ')') +
+          (q.live.proxy ? ' pour ' + q.live.subjectName + (q.live.relation ? ' (' + q.live.relation + ')' : '') : '') +
           ' : ' + built.trueAnswer + '. ' + q.live.respondentName + ' ne marquait pas de point sur cette question.';
         q.detail = 'Questionnaire famille en direct : les autres joueurs étaient bloqués en attente pendant que ' +
           q.live.respondentName + ' saisissait la vraie réponse. Le jeu a ensuite généré trois fausses réponses plausibles, mélangées avec la vraie.';
@@ -1209,7 +1438,14 @@ const server = http.createServer(async (req, res) => {
       }
       if (url.pathname === '/api/next') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut continuer" });
-        next(game); return json(res, 200, { ok: true });
+        if (game.phase === 'family-waiting') {
+          const waitingQ = currentFamilyLive(game);
+          return json(res, 409, { error: 'Question famille en attente : ' +
+            (waitingQ ? waitingQ.live.respondentName : 'la personne concernée') +
+            ' doit d’abord valider sa vraie réponse. Les autres joueurs sont bloqués et le minuteur n’a pas démarré.' });
+        }
+        if (game.phase !== 'reveal') return json(res, 409, { error: 'Question suivante possible seulement après la révélation.' });
+        next(game); return json(res, 200, { ok: true, phase: game.phase });
       }
       if (url.pathname === '/api/stop') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut arrêter la partie" });
@@ -1219,7 +1455,9 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/reset-evening') {
         if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut remettre les compteurs de soirée à zéro" });
         if (game.phase !== 'lobby' && game.phase !== 'finished') return json(res, 409, { error: 'Remise à zéro de la soirée possible uniquement dans le lobby ou au podium' });
-        game.history = []; game.seenQids = new Set(); game.lastRoundQids = new Set(); game.currentRoundQids = new Set();
+        game.history = [];
+        for (let i = scoreHistory.length - 1; i >= 0; i--) if (scoreHistory[i].code === game.code) scoreHistory.splice(i, 1);
+        game.seenQids = new Set(); game.lastRoundQids = new Set(); game.currentRoundQids = new Set();
         for (const p of game.players.values()) { p.eveningTotal = 0; p.eveningThemePoints = {}; p.roundsPlayed = 0; }
         game.notice = '🧹 Compteurs de soirée remis à zéro par l\'hôte.';
         broadcast(game);
