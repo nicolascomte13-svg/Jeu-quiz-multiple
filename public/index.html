@@ -122,7 +122,12 @@ const app=document.getElementById('app');
     show('<div class="installTitle">📲 Installer le Quiz de Noël sur votre iPhone</div><ol><li>Ouvrez cette page dans <b>Safari</b> (pas dans une autre application).</li><li>Touchez le bouton <b>Partager</b> ⬆️ en bas de l\'écran.</li><li>Choisissez <b>« Sur l\'écran d\'accueil »</b>, puis <b>Ajouter</b>.</li></ol><p class="small" style="margin:4px 0 0">Le jeu s\'ouvrira ensuite en plein écran depuis l\'icône d\'Alycia, comme une vraie application.</p>');
   }
   if('serviceWorker' in navigator){
-    window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=2').then(r=>r.update()).catch(()=>{});});
+    window.addEventListener('load',()=>{
+      navigator.serviceWorker.register('/sw.js?v=3').then(r=>r.update()).catch(()=>{});
+      // Ancien service worker remplacé : recharger une fois pour ne pas rester
+      // sur une vieille page (bug photo invité du 23/12).
+      if(navigator.serviceWorker.controller){let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;try{if(sessionStorage.getItem('quizNoelSwReload')==='3')return;sessionStorage.setItem('quizNoelSwReload','3');}catch(_){}location.reload();});}
+    });
   }
 })();
 // Session de CET onglet d'abord (sessionStorage) : deux onglets peuvent être
@@ -182,7 +187,7 @@ const familyBanner=()=>`<div class="familyBanner" aria-label="Photos libres de N
 const familyThumb=seed=>{const p=christmasPhotoFile(seed);return `<img class="qPhoto" src="/photos-libres/${p.file}?v=1" alt="${p.alt}" title="${p.credit}" loading="lazy">`;};
 const questionImageHtml=q=>{
   if(!q||!q.image)return '';
-  const src=q.imageUrl||('/questions/'+encodeURIComponent(q.image)+'?v=2');
+  const src=q.imageUrl||('/questions/'+encodeURIComponent(q.image)+'?v=3');
   const safeSrc=esc(src);
   return `<figure class="questionFigure"><a href="${safeSrc}" target="_blank" rel="noopener noreferrer" title="Ouvrir la photo en plein écran"><img class="questionImage" src="${safeSrc}" alt="${esc(q.imageAlt||'Photo de la question')}" loading="eager" decoding="async" fetchpriority="high" onerror="if(!this.dataset.retry){this.dataset.retry='1';this.src='${safeSrc}${src.includes('?')?'&':'?'}retry='+Date.now();}else{this.style.display='none';this.closest('figure').querySelector('.questionImageError').style.display='block';}"></a><p class="msg err questionImageError" style="display:none">📸 La photo n’a pas pu se charger sur ce téléphone. <a href="${safeSrc}" target="_blank" rel="noopener noreferrer">Touchez ici pour l’ouvrir directement</a>, puis revenez au jeu.</p><figcaption class="small questionImageHint">📸 Photo de la question — touchez-la pour l’agrandir.</figcaption></figure>`;
 };
@@ -951,6 +956,15 @@ function wirePrize(me){
 }
 function render(){
   clearInterval(timerInt);
+  // Ne pas recréer la photo de question à chaque état reçu : sur un téléphone
+  // invité lent, l'image repartait de zéro et restait invisible. On réinjecte
+  // le nœud déjà chargé si c'est la même photo.
+  const prevQImg=document.querySelector('.questionImage');
+  if(prevQImg&&prevQImg.complete&&prevQImg.naturalWidth>0){
+    const prevSrc=prevQImg.getAttribute('src');
+    setTimeout(()=>{const img=document.querySelector('.questionImage');
+      if(img&&img!==prevQImg&&img.getAttribute('src')===prevSrc)img.replaceWith(prevQImg);},0);
+  }
   if(!state||!state.me)return home();
   const me=state.me;
   if(state.phase!=='finished'){prizeOpenKey=null;prizeDraft='';prizeFeedback='';prizeCelebratedKey=null;}
