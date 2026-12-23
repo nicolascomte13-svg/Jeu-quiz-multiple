@@ -580,6 +580,7 @@ function sanitizeScoreHistoryEntries(raw) {
       answerText: cleanHistoryText(q && q.answerText, 300),
       explanation: cleanHistoryText(q && q.explanation, 2000),
       image: q && /^[A-Za-z0-9._-]+\.jpe?g$/i.test(String(q.image || '')) ? String(q.image) : null,
+      imageUrl: q && /^[A-Za-z0-9._-]+\.jpe?g$/i.test(String(q.image || '')) ? '/questions/' + encodeURIComponent(String(q.image)) + '?v=2' : null,
       imageAlt: q && q.imageAlt ? cleanHistoryText(q.imageAlt, 200) : null,
       detail: q && q.detail ? cleanHistoryText(q.detail, 4000) : null,
       source: q && q.source && /^https:\/\//.test(String(q.source.url || ''))
@@ -768,7 +769,7 @@ function publicState(game, me) {
       // Blind test : notes synthétisées (domaine public) et/ou fichier audio personnel.
       // Jamais la bonne réponse ni l'explication avant la révélation.
       notes: q.notes || null, tempo: q.tempo || null, audio: q.audio || null,
-      image: q.image || null, imageAlt: q.imageAlt || null } : null,
+      image: q.image || null, imageUrl: q.image ? '/questions/' + encodeURIComponent(path.basename(String(q.image))) + '?v=2' : null, imageAlt: q.imageAlt || null } : null,
     recapCount: game.phase === 'finished' ? (((game.history[game.history.length-1]||{}).recap || game.roundRecap || []).length) : 0,
     reveal: game.phase === 'reveal' || game.phase === 'finished' ? game.lastReveal : null
   };
@@ -1049,7 +1050,7 @@ function reveal(game) {
     number: game.qIndex + 1, category: q.category, themeId: q.themeId, themeLabel: q.themeLabel,
     question: q.question, choices: q.choices, answer: q.answer, answerText: q.choices[q.answer],
     explanation: q.explanation, detail: q.detail || null, source: q.source || null, steals,
-    image: q.image || null, imageAlt: q.imageAlt || null,
+    image: q.image || null, imageUrl: q.image ? '/questions/' + encodeURIComponent(path.basename(String(q.image))) + '?v=2' : null, imageAlt: q.imageAlt || null,
     family: familyRevealInfo(q),
     results: results.map(r => ({ ...r, choiceText: r.choice === null ? null : q.choices[r.choice] }))
   });
@@ -1208,6 +1209,14 @@ const server = http.createServer(async (req, res) => {
       const file = path.basename(decodeURIComponent(url.pathname.slice('/famille/'.length)));
       const full = path.join(ROOT, 'public', 'famille', file);
       if (!/\.jpe?g$/i.test(file) || !fs.existsSync(full)) return json(req, res, 404, { error: 'Photo introuvable' });
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': fs.statSync(full).size, 'Cache-Control': 'public, max-age=86400' });
+      return fs.createReadStream(full).pipe(res);
+    }
+    if (req.method === 'GET' && url.pathname.startsWith('/photos-libres/')) {
+      // Décoration Noël uniquement : images libres créditées, JPEG seul.
+      const file = path.basename(decodeURIComponent(url.pathname.slice('/photos-libres/'.length)));
+      const full = path.join(ROOT, 'public', 'photos-libres', file);
+      if (!/\.jpe?g$/i.test(file) || !fs.existsSync(full)) return json(req, res, 404, { error: 'Photo libre introuvable' });
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': fs.statSync(full).size, 'Cache-Control': 'public, max-age=86400' });
       return fs.createReadStream(full).pipe(res);
     }
