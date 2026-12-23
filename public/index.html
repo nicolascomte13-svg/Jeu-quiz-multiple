@@ -83,7 +83,7 @@ a{color:#166534;font-weight:700}
 @media(prefers-reduced-motion:reduce){.prizeCard h2,.prizeTrophy,.prizeSuccess,.confettiLayer i{animation:none}.confettiLayer{display:none}}
 </style></head><body><main>
 <h1>🎄 Quiz de Noël de la famille</h1>
-<div class="sub">Avec Alycia et toute la famille en photos 📸<br>Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël, blind test musical et Questionnaire famille 👨‍👩‍👧<br>30 secondes par question (12 secondes pour Vrai ou faux !), jokers : doubler, 50/50, bloquer ×2 (10 premières secondes, photo 8 s puis mini-question pour se débloquer), 🥷 voleur de points secret</div>
+<div class="sub">Avec Alycia et toute la famille en photos 📸<br>Politique, lois du quotidien, technique du Sud, histoire de Provence, Noël, blind test musical, Culture / grandes idées 🧠 et Questionnaire famille 👨‍👩‍👧<br>30 secondes par question (12 secondes pour Vrai ou faux !), jokers : doubler, 50/50, bloquer ×2 (10 premières secondes, photo 8 s puis mini-question pour se débloquer), 🥷 voleur de points secret</div>
 <div id="installBox" role="region" aria-label="Installer l'application"></div>
 <div id="app"></div>
 </main>
@@ -126,6 +126,7 @@ const app=document.getElementById('app');
 // Session de CET onglet d'abord (sessionStorage) : deux onglets peuvent être
 // dans deux parties séparées sans se voler l'écran. localStorage = dernière
 // partie connue de l'appareil, pour reprendre en rouvrant le lien.
+let lastStateSignature='';
 let session=null; try{session=JSON.parse(sessionStorage.getItem('quizNoelTab')||localStorage.getItem('quizNoel')||'null')}catch(_){}
 // Identité persistante de l'appareil/navigateur : même téléphone, même navigateur,
 // nouvel onglet ou retour par le lien = même joueur, jamais un doublon.
@@ -208,7 +209,7 @@ function connect(){
   if(gamesEs){gamesEs.close();gamesEs=null;}
   if(es)es.close();
   es=new EventSource(`/events?code=${session.code}&playerId=${session.playerId}&token=${session.token}`);
-  es.onmessage=e=>{state=JSON.parse(e.data);if(state.scoreHistory)saveScoreHistoryBackup(state.scoreHistory);render();};
+  es.onmessage=e=>{const next=JSON.parse(e.data);const sig=JSON.stringify({...next,serverNow:0});if(sig===lastStateSignature)return;lastStateSignature=sig;state=next;render();};
   es.onerror=async()=>{/* EventSource reconnecte tout seul ; si l'hôte nous a retirés ou si la partie a disparu, on le dit clairement */
     if(!session||connect._checking)return; connect._checking=true;
     try{await api('/api/join',{code:session.code,name:storedName||'Reconnexion',probe:true});}
@@ -279,9 +280,25 @@ document.addEventListener('click',async e=>{
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   }
 });
+let fullHistory=null, fullHistoryVersion=-1, fullHistoryLoading=null, lastBackupSignature='';
+function fullEntryFor(entry){
+  if(!entry||!fullHistory||fullHistoryVersion!==((state&&state.scoreHistory&&state.scoreHistory.version)??(scoreHistoryData&&scoreHistoryData.version)))return null;
+  return (fullHistory.entries||[]).find(e=>e.id===entry.id)||null;
+}
+function ensureFullHistory(version){
+  if(version==null||version===fullHistoryVersion||fullHistoryLoading===version)return;
+  fullHistoryLoading=version;
+  fetch('/api/history').then(r=>r.json()).then(d=>{
+    if(d.scoreHistory&&d.scoreHistory.version===version){
+      fullHistory=d.scoreHistory; fullHistoryVersion=version; currentScoreHistory=fullHistory;
+      saveScoreHistoryBackup(fullHistory);
+      if(listScreen)renderGamesList(); else if(state&&(state.phase==='lobby'||state.phase==='finished'))render(true);
+    }
+  }).catch(()=>{}).finally(()=>{if(fullHistoryLoading===version)fullHistoryLoading=null;});
+}
 function scoreHistoryHtml(hist,admin){
   if(!hist||!Array.isArray(hist.entries)||!hist.entries.length)return '';
-  currentScoreHistory=hist;
+  if(fullHistory&&hist.version===fullHistoryVersion)currentScoreHistory=fullHistory; else {currentScoreHistory=hist; ensureFullHistory(hist.version);}
   const medals=['🥇','🥈','🥉'];
   let h=`<section class="gameCard finished"><div class="gameHead"><div><div class="gameCode">🏆 Palmarès de la soirée</div>
   <div class="small">Scores gardés côté serveur pour <b>toutes les parties et manches terminées de la soirée</b>. Le <b>score de manche</b> est celui d'une seule manche ; le <b>cumul soirée</b> additionne toutes les manches du même prénom, toutes parties confondues.</div></div></div>`;
@@ -300,7 +317,7 @@ function scoreHistoryHtml(hist,admin){
     <p class="small"><b>Joueurs :</b> ${(e.players||[]).map(esc).join(', ')}</p>
     <p style="margin:8px 0 2px"><b>🏆 Podium — score de cette manche uniquement</b></p>
     <ol class="players podium">${(e.rankings||[]).map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts (manche)</b></li>`).join('')}</ol>
-    ${recapHtml(e.recap,'📚 Détail des questions — partie '+e.code+', manche '+e.number)}
+    ${recapHtml((fullEntryFor(e)||{}).recap,'📚 Détail des questions — partie '+e.code+', manche '+e.number)}
     </div></details>`;
   }
   h+=`<div class="msg">⚠️ <b>Anti-perte :</b> l'historique et le palmarès vivent dans la mémoire du serveur. Si Render s'endort ou redémarre (offre gratuite, environ 15 minutes sans visite), ils seront perdus. Le navigateur administrateur en garde une copie automatique restaurable ci-dessous ; copiez ou téléchargez aussi le palmarès avant une longue pause et en fin de soirée.</div>
@@ -322,6 +339,12 @@ function scoreHistoryHtml(hist,admin){
 const SCORE_BACKUP_KEY='quizNoelScoreHistoryBackup';
 function saveScoreHistoryBackup(hist){
   if(!adminMode||!hist||!Array.isArray(hist.entries)||!hist.entries.length)return;
+  // Ne jamais réécrire des centaines de Ko dans localStorage à chaque
+  // événement SSE : seulement quand l'historique complet change vraiment.
+  if(!hist.entries.some(e=>Array.isArray(e.recap)))return;
+  const sig=hist.version+':'+hist.entries.length+':'+(hist.entries[0]&&hist.entries[0].id);
+  if(sig===lastBackupSignature)return;
+  lastBackupSignature=sig;
   try{localStorage.setItem(SCORE_BACKUP_KEY,JSON.stringify({savedAt:Date.now(),scoreHistory:{entries:hist.entries}}));}catch(_){}
 }
 function loadScoreHistoryBackup(){
@@ -338,7 +361,7 @@ async function restoreScoreHistoryData(data){
   const entries=Array.isArray(data)?data:(data&&data.scoreHistory&&data.scoreHistory.entries)||(data&&data.entries);
   if(!Array.isArray(entries)||!entries.length)throw new Error('Aucune manche trouvée dans cette sauvegarde.');
   const d=await api('/api/admin/restore-evening',{scoreHistory:{entries}});
-  if(d.scoreHistory){scoreHistoryData=d.scoreHistory;currentScoreHistory=d.scoreHistory;saveScoreHistoryBackup(d.scoreHistory);}
+  if(d.scoreHistory){scoreHistoryData=d.scoreHistory;currentScoreHistory=d.scoreHistory;fullHistory=d.scoreHistory;fullHistoryVersion=d.scoreHistory.version;lastBackupSignature='';saveScoreHistoryBackup(d.scoreHistory);}
   await refreshGamesList();
   return d;
 }
@@ -427,7 +450,7 @@ function gameCardHtml(g,admin){
   }else{
     actions=`<div class="msg ok"><b>🏆 Podium — score de cette manche uniquement</b><ol class="players podium">${(g.podium||g.players||[]).map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol></div>
       <p class="small">Partie terminée : inscription fermée. L'administrateur peut rouvrir le lobby ou démarrer la manche suivante.</p>
-      ${recapHtml(g.recap)}
+      ${recapHtml(((fullHistory&&fullHistoryVersion===(scoreHistoryData&&scoreHistoryData.version)?(fullHistory.entries||[]).find(e=>e.code===g.code):null)||{}).recap)}
       <button type="button" class="secondary" data-resume-game="${esc(g.code)}">↩️ Déjà inscrit sur ce téléphone ? Voir mon podium</button>`;
   }
   return `<section class="gameCard ${g.status}">
@@ -451,7 +474,7 @@ function wireAdminResetEvening(){
   b.onclick=async()=>{
     if(!confirm('Remettre l\'historique et le cumul de soirée à zéro ?\n\nToutes les parties et manches terminées, le classement cumulé par prénom et les cumuls seront effacés. Les parties elles-mêmes ne sont pas supprimées.'))return;
     const done=await adminAction('/api/admin/reset-evening',{});
-    if(done){try{localStorage.removeItem(SCORE_BACKUP_KEY);}catch(_){}scoreHistoryData=null;currentScoreHistory=null;renderGamesList();}
+    if(done){try{localStorage.removeItem(SCORE_BACKUP_KEY);}catch(_){}scoreHistoryData=null;currentScoreHistory=null;fullHistory=null;fullHistoryVersion=-1;lastBackupSignature='';renderGamesList();}
   };
 }
 function renderGamesList(){
@@ -502,11 +525,13 @@ function renderGamesList(){
     try{await navigator.clipboard.writeText(link);b.textContent='✅ Lien famille copié';}catch(_){prompt('Copiez le lien famille :',link)}
   });
 }
+let lastGamesSignature='';
 function applyGamesList(data){
+  const sig=JSON.stringify({...data,serverNow:0}); if(sig===lastGamesSignature)return; lastGamesSignature=sig;
   gamesList=Array.isArray(data.games)?data.games:[];
   availableThemes=Array.isArray(data.availableThemes)?data.availableThemes:availableThemes;
   scoreHistoryData=data.scoreHistory||scoreHistoryData;
-  saveScoreHistoryBackup(scoreHistoryData);
+  if(scoreHistoryData&&scoreHistoryData.entries&&scoreHistoryData.entries.length)ensureFullHistory(scoreHistoryData.version);
   listError='';
   renderGamesList();
 }
@@ -752,6 +777,7 @@ function recapHtml(recap,title='📚 Récapitulatif des questions et explication
 }
 function eveningHtml(){
   const ev=state.evening;
+  if(state.scoreHistory&&state.scoreHistory.entries&&state.scoreHistory.entries.length)ensureFullHistory(state.scoreHistory.version);
   const globalHist=scoreHistoryHtml(state.scoreHistory,false);
   if(!ev||!ev.rounds.length)return globalHist?`<div class="card">${globalHist}</div>`:'';
   const medals=['🥇','🥈','🥉'];
@@ -767,7 +793,7 @@ function eveningHtml(){
   h+=`<details><summary style="cursor:pointer;font-weight:700;margin-top:10px">📜 Détail des manches</summary>`;
   for(const r of [...ev.rounds].reverse()){
     h+=`<p style="margin:12px 0 2px"><b>Manche ${r.number}</b> · ${r.count} questions · ${r.themes.map(t=>t.icon+' '+esc(t.label)).join(', ')}</p>
-    <ol class="players">${r.rankings.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>${recapHtml(r.recap,'📚 Questions et explications de la manche '+r.number)}`;
+    <ol class="players">${r.rankings.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>${recapHtml((fullEntryFor(r)||{}).recap,'📚 Questions et explications de la manche '+r.number)}`;
   }
   h+='</details>'+globalHist+'</div>';
   return h;
@@ -1116,7 +1142,7 @@ function render(){
     const roundNum=state.evening&&state.evening.rounds.length?state.evening.rounds.length:state.currentRound;
     app.innerHTML=familyBanner()+prizeHtml(me)+`<div class="card"><h2 style="text-align:center">🏆 Podium de la manche ${roundNum} — score de cette manche uniquement</h2>
     <ol class="players podium">${state.players.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>
-    ${recapHtml(state.recap)}
+    ${recapHtml(((fullHistory&&fullHistoryVersion===(state.scoreHistory&&state.scoreHistory.version)?(fullHistory.entries||[]).find(e=>e.code===state.code):null)||{}).recap)}
     ${me.isHost?'<button id="again">🔄 Manche suivante (même lien, thèmes modifiables)</button>':'<div class="msg">L\'administrateur peut lancer la manche suivante, toujours sur le même lien.</div>'}
     ${resetEveningBtn()}
     <button class="secondary" id="leave">Quitter</button></div>${eveningHtml()}`;
