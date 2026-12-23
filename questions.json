@@ -8475,7 +8475,11 @@
             "Il s'est perdu dans une fête foraine"
           ],
           "answer": 1,
-          "explanation": "À 3 ans, Nicolas a traversé un grand boulevard tout seul. Anecdote racontée par Nicolas lui-même."
+          "explanation": "À 3 ans, Nicolas a traversé un grand boulevard tout seul. Anecdote racontée par Nicolas lui-même.",
+          "familySubject": "Nicolas",
+          "familySubjectAliases": [
+            "Nicolas"
+          ]
         },
         {
           "category": "Questionnaire famille",
@@ -8487,7 +8491,12 @@
             "Douce France"
           ],
           "answer": 2,
-          "explanation": "Mamie Suzette adorait chanter « Ramona » quand elle était gamine."
+          "explanation": "Mamie Suzette adorait chanter « Ramona » quand elle était gamine.",
+          "familySubject": "Suzette",
+          "familySubjectAliases": [
+            "Suzette",
+            "Mamie Suzette"
+          ]
         },
         {
           "category": "Questionnaire famille",
@@ -8499,7 +8508,11 @@
             "Il avait une queue de cheval"
           ],
           "answer": 3,
-          "explanation": "Petit, Kevin avait une queue de cheval."
+          "explanation": "Petit, Kevin avait une queue de cheval.",
+          "familySubject": "Kevin",
+          "familySubjectAliases": [
+            "Kevin"
+          ]
         },
         {
           "category": "Questionnaire famille",
@@ -8511,7 +8524,88 @@
             "2 h 31"
           ],
           "answer": 2,
-          "explanation": "Nicolas a couru le Marseille-Cassis en 1 h 43."
+          "explanation": "Nicolas a couru le Marseille-Cassis en 1 h 43.",
+          "familySubject": "Nicolas",
+          "familySubjectAliases": [
+            "Nicolas"
+          ]
+        },
+        {
+          "category": "Questionnaire famille",
+          "question": "Qui Clara accusait-elle quand, enfant, on lui prenait ses affaires ?",
+          "choices": [
+            "La souris rose",
+            "Le chat botté en pyjama",
+            "Le Père Noël en vacances",
+            "Le lutin rangeur de chaussettes"
+          ],
+          "answer": 0,
+          "explanation": "Enfant, Clara accusait la souris rose quand on lui prenait ses affaires.",
+          "detail": "Le coupable idéal de Clara enfant, quand ses affaires disparaissaient : la mystérieuse souris rose.",
+          "familySubject": "Clara",
+          "familySubjectAliases": [
+            "Clara"
+          ]
+        },
+        {
+          "category": "Questionnaire famille",
+          "question": "Combien de sujets comptes-tu dans la crèche, en comptant le petit Jésus ajouté le 25 ?",
+          "choices": [
+            "55 sujets",
+            "65 sujets",
+            "75 sujets",
+            "85 sujets"
+          ],
+          "answer": 2,
+          "explanation": "On compte 74 sujets visibles sur la photo, plus le petit Jésus ajouté le 25 : 75 sujets au total.",
+          "detail": "Le petit Jésus n’est pas encore dans la crèche sur la photo : il est ajouté le 25. Donc 74 sujets visibles + le petit Jésus = 75 sujets. Photo sans points rouges, utilisée uniquement pour ce quiz de famille.",
+          "duration": 60,
+          "image": "creche-santons.jpg",
+          "imageAlt": "Photo de la crèche de Noël sans points rouges, sujets à compter",
+          "familySubject": "Nicolas",
+          "familySubjectAliases": [
+            "Nicolas"
+          ]
+        },
+        {
+          "category": "Questionnaire famille",
+          "question": "À quoi sert cet instrument ?",
+          "choices": [
+            "Un thermomètre pour prendre la température des fesses",
+            "Un mini sabre laser pour jardin aquatique",
+            "Une sonde pH de piscine",
+            "Un stylo qui écrit sous l’eau"
+          ],
+          "answer": 2,
+          "explanation": "C’est une sonde pH de piscine : elle mesure l’acidité ou la basicité de l’eau.",
+          "detail": "La sonde se plonge dans l’eau de la piscine et envoie sa mesure à l’appareil de contrôle. Connaître le pH permet de régler le traitement de l’eau, notamment l’efficacité du chlore et le confort des baigneurs. Non, malgré sa forme très convaincante, ce n’est pas un thermomètre pour fesses !",
+          "image": "instrument-mystere.jpg",
+          "imageAlt": "Photo d’un instrument bleu tenu à la main",
+          "familySubject": "Nicolas",
+          "familySubjectAliases": [
+            "Nicolas"
+          ]
+        },
+        {
+          "category": "Questionnaire famille",
+          "question": "Quel âge a Alycia sur cette photo ?",
+          "choices": [
+            "12 mois",
+            "14 mois",
+            "16 mois",
+            "18 mois"
+          ],
+          "answer": 2,
+          "explanation": "Sur cette photo, Alycia a 16 mois.",
+          "detail": "Alycia a 16 mois sur cette photo. Clara, sa maman, et Nicolas, qui connaît aussi la réponse, ne jouent pas cette question. Photo utilisée uniquement pour ce quiz de famille.",
+          "image": "alycia-age.jpg",
+          "imageAlt": "Photo d’Alycia assise sur des marches",
+          "familySubject": "Alycia",
+          "familySubjectAliases": [
+            "Alycia",
+            "Clara",
+            "Nicolas"
+          ]
         }
       ]
     }

@@ -361,6 +361,36 @@ function currentFamilyLive(game) {
   const q = game && game.questions ? game.questions[game.qIndex] : null;
   return q && q.live ? q : null;
 }
+// Anecdotes fixes : la personne dont parle l'anecdote (Nicolas, Suzette,
+// Kevin, Clara…) est concernée exactement comme le répondant d'une question
+// en direct : elle ne répond pas, n'utilise pas de joker, ne peut être ni
+// bloquée ni volée sur cette question, et marque 0 point dessus. Les autres
+// joueurs jouent normalement. Identification par le prénom saisi, accents,
+// casse et suffixe « (2) » ignorés ; alias acceptés (Mamie Suzette).
+function familyAnecdoteConcernedPlayers(game, q) {
+  if (!game || !q || q.themeId !== FAMILY_THEME_ID || !q.familySubject) return [];
+  const aliases = new Set([q.familySubject, ...(Array.isArray(q.familySubjectAliases) ? q.familySubjectAliases : [])]
+    .map(normalizeFamilyName).filter(Boolean));
+  return [...game.players.values()].filter(player => aliases.has(normalizeFamilyName(player.name)));
+}
+function currentFamilyConcernedIds(game) {
+  const q = game && game.questions ? game.questions[game.qIndex] : null;
+  if (!q) return new Set();
+  const ids = new Set(q.familyAnecdote && Array.isArray(q.familyAnecdote.concernedIds) ? q.familyAnecdote.concernedIds : []);
+  if (q.live && q.live.respondentId) ids.add(q.live.respondentId);
+  return ids;
+}
+function isFamilyConcerned(game, playerId) {
+  return !!playerId && currentFamilyConcernedIds(game).has(playerId);
+}
+function familyRevealInfo(q) {
+  if (q.live) return { subjectName:q.live.subjectName, relation:q.live.relation, respondentName:q.live.respondentName,
+    proxy:!!q.live.proxy, proxyLabel:q.live.proxyLabel || null, trueAnswer:q.live.trueAnswer, anecdote:false };
+  if (q.familyAnecdote) return { subjectName:q.familyAnecdote.subjectName, relation:null,
+    respondentName:(q.familyAnecdote.concernedNames || []).join(', '), proxy:false, proxyLabel:null,
+    trueAnswer:q.choices[q.answer], anecdote:true };
+  return null;
+}
 
 function cleanDeviceId(v) { const d=String(v||'').trim(); return /^[A-Za-z0-9_-]{16,80}$/.test(d)?d:null; }
 function uniqueDisplayName(game,name,deviceId) {
@@ -549,6 +579,8 @@ function sanitizeScoreHistoryEntries(raw) {
       answer: Math.max(0, Math.min(7, Math.round(Number(q && q.answer) || 0))),
       answerText: cleanHistoryText(q && q.answerText, 300),
       explanation: cleanHistoryText(q && q.explanation, 2000),
+      image: q && /^[A-Za-z0-9._-]+\.jpe?g$/i.test(String(q.image || '')) ? String(q.image) : null,
+      imageAlt: q && q.imageAlt ? cleanHistoryText(q.imageAlt, 200) : null,
       detail: q && q.detail ? cleanHistoryText(q.detail, 4000) : null,
       source: q && q.source && /^https:\/\//.test(String(q.source.url || ''))
         ? { label: cleanHistoryText(q.source.label, 120), url: cleanHistoryText(q.source.url, 500) } : null,
@@ -559,7 +591,7 @@ function sanitizeScoreHistoryEntries(raw) {
         subjectName: cleanHistoryText(q.family.subjectName, 40), relation: q.family.relation ? cleanHistoryText(q.family.relation, 120) : null,
         respondentName: cleanHistoryText(q.family.respondentName, 24), proxy: !!q.family.proxy,
         proxyLabel: q.family.proxyLabel ? cleanHistoryText(q.family.proxyLabel, 80) : null,
-        trueAnswer: cleanHistoryText(q.family.trueAnswer, 200) } : null,
+        trueAnswer: cleanHistoryText(q.family.trueAnswer, 200), anecdote: !!q.family.anecdote } : null,
       results: (Array.isArray(q && q.results) ? q.results : []).slice(0, 30).map(r => ({
         name: cleanHistoryText(r && r.name, 24), choice: r && r.choice === null ? null : Math.max(0, Math.min(7, Math.round(Number(r && r.choice) || 0))),
         choiceText: r && r.choiceText ? cleanHistoryText(r.choiceText, 300) : null,
@@ -567,7 +599,7 @@ function sanitizeScoreHistoryEntries(raw) {
         baseGained: Math.round(Number(r && r.baseGained) || 0),
         stolenAmount: Math.round(Number(r && r.stolenAmount) || 0), lootAmount: Math.round(Number(r && r.lootAmount) || 0),
         blocked: !!(r && r.blocked), blockedByName: r && r.blockedByName ? cleanHistoryText(r.blockedByName, 24) : null,
-        doubled: !!(r && r.doubled), familyRespondent: !!(r && r.familyRespondent) }))
+        doubled: !!(r && r.doubled), familyRespondent: !!(r && r.familyRespondent), familyAnecdoteConcerned: !!(r && r.familyAnecdoteConcerned) }))
     }));
     const finishedAt = Number(e.finishedAt) > 0 ? Number(e.finishedAt) : Date.now();
     entries.push({
@@ -701,6 +733,8 @@ function publicState(game, me) {
         return st ? (game.players.get(st.targetId) || {}).name || null : null; })(),
       doubleActive: game.doubleNow.has(me.id), fiftyHidden: game.fiftyHidden.get(me.id) || [],
       familyRespondent: !!(q && q.live && q.live.respondentId === me.id),
+      familyConcerned: isFamilyConcerned(game, me.id),
+      familyAnecdoteConcerned: !!(q && q.familyAnecdote && q.familyAnecdote.concernedIds.includes(me.id)),
       // Lot mystère : présent uniquement dans l'état du/des gagnant(s).
       prize: prizeStateFor(game, me) } : null,
     notice: game.notice || null,
@@ -728,9 +762,13 @@ function publicState(game, me) {
         proxy: !!q.live.proxy, proxyLabel: q.live.proxyLabel || null, status: q.live.status,
         prompt: q.live.prompt, placeholder: q.live.placeholder, inputMode: q.live.inputMode,
         isRespondent: !!(me && me.id === q.live.respondentId) } : null,
+      familyAnecdote: q.familyAnecdote ? { subjectName:q.familyAnecdote.subjectName,
+        concernedIds:[...q.familyAnecdote.concernedIds], concernedNames:[...q.familyAnecdote.concernedNames],
+        isConcerned: !!(me && q.familyAnecdote.concernedIds.includes(me.id)) } : null,
       // Blind test : notes synthétisées (domaine public) et/ou fichier audio personnel.
       // Jamais la bonne réponse ni l'explication avant la révélation.
-      notes: q.notes || null, tempo: q.tempo || null, audio: q.audio || null } : null,
+      notes: q.notes || null, tempo: q.tempo || null, audio: q.audio || null,
+      image: q.image || null, imageAlt: q.imageAlt || null } : null,
     recapCount: game.phase === 'finished' ? (((game.history[game.history.length-1]||{}).recap || game.roundRecap || []).length) : 0,
     reveal: game.phase === 'reveal' || game.phase === 'finished' ? game.lastReveal : null
   };
@@ -783,10 +821,25 @@ function prepareQuestions(game) {
   // pour qu'une partie "tous thèmes" ne soit pas dominée par un seul thème.
   const decks = THEMES.filter(t => game.themes.includes(t.id)).map(t => {
     if (t.id !== FAMILY_THEME_ID) return shuffle(t.questions).sort((a, b) => tier(a) - tier(b));
-    // Questionnaire famille : les 4 anecdotes fixes ne doivent pas être noyées
+    // Questionnaire famille : les anecdotes/photo fixes ne doivent pas être noyées
     // par les nombreuses questions en direct. Rythme : 1 anecdote, 2 direct,
     // et les questions en direct tournent entre les personnes présentes.
-    const fixed = shuffle(t.questions).sort((a, b) => tier(a) - tier(b));
+    const fixedShuffled = shuffle(t.questions)
+      // Une anecdote dont tous les joueurs présents sont la personne
+      // concernée n'aurait aucun joueur pour répondre : on ne la tire pas.
+      .filter(q => familyAnecdoteConcernedPlayers(game, q).length < game.players.size);
+    // À palier anti-répétition égal, une anecdote par personne d'abord
+    // (Nicolas, Suzette, Kevin, Clara), puis les suivantes (2e Nicolas,
+    // photos crèche, instrument et Alycia) : chacun a son anecdote avant qu'un sujet revienne.
+    const seenFixedSubjects = new Set();
+    const fixedSubjectRank = new Map(fixedShuffled.map(q => {
+      const subject = q.familySubject ? normalizeFamilyName(q.familySubject) : '';
+      const rank = subject && seenFixedSubjects.has(subject) ? 1 : 0;
+      if (subject) seenFixedSubjects.add(subject);
+      return [q.qid, rank];
+    }));
+    const fixed = fixedShuffled.sort((a, b) =>
+      tier(a) - tier(b) || fixedSubjectRank.get(a.qid) - fixedSubjectRank.get(b.qid));
     // Répartition strictement égale des questions DIRECTES entre les joueurs
     // concernés présents, comptés par répondant : Clara répondant aussi pour
     // Alycia, ou Kevin pour Aphrodite, ne reçoit pas une part double.
@@ -858,11 +911,16 @@ function prepareQuestions(game) {
       question:q.question, choices:[], answer:-1, explanation:'', detail:null, source:null,
       notes:null, tempo:null, duration:null, audio:null, live:{ ...q.live, status:'waiting', trueAnswer:null } };
     const order = shuffle(q.choices.map((_, i) => i));
+    const concerned = familyAnecdoteConcernedPlayers(game, q);
     return { qid: q.qid, category: q.category, themeId: q.themeId, themeLabel: q.themeLabel, question: q.question,
       choices: order.map(i => q.choices[i]), answer: order.indexOf(q.answer), explanation: q.explanation,
       detail: q.detail || null, source: (q.source && /^https:\/\//.test(q.source.url||'')) ? { label: String(q.source.label||'Source'), url: String(q.source.url) } : null,
       notes: q.notes || null, tempo: q.tempo || null, duration: q.duration || null,
-      audio: q.audio ? path.basename(String(q.audio)) : null, live: null };
+      image: q.image ? path.basename(String(q.image)) : null,
+      imageAlt: q.imageAlt ? String(q.imageAlt).slice(0, 200) : null,
+      audio: q.audio ? path.basename(String(q.audio)) : null, live: null,
+      familyAnecdote: q.familySubject ? { subjectName:String(q.familySubject),
+        concernedIds:concerned.map(p => p.id), concernedNames:concerned.map(p => p.name) } : null };
   });
 }
 function beginTimedQuestion(game) {
@@ -914,9 +972,12 @@ function maybeEarlyReveal(game) {
   // anticipée ; s'il a raté sa mini-question, il ne la retient plus.
   const waitingUnlock = [...game.blockChallenges.values()].some(ch => ch.status === 'photo' || ch.status === 'pending');
   if (waitingUnlock) return;
-  const liveQ = currentFamilyLive(game);
-  const active = [...game.players.values()].filter(p => !game.blockedNow.has(p.id) && !(liveQ && p.id === liveQ.live.respondentId));
+  const concernedIds = currentFamilyConcernedIds(game);
+  const active = [...game.players.values()].filter(p => !game.blockedNow.has(p.id) && !concernedIds.has(p.id));
   if (active.length && active.every(p => game.answers.has(p.id))) reveal(game);
+  // Plus aucun joueur éligible (par exemple les autres ont été retirés et
+  // seule la personne concernée par l'anecdote reste) : révélation immédiate.
+  else if (!active.length && concernedIds.size) reveal(game);
 }
 function reveal(game) {
   if (game.phase !== 'question') return;
@@ -928,7 +989,7 @@ function reveal(game) {
   for (const p of game.players.values()) {
     const a = game.answers.get(p.id);
     let gained = 0;
-    if (a && a.choice === q.answer) {
+    if (!isFamilyConcerned(game, p.id) && a && a.choice === q.answer) {
       const ratio = Math.max(0, Math.min(1, 1 - (a.at - game.startedAt) / ((game.currentDuration || game.duration) * 1000)));
       gained = Math.round(500 + 500 * ratio);
       if (game.doubleNow.has(p.id)) gained *= 2;
@@ -977,18 +1038,19 @@ function reveal(game) {
       unblocked: game.blockChallenges.has(p.id) && game.blockChallenges.get(p.id).status === 'unblocked',
       blockedByName: game.blockedBy.has(p.id) ? (game.players.get(game.blockedBy.get(p.id)) || {}).name || null : null,
       doubled: game.doubleNow.has(p.id),
-      familyRespondent: !!(q.live && p.id === q.live.respondentId) });
+      familyRespondent: !!(q.live && p.id === q.live.respondentId),
+      familyConcerned: isFamilyConcerned(game, p.id),
+      familyAnecdoteConcerned: !!(q.familyAnecdote && q.familyAnecdote.concernedIds.includes(p.id)) });
   }
   game.lastReveal = { answer: q.answer, explanation: q.explanation, detail: q.detail || null, source: q.source || null, results, steals,
-    family: q.live ? { subjectName:q.live.subjectName, relation:q.live.relation, respondentName:q.live.respondentName,
-      proxy:!!q.live.proxy, proxyLabel:q.live.proxyLabel || null, trueAnswer:q.live.trueAnswer } : null };
+    family: familyRevealInfo(q) };
   if (!game.roundRecap) game.roundRecap = [];
   if (!game.roundRecap.some(x => x.number === game.qIndex + 1)) game.roundRecap.push({
     number: game.qIndex + 1, category: q.category, themeId: q.themeId, themeLabel: q.themeLabel,
     question: q.question, choices: q.choices, answer: q.answer, answerText: q.choices[q.answer],
     explanation: q.explanation, detail: q.detail || null, source: q.source || null, steals,
-    family: q.live ? { subjectName:q.live.subjectName, relation:q.live.relation, respondentName:q.live.respondentName,
-      proxy:!!q.live.proxy, proxyLabel:q.live.proxyLabel || null, trueAnswer:q.live.trueAnswer } : null,
+    image: q.image || null, imageAlt: q.imageAlt || null,
+    family: familyRevealInfo(q),
     results: results.map(r => ({ ...r, choiceText: r.choice === null ? null : q.choices[r.choice] }))
   });
   game.phase = 'reveal';
@@ -1146,6 +1208,14 @@ const server = http.createServer(async (req, res) => {
       const file = path.basename(decodeURIComponent(url.pathname.slice('/famille/'.length)));
       const full = path.join(ROOT, 'public', 'famille', file);
       if (!/\.jpe?g$/i.test(file) || !fs.existsSync(full)) return json(req, res, 404, { error: 'Photo introuvable' });
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': fs.statSync(full).size, 'Cache-Control': 'public, max-age=86400' });
+      return fs.createReadStream(full).pipe(res);
+    }
+    if (req.method === 'GET' && url.pathname.startsWith('/questions/')) {
+      // Photos de questions du quiz uniquement (public/questions/, JPEG seul)
+      const file = path.basename(decodeURIComponent(url.pathname.slice('/questions/'.length)));
+      const full = path.join(ROOT, 'public', 'questions', file);
+      if (!/\.jpe?g$/i.test(file) || !fs.existsSync(full)) return json(req, res, 404, { error: 'Photo de question introuvable' });
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': fs.statSync(full).size, 'Cache-Control': 'public, max-age=86400' });
       return fs.createReadStream(full).pipe(res);
     }
@@ -1386,6 +1456,8 @@ const server = http.createServer(async (req, res) => {
         const liveAnswerQ = currentFamilyLive(game);
         if (liveAnswerQ && player.id === liveAnswerQ.live.respondentId)
           return json(req, res, 403, { error: 'C’est votre question famille : vous avez donné la vraie réponse, vous ne répondez pas et ne marquez pas de point sur celle-ci.' });
+        if (isFamilyConcerned(game, player.id))
+          return json(req, res, 403, { error: 'Cette anecdote famille parle de vous : vous ne répondez pas et ne marquez pas de point sur celle-ci.' });
         if (game.answers.has(player.id)) return json(req, res, 409, { error: 'Réponse déjà envoyée' });
         const choice = Number(body.choice);
         const qNow = game.questions[game.qIndex];
@@ -1402,6 +1474,8 @@ const server = http.createServer(async (req, res) => {
         const liveJokerQ = currentFamilyLive(game);
         if (liveJokerQ && player.id === liveJokerQ.live.respondentId)
           return json(req, res, 403, { error: 'C’est votre question famille : pas de joker pour la personne qui a donné la vraie réponse, joker conservé.' });
+        if (isFamilyConcerned(game, player.id))
+          return json(req, res, 403, { error: 'Cette anecdote famille parle de vous : pas de joker sur cette question, joker conservé.' });
         if (Date.now() > game.endsAt + 250) return json(req, res, 409, { error: 'Temps écoulé : joker conservé' });
         // Bloquer et Voleur restent jouables après avoir répondu, tant que la
         // question est active et que la révélation n'a pas eu lieu.
@@ -1427,6 +1501,8 @@ const server = http.createServer(async (req, res) => {
           if (!target || target.id === player.id) return json(req, res, 400, { error: 'Choisissez un adversaire' });
           if (liveJokerQ && target.id === liveJokerQ.live.respondentId)
             return json(req, res, 409, { error: target.name + ' a donné la vraie réponse à cette question famille et ne marque pas de point : impossible de le bloquer, joker conservé.' });
+          if (isFamilyConcerned(game, target.id))
+            return json(req, res, 409, { error: 'Cette anecdote famille parle de ' + target.name + ', qui ne joue pas et ne marque pas de point sur cette question : impossible de le bloquer, joker conservé.' });
           if (game.answers.has(target.id))
             return json(req, res, 409, { error: `${target.name} a déjà répondu à cette question : trop tard pour le bloquer, joker conservé. Choisissez un autre adversaire.` });
           if (game.blockedNow.has(target.id))
@@ -1457,6 +1533,8 @@ const server = http.createServer(async (req, res) => {
           if (!target || target.id === player.id) return json(req, res, 400, { error: 'Choisissez un adversaire à voler' });
           if (liveJokerQ && target.id === liveJokerQ.live.respondentId)
             return json(req, res, 409, { error: target.name + ' a donné la vraie réponse à cette question famille et ne marque pas de point : vol impossible, joker conservé.' });
+          if (isFamilyConcerned(game, target.id))
+            return json(req, res, 409, { error: 'Cette anecdote famille parle de ' + target.name + ', qui ne joue pas et ne marque pas de point sur cette question : vol impossible, joker conservé.' });
           game.steals.push({ thiefId: player.id, targetId: target.id, at: Date.now() });
           player.jokers.steal = false;
           // Broadcast nécessaire pour que le voleur voie sa confirmation ;
