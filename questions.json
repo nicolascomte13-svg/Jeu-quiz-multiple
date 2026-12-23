@@ -4012,6 +4012,19 @@
           ],
           "explanation": "Le boumian est le nomade de la crèche, souvent représenté avec son baluchon, en route vers l'étable.",
           "question": "Dans la crèche provençale, que signifie le nom du santon « boumian » ?"
+        },
+        {
+          "category": "Noël / traditions",
+          "question": "En 2026, quelle suite de chiffres forment le réveillon de Noël, Noël, l'année et le Nouvel An ?",
+          "choices": [
+            "25-24-27-26",
+            "31-01-26-25",
+            "24-25-26-27",
+            "24-25-26-01"
+          ],
+          "answer": 2,
+          "explanation": "La suite est 24-25-26-27 : réveillon le 24, Noël le 25, année 26, Nouvel An 27.",
+          "detail": "Petit alignement de calendrier : 24 décembre pour le réveillon, 25 pour Noël, 26 pour l’année 2026, puis 27 pour le Nouvel An 2027. On obtient la suite 24-25-26-27. Attention à l’astuce : le Nouvel An reste bien le 1er janvier 2027, c’est le 27 de l’année 2027 qui complète la suite."
         }
       ]
     },
@@ -8604,6 +8617,44 @@
           "familySubjectAliases": [
             "Alycia",
             "Clara",
+            "Nicolas"
+          ]
+        },
+        {
+          "category": "Questionnaire famille",
+          "question": "Comment s'appelle cet instrument de musique ?",
+          "choices": [
+            "Ce coucouille",
+            "Des maracas à cinq boules en rotin",
+            "Un bouquet de pommes de pin qui a fait de la musculation",
+            "Un attrape-rêves pour orchestre de salsa"
+          ],
+          "answer": 1,
+          "explanation": "Ce sont des maracas à cinq boules en rotin : on secoue le manche et les petites graines ou billes enfermées dans les boules marquent le rythme.",
+          "detail": "Les maracas sont des percussions que l’on secoue pour marquer le rythme. Ici, cinq boules en rotin sont réunies sur un même manche, au lieu de la paire classique à une boule par main. Et non, malgré son très beau nom, ce n’est pas un « ce coucouille » !",
+          "image": "objet-mystere-2.jpg",
+          "imageAlt": "Photo d’un instrument de musique posé sur une table en bois",
+          "familySubject": "Nicolas",
+          "familySubjectAliases": [
+            "Nicolas"
+          ]
+        },
+        {
+          "category": "Questionnaire famille",
+          "question": "Quelle est la particularité de la robe de Radja ?",
+          "choices": [
+            "Blue point : corps clair, extrémités gris-bleu et yeux verts",
+            "Robe unie rousse, de la tête à la queue, yeux jaunes",
+            "Red point, aussi appelé flame point : corps crème, extrémités orangées et yeux bleus",
+            "Seal point : corps clair, extrémités brun foncé et yeux orange"
+          ],
+          "answer": 2,
+          "explanation": "Radja est red point, aussi appelé flame point : corps crème, extrémités orangées et yeux bleus.",
+          "detail": "Chez un chat colourpoint, la couleur se concentre sur les extrémités plus fraîches du corps et les yeux sont bleus. Quand ces points sont orangés sur un corps crème, on parle de red point ou flame point. Blue point donnerait des extrémités gris-bleu et seal point des extrémités brun foncé.",
+          "image": "chat-red-point.jpg",
+          "imageAlt": "Photo de Radja de face, chat crème aux oreilles et au museau orangés, yeux bleus",
+          "familySubject": "Nicolas",
+          "familySubjectAliases": [
             "Nicolas"
           ]
         }
