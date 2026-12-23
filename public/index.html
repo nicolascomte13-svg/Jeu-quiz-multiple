@@ -144,7 +144,7 @@ let state=null, es=null, timerInt=null, blockMode=false, stealMode=false;
 // Lot mystère du gagnant : état local de CET écran seulement.
 let prizeOpenKey=null, prizeDraft='', prizeFeedback='', prizePhotoUrl=null, prizePhotoKey=null, prizeCelebratedKey=null;
 let familyDraft='', familyDraftKey=null, familyFeedback='';
-let gamesList=[], availableThemes=[], gamesEs=null, listScreen=null, listError='';
+let gamesList=[], availableThemes=[], gamesEs=null, listScreen=null, listError='', scoreHistoryData=null;
 let adminSessions={}; try{adminSessions=JSON.parse(localStorage.getItem('quizNoelAdminSessions')||'{}')}catch(_){}
 const params=new URLSearchParams(location.search);
 // Mode administrateur sans mot de passe pour l'instant : /admin ou ?admin=1.
@@ -208,7 +208,7 @@ function connect(){
   if(gamesEs){gamesEs.close();gamesEs=null;}
   if(es)es.close();
   es=new EventSource(`/events?code=${session.code}&playerId=${session.playerId}&token=${session.token}`);
-  es.onmessage=e=>{state=JSON.parse(e.data);render();};
+  es.onmessage=e=>{state=JSON.parse(e.data);if(state.scoreHistory)saveScoreHistoryBackup(state.scoreHistory);render();};
   es.onerror=async()=>{/* EventSource reconnecte tout seul ; si l'hôte nous a retirés ou si la partie a disparu, on le dit clairement */
     if(!session||connect._checking)return; connect._checking=true;
     try{await api('/api/join',{code:session.code,name:storedName||'Reconnexion',probe:true});}
@@ -220,13 +220,187 @@ function connect(){
 }
 // ---------- Liste des parties en temps réel (famille + administrateur) ----------
 function gameStatusLabel(g){
+  if(g.familyWaiting)return '⏳ Question famille en attente de '+g.familyWaiting.respondentName;
   if(g.status==='waiting')return g.full?'⏳ En attente · complète':'⏳ En attente des joueurs';
   if(g.status==='playing')return '▶️ Partie en cours'+(g.currentQuestion?' · question '+g.currentQuestion+'/'+g.totalQuestions:'');
   return '🏆 Terminée · podium';
 }
+function familyWaitingAdminHtml(g){
+  const w=g.familyWaiting; if(!w)return '';
+  return `<div class="msg" role="status" aria-live="polite" style="text-align:left">
+    <b>👨‍👩‍👧 Question famille ${w.questionNumber}/${w.totalQuestions} en attente</b><br>
+    <b>Question posée :</b> ${esc(w.question)}<br>
+    <b>Qui doit répondre :</b> ${esc(w.respondentName)}${w.proxy?' pour '+esc(w.subjectName)+(w.relation?' ('+esc(w.relation)+')':''):''}<br>
+    <span class="small">Tous les autres joueurs sont bloqués en attente, sans minuteur. Dès que ${esc(w.respondentName)} valide sa vraie réponse, les 4 choix apparaissent et le minuteur démarre.</span>
+    <button type="button" disabled>Question suivante ▶️ — indisponible pendant l’attente</button>
+    <p class="small">Le bouton « Question suivante » est désactivé tant que ${esc(w.respondentName)} n’a pas validé : il n’y a rien à lancer de votre côté, sauf sauter la question si elle ne peut pas répondre.</p>
+    <button type="button" class="miniBtn secondary" data-admin-family-skip="${esc(g.code)}">⏭️ Sauter cette question famille</button>
+  </div>`;
+}
 function gamePlayersHtml(g,admin){
   if(!g.players||!g.players.length)return '<p class="small">Aucun joueur inscrit pour le moment.</p>';
   return `<ul class="gamePlayers">${g.players.map(p=>`<li><span><span class="dot ${p.connected?'':'off'}"></span><b>${esc(p.name)}</b>${p.isHost?' 👑 administrateur/hôte':''}${!p.connected?' <span class="small">(déconnecté)</span>':''}</span><span>${g.status!=='waiting'?'<b>'+p.score+' pts</b>':''}${admin&&!p.isHost?` <button type="button" class="miniBtn danger" data-admin-kick="${esc(g.code)}" data-target="${p.id}" data-name="${esc(p.name)}">🚪 Retirer</button>`:''}</span></li>`).join('')}</ul>`;
+}
+
+function formatHistoryDate(ts){
+  try{return new Date(ts).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+  catch(_){return '';}
+}
+let currentScoreHistory=null;
+function palmaresText(hist){
+  if(!hist||!hist.entries||!hist.entries.length)return 'Palmarès de la soirée : aucune manche terminée.';
+  const lines=['🏆 Palmarès de la soirée — Quiz de Noël',''];
+  if(hist.superWinner)lines.push('👑 Super gagnant de la soirée : '+hist.superWinner.names.join(', ')+' — '+hist.superWinner.total+' points toutes manches et toutes parties confondues.','');
+  lines.push('🏅 Classement cumulé par prénom (toutes parties) :');
+  (hist.totalsByName||[]).forEach((p,i)=>lines.push((i+1)+'. '+p.name+' — '+p.total+' pts cumulés ('+p.roundsPlayed+' manche(s), '+p.gamesPlayed+' partie(s))'));
+  lines.push('','🎯 Gagnant de chaque manche :');
+  (hist.winnersByRound||[]).forEach(w=>lines.push('- '+formatHistoryDate(w.finishedAt)+' · Partie '+w.code+' manche '+w.number+' : '+w.winnerNames.join(', ')+' ('+w.winningScore+' pts sur la manche)'));
+  lines.push('','🏅 Meilleur par catégorie / thème (toute la soirée) :');
+  (hist.bestByCategory||[]).forEach(c=>lines.push('- '+c.icon+' '+c.label+' : '+c.bestNames.join(', ')+' ('+c.bestPoints+' pts)'));
+  lines.push('','📜 Parties et manches terminées :');
+  [...hist.entries].reverse().forEach(e=>{
+    lines.push('- '+formatHistoryDate(e.finishedAt)+' · Partie '+e.code+' · Manche '+e.number+' · '+e.count+' questions · '+(e.themes||[]).map(t=>t.label).join(', '));
+    lines.push('  Joueurs : '+(e.players||[]).join(', '));
+    lines.push('  Podium (score de la manche) : '+(e.rankings||[]).map(p=>p.name+' '+p.score+' pts').join(' · '));
+  });
+  return lines.join('\n');
+}
+document.addEventListener('click',async e=>{
+  const copyBtn=e.target.closest&&e.target.closest('[data-copy-palmares]');
+  const dlBtn=e.target.closest&&e.target.closest('[data-download-palmares]');
+  if(copyBtn){
+    const text=palmaresText(currentScoreHistory);
+    try{await navigator.clipboard.writeText(text);copyBtn.textContent='✅ Palmarès copié';}
+    catch(_){prompt('Copiez le palmarès de la soirée :',text);}
+  }
+  if(dlBtn){
+    const blob=new Blob([palmaresText(currentScoreHistory)],{type:'text/plain;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='palmares-soiree-quiz-noel.txt';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  }
+});
+function scoreHistoryHtml(hist,admin){
+  if(!hist||!Array.isArray(hist.entries)||!hist.entries.length)return '';
+  currentScoreHistory=hist;
+  const medals=['🥇','🥈','🥉'];
+  let h=`<section class="gameCard finished"><div class="gameHead"><div><div class="gameCode">🏆 Palmarès de la soirée</div>
+  <div class="small">Scores gardés côté serveur pour <b>toutes les parties et manches terminées de la soirée</b>. Le <b>score de manche</b> est celui d'une seule manche ; le <b>cumul soirée</b> additionne toutes les manches du même prénom, toutes parties confondues.</div></div></div>`;
+  if(hist.superWinner)h+=`<div class="msg ok" style="text-align:center;font-size:1.15rem">👑 <b>Super gagnant de la soirée : ${hist.superWinner.names.map(esc).join(', ')}</b><br>${hist.superWinner.total} points toutes manches et toutes parties confondues</div>`;
+  h+=`<h3>🏅 Classement cumulé de la soirée (par prénom, toutes parties)</h3>
+  <ol class="players">${(hist.totalsByName||[]).map((p,i)=>`<li><span>${medals[i]||'🎄'} <b>${esc(p.name)}</b> <span class="small">(${p.roundsPlayed} manche${p.roundsPlayed>1?'s':''} · ${p.gamesPlayed} partie${p.gamesPlayed>1?'s':''})</span></span><b>${p.total} pts cumulés</b></li>`).join('')}</ol>`;
+  if((hist.winnersByRound||[]).length){
+    h+=`<h3>🎯 Gagnant de chaque manche</h3><ul class="players">${[...hist.winnersByRound].reverse().map(w=>`<li><span>${esc(formatHistoryDate(w.finishedAt))} · Partie <b>${esc(w.code)}</b> · Manche ${w.number}</span><b>🏆 ${w.winnerNames.map(esc).join(', ')} · ${w.winningScore} pts (manche)</b></li>`).join('')}</ul>`;
+  }
+  if((hist.bestByCategory||[]).length){
+    h+=`<h3>🏅 Meilleur par catégorie / thème (fin de soirée)</h3><ul class="players">${hist.bestByCategory.map(c=>`<li><span>${c.icon} <b>${esc(c.label)}</b></span><b>${c.bestNames.map(esc).join(', ')} · ${c.bestPoints} pts</b></li>`).join('')}</ul>`;
+  }
+  h+=`<h3>📜 Historique des scores — parties et manches terminées</h3>`;
+  for(const e of hist.entries){
+    h+=`<details class="recapQ"><summary>${esc(formatHistoryDate(e.finishedAt))} · Partie <b>${esc(e.code)}</b> · Manche ${e.number} · ${e.count} questions · ${(e.themes||[]).map(t=>t.icon+' '+esc(t.label)).join(', ')}</summary><div class="recapBody">
+    <p class="small"><b>Joueurs :</b> ${(e.players||[]).map(esc).join(', ')}</p>
+    <p style="margin:8px 0 2px"><b>🏆 Podium — score de cette manche uniquement</b></p>
+    <ol class="players podium">${(e.rankings||[]).map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts (manche)</b></li>`).join('')}</ol>
+    ${recapHtml(e.recap,'📚 Détail des questions — partie '+e.code+', manche '+e.number)}
+    </div></details>`;
+  }
+  h+=`<div class="msg">⚠️ <b>Anti-perte :</b> l'historique et le palmarès vivent dans la mémoire du serveur. Si Render s'endort ou redémarre (offre gratuite, environ 15 minutes sans visite), ils seront perdus. Le navigateur administrateur en garde une copie automatique restaurable ci-dessous ; copiez ou téléchargez aussi le palmarès avant une longue pause et en fin de soirée.</div>
+  <button type="button" class="secondary" data-copy-palmares="1">📋 Copier le palmarès</button>
+  <button type="button" class="neutral" data-download-palmares="1">⬇️ Télécharger le palmarès (.txt)</button>`;
+  if(admin)h+=`<button type="button" class="stop" id="adminResetEvening">🧹 Remettre l'historique et le cumul de soirée à zéro</button>
+  <p class="small">Administrateur seulement : efface l'historique de toutes les parties, le palmarès, le classement cumulé par prénom et les cumuls de chaque partie. Les parties elles-mêmes ne sont pas supprimées.</p>`;
+  h+='</section>';
+  return h;
+}
+
+// ---- Sauvegarde anti-sommeil Render (navigateur administrateur) ----
+// Après chaque manche terminée, le palmarès reçu du serveur est copié
+// automatiquement dans le localStorage de CE navigateur admin. Si Render
+// s'endort/redémarre pendant une pause, l'admin peut réinjecter cette
+// sauvegarde dans le serveur. Limites : même navigateur/appareil seulement,
+// effacée si le cache du site est vidé ou en navigation privée ; les
+// parties et joueurs en cours ne survivent pas, seul l'historique revient.
+const SCORE_BACKUP_KEY='quizNoelScoreHistoryBackup';
+function saveScoreHistoryBackup(hist){
+  if(!adminMode||!hist||!Array.isArray(hist.entries)||!hist.entries.length)return;
+  try{localStorage.setItem(SCORE_BACKUP_KEY,JSON.stringify({savedAt:Date.now(),scoreHistory:{entries:hist.entries}}));}catch(_){}
+}
+function loadScoreHistoryBackup(){
+  try{const b=JSON.parse(localStorage.getItem(SCORE_BACKUP_KEY)||'null');
+    return b&&b.scoreHistory&&Array.isArray(b.scoreHistory.entries)&&b.scoreHistory.entries.length?b:null;}
+  catch(_){return null;}
+}
+function scoreHistoryJsonText(){
+  const hist=currentScoreHistory&&currentScoreHistory.entries&&currentScoreHistory.entries.length
+    ? currentScoreHistory : (loadScoreHistoryBackup()||{}).scoreHistory;
+  return JSON.stringify({exportedAt:new Date().toISOString(),scoreHistory:{entries:(hist&&hist.entries)||[]}},null,2);
+}
+async function restoreScoreHistoryData(data){
+  const entries=Array.isArray(data)?data:(data&&data.scoreHistory&&data.scoreHistory.entries)||(data&&data.entries);
+  if(!Array.isArray(entries)||!entries.length)throw new Error('Aucune manche trouvée dans cette sauvegarde.');
+  const d=await api('/api/admin/restore-evening',{scoreHistory:{entries}});
+  if(d.scoreHistory){scoreHistoryData=d.scoreHistory;currentScoreHistory=d.scoreHistory;saveScoreHistoryBackup(d.scoreHistory);}
+  await refreshGamesList();
+  return d;
+}
+function backupAdminHtml(admin){
+  if(!admin)return '';
+  const backup=loadScoreHistoryBackup();
+  const serverCount=scoreHistoryData&&scoreHistoryData.entries?scoreHistoryData.entries.length:0;
+  const backupCount=backup?backup.scoreHistory.entries.length:0;
+  return `<section class="gameCard"><div class="gameHead"><div><div class="gameCode">💾 Sauvegarde soirée anti-sommeil</div>
+  <div class="small">Le palmarès est copié automatiquement dans ce navigateur administrateur après chaque manche terminée. Si Render s'endort pendant une pause (environ 15 minutes sans visite) et perd la soirée, restaurez ici : l'historique et le palmarès reviennent sur le serveur. Limites : même navigateur/appareil seulement, sauvegarde effacée si vous videz les données du site ; les parties et joueurs en cours, eux, ne revivent pas. Tant que cet onglet admin reste ouvert, un ping léger toutes les 4 minutes aide à garder le serveur éveillé, sauf si le téléphone s'endort ou coupe le réseau.</div></div></div>
+  <p class="small">Serveur : <b>${serverCount} manche${serverCount>1?'s':''}</b> · Sauvegarde navigateur : <b>${backupCount} manche${backupCount>1?'s':''}</b>${backup?' · sauvegardée le '+esc(formatHistoryDate(backup.savedAt)):''}</p>
+  ${backup?`<button type="button" class="secondary" data-restore-backup="1">♻️ Restaurer la sauvegarde soirée dans le serveur (${backupCount} manche${backupCount>1?'s':''})</button>`:''}
+  <button type="button" class="neutral" data-copy-json="1">📋 Copier l'export JSON du palmarès</button>
+  <button type="button" class="neutral" data-download-json="1">⬇️ Télécharger l'export JSON</button>
+  <button type="button" class="secondary" data-import-json="1">📥 Importer un JSON collé</button>
+  <label class="small">Ou importer un fichier JSON exporté<input type="file" accept="application/json,.json" data-import-json-file="1"></label>
+  </section>`;
+}
+document.addEventListener('click',async e=>{
+  const restoreBtn=e.target.closest&&e.target.closest('[data-restore-backup]');
+  const copyJsonBtn=e.target.closest&&e.target.closest('[data-copy-json]');
+  const dlJsonBtn=e.target.closest&&e.target.closest('[data-download-json]');
+  const importBtn=e.target.closest&&e.target.closest('[data-import-json]');
+  try{
+    if(restoreBtn){
+      const backup=loadScoreHistoryBackup(); if(!backup){alert('Aucune sauvegarde soirée dans ce navigateur.');return;}
+      if(!confirm('Restaurer la sauvegarde soirée dans le serveur ?\n\nElle remplacera l\\'historique actuellement sur le serveur par les '+backup.scoreHistory.entries.length+' manche(s) sauvegardées dans ce navigateur.'))return;
+      const d=await restoreScoreHistoryData(backup);
+      alert('✅ Soirée restaurée : '+d.restored+' manche(s) réinjectée(s) dans le serveur.');
+    }
+    if(copyJsonBtn){
+      const text=scoreHistoryJsonText();
+      try{await navigator.clipboard.writeText(text);copyJsonBtn.textContent='✅ Export JSON copié';}
+      catch(_){prompt('Copiez l\\'export JSON du palmarès :',text);}
+    }
+    if(dlJsonBtn){
+      const blob=new Blob([scoreHistoryJsonText()],{type:'application/json;charset=utf-8'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='palmares-soiree-quiz-noel.json';
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    }
+    if(importBtn){
+      const text=prompt('Collez ici l\\'export JSON du palmarès à importer :');
+      if(!text)return;
+      const d=await restoreScoreHistoryData(JSON.parse(text));
+      alert('✅ Import terminé : '+d.restored+' manche(s) réinjectée(s) dans le serveur.');
+    }
+  }catch(err){alert(err.message||'Opération impossible.');}
+});
+document.addEventListener('change',async e=>{
+  const input=e.target.closest&&e.target.closest('[data-import-json-file]');
+  if(!input||!input.files||!input.files[0])return;
+  try{
+    const d=await restoreScoreHistoryData(JSON.parse(await input.files[0].text()));
+    alert('✅ Import terminé : '+d.restored+' manche(s) réinjectée(s) dans le serveur.');
+  }catch(err){alert(err.message||'Fichier JSON illisible.');}
+  input.value='';
+});
+// Maintien d'éveil : ping léger tant que l'onglet administrateur est ouvert.
+if(adminMode){
+  const keepAlive=()=>{fetch('/health',{cache:'no-store'}).catch(()=>{});};
+  setInterval(keepAlive,4*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAlive();});
 }
 function gameCardHtml(g,admin){
   const medals=['🥇','🥈','🥉'];
@@ -251,7 +425,7 @@ function gameCardHtml(g,admin){
       <p class="small">La partie a déjà démarré : on ne peut plus s'y insérer. Attendez la prochaine manche ou une autre partie en attente.</p>
       <button type="button" class="secondary" data-resume-game="${esc(g.code)}">↩️ Déjà inscrit sur ce téléphone ? Reprendre ma place</button>`;
   }else{
-    actions=`<div class="msg ok"><b>🏆 Podium</b><ol class="players podium">${(g.podium||g.players||[]).map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol></div>
+    actions=`<div class="msg ok"><b>🏆 Podium — score de cette manche uniquement</b><ol class="players podium">${(g.podium||g.players||[]).map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol></div>
       <p class="small">Partie terminée : inscription fermée. L'administrateur peut rouvrir le lobby ou démarrer la manche suivante.</p>
       ${recapHtml(g.recap)}
       <button type="button" class="secondary" data-resume-game="${esc(g.code)}">↩️ Déjà inscrit sur ce téléphone ? Voir mon podium</button>`;
@@ -261,6 +435,7 @@ function gameCardHtml(g,admin){
     <span class="status ${g.status}">${gameStatusLabel(g)}</span></div>
     <p style="margin:8px 0">${themes}</p>
     <p class="small">${g.count} questions · ${g.duration} secondes par question (12 s pour Vrai ou faux)${g.eveningRounds?' · '+g.eveningRounds+' manche'+(g.eveningRounds>1?'s':'')+' terminée'+(g.eveningRounds>1?'s':'')+' ce soir':''}</p>
+    ${admin?familyWaitingAdminHtml(g):''}
     ${gamePlayersHtml(g,admin)}
     <div>${actions}</div>
   </section>`;
@@ -271,6 +446,14 @@ function updateAdminThemeChoices(){
   box.innerHTML=availableThemes.map(t=>`<label class="theme"><input type="checkbox" class="adminThemeBox" value="${t.id}" checked> ${t.icon} ${esc(t.label)}<span class="n">${themeCountLabel(t)}${t.duration?' · '+t.duration+' s':''}</span></label>`).join('');
   box.dataset.ready='1';
 }
+function wireAdminResetEvening(){
+  const b=document.getElementById('adminResetEvening'); if(!b)return;
+  b.onclick=async()=>{
+    if(!confirm('Remettre l\'historique et le cumul de soirée à zéro ?\n\nToutes les parties et manches terminées, le classement cumulé par prénom et les cumuls seront effacés. Les parties elles-mêmes ne sont pas supprimées.'))return;
+    const done=await adminAction('/api/admin/reset-evening',{});
+    if(done){try{localStorage.removeItem(SCORE_BACKUP_KEY);}catch(_){}scoreHistoryData=null;currentScoreHistory=null;renderGamesList();}
+  };
+}
 function renderGamesList(){
   const box=document.getElementById('gamesList');
   updateAdminThemeChoices();
@@ -278,12 +461,15 @@ function renderGamesList(){
   const admin=listScreen==='admin';
   if(listError&&!gamesList.length){box.innerHTML=`<div class="msg err">${esc(listError)}</div>`;return;}
   if(!gamesList.length){
-    box.innerHTML=admin
+    box.innerHTML=(admin
       ? '<div class="msg">Aucune partie pour le moment. Créez-en une ci-dessus : elle apparaîtra ici et dans l\'application famille.</div>'
-      : '<div class="msg">Aucune partie disponible pour le moment. L\'administrateur doit d\'abord créer une partie ; elle apparaîtra ici automatiquement, sans recharger la page.</div>';
+      : '<div class="msg">Aucune partie disponible pour le moment. L\'administrateur doit d\'abord créer une partie ; elle apparaîtra ici automatiquement, sans recharger la page.</div>')
+      +scoreHistoryHtml(scoreHistoryData,admin)+backupAdminHtml(admin);
+    wireAdminResetEvening();
     return;
   }
-  box.innerHTML=(listError?`<div class="msg err">${esc(listError)}</div>`:'')+gamesList.map(g=>gameCardHtml(g,admin)).join('');
+  box.innerHTML=(listError?`<div class="msg err">${esc(listError)}</div>`:'')+gamesList.map(g=>gameCardHtml(g,admin)).join('')+scoreHistoryHtml(scoreHistoryData,admin)+backupAdminHtml(admin);
+  wireAdminResetEvening();
   box.querySelectorAll('[data-join-game]').forEach(b=>b.onclick=()=>joinListedGame(b.dataset.joinGame,false));
   box.querySelectorAll('[data-resume-game]').forEach(b=>b.onclick=()=>joinListedGame(b.dataset.resumeGame,true));
   box.querySelectorAll('[data-admin-enter]').forEach(b=>b.onclick=()=>enterAdminGame(b.dataset.adminEnter));
@@ -307,6 +493,10 @@ function renderGamesList(){
     if(!confirm('Retirer '+b.dataset.name+' de la partie '+b.dataset.adminKick+' ?'))return;
     await adminAction('/api/admin/kick',{code:b.dataset.adminKick,targetId:b.dataset.target});
   });
+  box.querySelectorAll('[data-admin-family-skip]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Sauter cette question famille en attente ?\n\nÀ utiliser seulement si la personne concernée ne peut pas donner sa vraie réponse.'))return;
+    await adminAction('/api/admin/family-skip',{code:b.dataset.adminFamilySkip});
+  });
   box.querySelectorAll('[data-copy-family]').forEach(b=>b.onclick=async()=>{
     const link=location.origin+'/?code='+b.dataset.copyFamily;
     try{await navigator.clipboard.writeText(link);b.textContent='✅ Lien famille copié';}catch(_){prompt('Copiez le lien famille :',link)}
@@ -315,6 +505,8 @@ function renderGamesList(){
 function applyGamesList(data){
   gamesList=Array.isArray(data.games)?data.games:[];
   availableThemes=Array.isArray(data.availableThemes)?data.availableThemes:availableThemes;
+  scoreHistoryData=data.scoreHistory||scoreHistoryData;
+  saveScoreHistoryBackup(scoreHistoryData);
   listError='';
   renderGamesList();
 }
@@ -437,7 +629,7 @@ function adminHome(error=''){
     <div><label>Temps par question</label><select id="adminDuration"><option value="10">10 s (rapide)</option><option value="20">20 s</option><option value="30" selected>30 s</option></select></div></div>
     <button id="adminCreateEnter">🎅 Créer et entrer dans le lobby</button>
     <button class="secondary" id="adminCreateStay">🛠️ Créer et rester administrateur</button>
-    <p class="small">👨‍👩‍👧 <b>Questionnaire famille</b> : 4 anecdotes fixes, plus des questions en direct sur Kevin, Jimmy, Clara, Suzette, Nathalie, Alycia, Olivier, mamie Nenou, papy Bruno, Cameron, Laura et Aphrodite. La personne concernée présente dans la partie saisit d’abord sa vraie réponse pendant que les autres attendent, puis le jeu génère 4 choix. Si elle est absente, sa question n’est pas tirée.</p>
+    <p class="small">👨‍👩‍👧 <b>Questionnaire famille dynamique</b> : 4 anecdotes fixes, plus des questions en direct sur <b>tout joueur connecté, quel que soit son prénom</b> (Jean-Loup, Tati Nathalie, un invité…). Chacun donne sa vraie réponse à tour de rôle, répartition égale, pendant que les autres attendent, puis le jeu génère 4 choix. Seuls cas spéciaux : Alycia, si Clara est connectée et répond pour elle ; Aphrodite, si Kevin est connecté et répond pour elle. Sinon, elles ne sont pas tirées.</p>
     <p class="small">« Rester administrateur » crée la partie, l'affiche dans la liste famille et vous laisse ici pour voir les inscrits arriver, puis démarrer quand il y a assez de participants.</p>
   </div>
   <div class="card">
@@ -559,10 +751,13 @@ function recapHtml(recap,title='📚 Récapitulatif des questions et explication
   </div></details>`).join('')+'</div>';
 }
 function eveningHtml(){
-  const ev=state.evening; if(!ev||!ev.rounds.length)return '';
+  const ev=state.evening;
+  const globalHist=scoreHistoryHtml(state.scoreHistory,false);
+  if(!ev||!ev.rounds.length)return globalHist?`<div class="card">${globalHist}</div>`:'';
   const medals=['🥇','🥈','🥉'];
-  let h=`<div class="card"><h3>🌙 Cumul de la soirée (${ev.rounds.length} manche${ev.rounds.length>1?'s':''} terminée${ev.rounds.length>1?'s':''})</h3>
-  <ol class="players">${ev.totals.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}${p.isHost?' 👑':''} <span class="small">(${p.roundsPlayed} manche${p.roundsPlayed>1?'s':''} jouée${p.roundsPlayed>1?'s':''})</span></span><b>${p.total} pts</b></li>`).join('')}</ol>`;
+  let h=`<div class="card"><h3>🌙 Cumul de cette partie (${ev.rounds.length} manche${ev.rounds.length>1?'s':''} terminée${ev.rounds.length>1?'s':''} dans cette partie)</h3>
+  <p class="small">À distinguer du score de la manche en cours et du classement cumulé toutes parties ci-dessous.</p>
+  <ol class="players">${ev.totals.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}${p.isHost?' 👑':''} <span class="small">(${p.roundsPlayed} manche${p.roundsPlayed>1?'s':''} jouée${p.roundsPlayed>1?'s':''} dans cette partie)</span></span><b>${p.total} pts cumulés (partie)</b></li>`).join('')}</ol>`;
   if(ev.categories.length){
     h+='<h3>🏅 Classements par catégorie (cumul soirée)</h3>';
     for(const c of ev.categories){
@@ -574,7 +769,7 @@ function eveningHtml(){
     h+=`<p style="margin:12px 0 2px"><b>Manche ${r.number}</b> · ${r.count} questions · ${r.themes.map(t=>t.icon+' '+esc(t.label)).join(', ')}</p>
     <ol class="players">${r.rankings.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>${recapHtml(r.recap,'📚 Questions et explications de la manche '+r.number)}`;
   }
-  h+='</details></div>';
+  h+='</details>'+globalHist+'</div>';
   return h;
 }
 function resetEveningBtn(){
@@ -739,7 +934,7 @@ function render(){
     if(me.isHost){
       const pool=()=>state.availableThemes.filter(t=>[...document.querySelectorAll('.themeBox:checked')].some(b=>b.value===t.id)).reduce((a,t)=>a+t.count,0);
       const updInfo=()=>{const el=document.getElementById('poolInfo'); if(!el)return; const fam=[...document.querySelectorAll('.themeBox:checked')].some(b=>b.value==='famille');
-        el.textContent=pool()+' questions fixes disponibles dans les thèmes choisis.'+(fam?' Questionnaire famille ajoute des questions en direct selon les personnes présentes dans la partie : la personne concernée donne la vraie réponse, les autres attendent, puis 4 choix sont générés.':'');};
+        el.textContent=pool()+' questions fixes disponibles dans les thèmes choisis.'+(fam?' Questionnaire famille ajoute des questions en direct sur tout joueur connecté, quel que soit son prénom, à tour de rôle et à parts égales : la personne concernée donne la vraie réponse, les autres attendent, puis 4 choix sont générés. Alycia seulement si Clara répond pour elle, Aphrodite seulement si Kevin répond pour elle.':'');};
       updInfo();
       const saveSettings=async()=>{const themes=[...document.querySelectorAll('.themeBox:checked')].map(b=>b.value);
         if(!themes.length){alert('Choisissez au moins un thème.');render();return;}
@@ -754,15 +949,23 @@ function render(){
     return;
   }
   if(state.phase==='family-waiting'){
-    const q=state.question, live=q.live||{};
+    const q=state.question||{question:'Question famille en attente…'}, live=q.live||{};
     const key=state.code+':'+state.currentRound+':'+state.qIndex;
     if(familyDraftKey!==key){familyDraftKey=key;familyDraft='';familyFeedback='';}
+    const adminWaitingHtml=(adminMode||me.isHost)?`<div class="adminBanner" role="status" aria-live="polite">
+      <div style="font-size:1.08rem;font-weight:900">🛠️ Administrateur — question famille en attente</div>
+      <p style="margin:6px 0"><b>Question posée :</b> ${esc(q.question)}</p>
+      <p style="margin:6px 0"><b>Qui doit répondre :</b> ${esc(live.respondentName||'la personne concernée')}${live.proxy?' pour '+esc(live.subjectName||'')+(live.relation?' ('+esc(live.relation)+')':''):''}</p>
+      <p style="margin:6px 0">Tous les autres joueurs sont <b>bloqués en attente</b>, sans minuteur. Vous n’avez rien à lancer : dès que ${esc(live.respondentName||'la personne concernée')} valide sa vraie réponse, les 4 choix apparaissent et le minuteur démarre.</p>
+      <button type="button" disabled>Question suivante ▶️ — indisponible pendant l’attente</button>
+      <p class="small" style="color:#fde68a">« Question suivante » est désactivé tant que la vraie réponse n’est pas validée. Vous pouvez seulement sauter la question si la personne ne peut pas répondre, ou arrêter la manche.</p>
+    </div>`:'';
     const hostControls=me.isHost?`<button class="secondary" id="familySkip">⏭️ Sauter cette question famille</button>
       <button class="stop" id="stopGame">⏹️ Arrêter la partie et revenir au lobby</button>
       <p class="small">Sauter seulement si ${esc(live.respondentName||'la personne concernée')} ne peut pas répondre. Même code et même lien ; la manche arrêtée ne compte pas dans le cumul de soirée.</p>`:'';
     if(live.isRespondent){
       app.innerHTML=`<div class="card"><div class="cat">👨‍👩‍👧 Questionnaire famille en direct · Question ${state.qIndex+1}/${state.totalQuestions}</div>
-      ${familyThumb(state.code+':'+state.currentRound+':'+state.qIndex)}<div class="q">${esc(q.question)}</div>
+      ${familyThumb(state.code+':'+state.currentRound+':'+state.qIndex)}<div class="q">${esc(q.question)}</div>${adminWaitingHtml}
       <div class="msg ok">🎤 <b>C’est à vous de donner la vraie réponse.</b><br>${esc(live.prompt||'Écrivez une réponse simple et courte.')}
       <br><span class="small">Les autres joueurs sont bloqués en attente et ne voient pas votre réponse. Quand vous validez, le jeu génère 4 choix : votre vraie réponse et trois fausses réponses plausibles, mélangées. Vous ne répondrez pas à cette question et ne marquerez pas de point dessus.</span></div>
       ${familyFeedback?`<div class="msg err">${esc(familyFeedback)}</div>`:''}
@@ -783,9 +986,9 @@ function render(){
       setTimeout(()=>{const el=document.getElementById('familyAnswer');if(el&&document.activeElement!==el)el.focus();},50);
     }else{
       app.innerHTML=`<div class="card"><div class="cat">👨‍👩‍👧 Questionnaire famille en direct · Question ${state.qIndex+1}/${state.totalQuestions}</div>
-      ${familyThumb(state.code+':'+state.currentRound+':'+state.qIndex)}<div class="q">${esc(q.question)}</div>
+      ${familyThumb(state.code+':'+state.currentRound+':'+state.qIndex)}<div class="q">${esc(q.question)}</div>${adminWaitingHtml}
       <div class="msg" style="text-align:center;font-size:1.08rem">⏳ <b>En attente de ${esc(live.respondentName||'la personne concernée')}…</b><br>
-      <span class="small">${live.proxy?esc(live.respondentName)+' répond pour '+esc(live.subjectName)+' ('+esc(live.relation)+').':'La personne concernée saisit sa vraie réponse en secret.'}
+      <span class="small">${live.proxy?esc(live.respondentName)+' répond pour '+esc(live.subjectName)+(live.relation?' ('+esc(live.relation)+')':'')+'.':'La personne concernée saisit sa vraie réponse en secret.'}
       Vous êtes bloqué pour le moment : dès qu’elle valide, 4 choix apparaîtront ici et le minuteur démarrera.</span></div>
       ${hostControls}</div>${board()}`;
     }
@@ -826,7 +1029,7 @@ function render(){
     app.innerHTML=`<div class="card"><div class="cat">${esc(q.category)} · Question ${state.qIndex+1}/${state.totalQuestions}</div>
     ${familyThumb(state.code+':'+state.currentRound+':'+state.qIndex)}<div class="q">${esc(q.question)}</div>
     ${audioBoxHtml(q)}
-    ${q.live?`<div class="msg">👨‍👩‍👧 <b>Réponse donnée en direct par ${esc(q.live.respondentName)}</b>${q.live.proxy?' pour '+esc(q.live.subjectName)+' ('+esc(q.live.relation)+')':''}. Une seule des 4 réponses est la vraie ; les trois autres ont été générées par le jeu.</div>`:''}
+    ${q.live?`<div class="msg">👨‍👩‍👧 <b>Réponse donnée en direct par ${esc(q.live.respondentName)}</b>${q.live.proxy?' pour '+esc(q.live.subjectName)+(q.live.relation?' ('+esc(q.live.relation)+')':''):''}. Une seule des 4 réponses est la vraie ; les trois autres ont été générées par le jeu.</div>`:''}
     <div class="timerWrap"><div class="timer" id="timerBar"></div></div><div class="tnum" id="timerNum"></div>
     ${me.blocked?`<div class="msg err">🚫 Vous êtes bloqué sur cette question${me.blockedByName?' par <b>'+esc(me.blockedByName)+'</b>':''} ! Vous ne pouvez pas répondre à celle-ci (la suivante, si).</div>`:''}
     ${me.blockChallenge&&me.blockChallenge.status==='unblocked'?'<div class="msg ok">🔓 <b>Débloqué !</b> Vite, répondez à la question avec le temps qu\'il reste.</div>':''}
@@ -911,7 +1114,7 @@ function render(){
   if(state.phase==='finished'){
     const medals=['🥇','🥈','🥉'];
     const roundNum=state.evening&&state.evening.rounds.length?state.evening.rounds.length:state.currentRound;
-    app.innerHTML=familyBanner()+prizeHtml(me)+`<div class="card"><h2 style="text-align:center">🏆 Podium de la manche ${roundNum}</h2>
+    app.innerHTML=familyBanner()+prizeHtml(me)+`<div class="card"><h2 style="text-align:center">🏆 Podium de la manche ${roundNum} — score de cette manche uniquement</h2>
     <ol class="players podium">${state.players.map((p,i)=>`<li><span>${medals[i]||'🎄'} ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ol>
     ${recapHtml(state.recap)}
     ${me.isHost?'<button id="again">🔄 Manche suivante (même lien, thèmes modifiables)</button>':'<div class="msg">L\'administrateur peut lancer la manche suivante, toujours sur le même lien.</div>'}
