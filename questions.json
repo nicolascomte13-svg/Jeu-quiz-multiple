@@ -8574,11 +8574,7 @@
           "detail": "Le petit Jésus n’est pas encore dans la crèche sur la photo : il est ajouté le 25. Donc 74 sujets visibles + le petit Jésus = 75 sujets. Photo sans points rouges, utilisée uniquement pour ce quiz de famille.",
           "duration": 60,
           "image": "creche-santons.jpg",
-          "imageAlt": "Photo de la crèche de Noël sans points rouges, sujets à compter",
-          "familySubject": "Nicolas",
-          "familySubjectAliases": [
-            "Nicolas"
-          ]
+          "imageAlt": "Photo de la crèche de Noël sans points rouges, sujets à compter"
         },
         {
           "category": "Questionnaire famille",
@@ -8593,11 +8589,7 @@
           "explanation": "C’est une sonde pH de piscine : elle mesure l’acidité ou la basicité de l’eau.",
           "detail": "La sonde se plonge dans l’eau de la piscine et envoie sa mesure à l’appareil de contrôle. Connaître le pH permet de régler le traitement de l’eau, notamment l’efficacité du chlore et le confort des baigneurs. Non, malgré sa forme très convaincante, ce n’est pas un thermomètre pour fesses !",
           "image": "instrument-mystere.jpg",
-          "imageAlt": "Photo d’un instrument bleu tenu à la main",
-          "familySubject": "Nicolas",
-          "familySubjectAliases": [
-            "Nicolas"
-          ]
+          "imageAlt": "Photo d’un instrument bleu tenu à la main"
         },
         {
           "category": "Questionnaire famille",
@@ -8612,13 +8604,7 @@
           "explanation": "Sur cette photo, Alycia a 16 mois.",
           "detail": "Alycia a 16 mois sur cette photo. Clara, sa maman, et Nicolas, qui connaît aussi la réponse, ne jouent pas cette question. Photo utilisée uniquement pour ce quiz de famille.",
           "image": "alycia-age.jpg",
-          "imageAlt": "Photo d’Alycia assise sur des marches",
-          "familySubject": "Alycia",
-          "familySubjectAliases": [
-            "Alycia",
-            "Clara",
-            "Nicolas"
-          ]
+          "imageAlt": "Photo d’Alycia assise sur des marches"
         },
         {
           "category": "Questionnaire famille",
@@ -8633,11 +8619,7 @@
           "explanation": "Ce sont des maracas à cinq boules en rotin : on secoue le manche et les petites graines ou billes enfermées dans les boules marquent le rythme.",
           "detail": "Les maracas sont des percussions que l’on secoue pour marquer le rythme. Ici, cinq boules en rotin sont réunies sur un même manche, au lieu de la paire classique à une boule par main. Et non, malgré son très beau nom, ce n’est pas un « ce coucouille » !",
           "image": "objet-mystere-2.jpg",
-          "imageAlt": "Photo d’un instrument de musique posé sur une table en bois",
-          "familySubject": "Nicolas",
-          "familySubjectAliases": [
-            "Nicolas"
-          ]
+          "imageAlt": "Photo d’un instrument de musique posé sur une table en bois"
         },
         {
           "category": "Questionnaire famille",
@@ -8652,11 +8634,7 @@
           "explanation": "Radja est red point, aussi appelé flame point : corps crème, extrémités orangées et yeux bleus.",
           "detail": "Chez un chat colourpoint, la couleur se concentre sur les extrémités plus fraîches du corps et les yeux sont bleus. Quand ces points sont orangés sur un corps crème, on parle de red point ou flame point. Blue point donnerait des extrémités gris-bleu et seal point des extrémités brun foncé.",
           "image": "chat-red-point.jpg",
-          "imageAlt": "Photo de Radja de face, chat crème aux oreilles et au museau orangés, yeux bleus",
-          "familySubject": "Nicolas",
-          "familySubjectAliases": [
-            "Nicolas"
-          ]
+          "imageAlt": "Photo de Radja de face, chat crème aux oreilles et au museau orangés, yeux bleus"
         }
       ]
     }

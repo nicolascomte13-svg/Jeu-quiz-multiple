@@ -368,7 +368,10 @@ function currentFamilyLive(game) {
 // joueurs jouent normalement. Identification par le prénom saisi, accents,
 // casse et suffixe « (2) » ignorés ; alias acceptés (Mamie Suzette).
 function familyAnecdoteConcernedPlayers(game, q) {
-  if (!game || !q || q.themeId !== FAMILY_THEME_ID || !q.familySubject) return [];
+  // Questions PHOTO famille (crèche, sonde, Alycia, maracas, Radja) :
+  // réponse toute faite comme une question normale, tout le monde joue,
+  // y compris Nicolas et Clara. Seules les anecdotes texte ont un concerné.
+  if (!game || !q || q.image || q.themeId !== FAMILY_THEME_ID || !q.familySubject) return [];
   const aliases = new Set([q.familySubject, ...(Array.isArray(q.familySubjectAliases) ? q.familySubjectAliases : [])]
     .map(normalizeFamilyName).filter(Boolean));
   return [...game.players.values()].filter(player => aliases.has(normalizeFamilyName(player.name)));
@@ -580,7 +583,7 @@ function sanitizeScoreHistoryEntries(raw) {
       answerText: cleanHistoryText(q && q.answerText, 300),
       explanation: cleanHistoryText(q && q.explanation, 2000),
       image: q && /^[A-Za-z0-9._-]+\.jpe?g$/i.test(String(q.image || '')) ? String(q.image) : null,
-      imageUrl: q && /^[A-Za-z0-9._-]+\.jpe?g$/i.test(String(q.image || '')) ? '/questions/' + encodeURIComponent(String(q.image)) + '?v=2' : null,
+      imageUrl: q && /^[A-Za-z0-9._-]+\.jpe?g$/i.test(String(q.image || '')) ? '/questions/' + encodeURIComponent(String(q.image)) + '?v=3' : null,
       imageAlt: q && q.imageAlt ? cleanHistoryText(q.imageAlt, 200) : null,
       detail: q && q.detail ? cleanHistoryText(q.detail, 4000) : null,
       source: q && q.source && /^https:\/\//.test(String(q.source.url || ''))
@@ -769,7 +772,7 @@ function publicState(game, me) {
       // Blind test : notes synthétisées (domaine public) et/ou fichier audio personnel.
       // Jamais la bonne réponse ni l'explication avant la révélation.
       notes: q.notes || null, tempo: q.tempo || null, audio: q.audio || null,
-      image: q.image || null, imageUrl: q.image ? '/questions/' + encodeURIComponent(path.basename(String(q.image))) + '?v=2' : null, imageAlt: q.imageAlt || null } : null,
+      image: q.image || null, imageUrl: q.image ? '/questions/' + encodeURIComponent(path.basename(String(q.image))) + '?v=3' : null, imageAlt: q.imageAlt || null } : null,
     recapCount: game.phase === 'finished' ? (((game.history[game.history.length-1]||{}).recap || game.roundRecap || []).length) : 0,
     reveal: game.phase === 'reveal' || game.phase === 'finished' ? game.lastReveal : null
   };
@@ -920,7 +923,7 @@ function prepareQuestions(game) {
       image: q.image ? path.basename(String(q.image)) : null,
       imageAlt: q.imageAlt ? String(q.imageAlt).slice(0, 200) : null,
       audio: q.audio ? path.basename(String(q.audio)) : null, live: null,
-      familyAnecdote: q.familySubject ? { subjectName:String(q.familySubject),
+      familyAnecdote: (q.familySubject && !q.image) ? { subjectName:String(q.familySubject),
         concernedIds:concerned.map(p => p.id), concernedNames:concerned.map(p => p.name) } : null };
   });
 }
@@ -1050,7 +1053,7 @@ function reveal(game) {
     number: game.qIndex + 1, category: q.category, themeId: q.themeId, themeLabel: q.themeLabel,
     question: q.question, choices: q.choices, answer: q.answer, answerText: q.choices[q.answer],
     explanation: q.explanation, detail: q.detail || null, source: q.source || null, steals,
-    image: q.image || null, imageUrl: q.image ? '/questions/' + encodeURIComponent(path.basename(String(q.image))) + '?v=2' : null, imageAlt: q.imageAlt || null,
+    image: q.image || null, imageUrl: q.image ? '/questions/' + encodeURIComponent(path.basename(String(q.image))) + '?v=3' : null, imageAlt: q.imageAlt || null,
     family: familyRevealInfo(q),
     results: results.map(r => ({ ...r, choiceText: r.choice === null ? null : q.choices[r.choice] }))
   });
@@ -1120,10 +1123,10 @@ function json(req, res, status, obj) {
   const accept = String((req && req.headers && req.headers['accept-encoding']) || '');
   if (body.length > 4096 && /\bgzip\b/.test(accept)) {
     const gz = zlib.gzipSync(body);
-    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Content-Length': gz.length });
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Content-Length': gz.length });
     return res.end(gz);
   }
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(body) });
   res.end(body);
 }
 function readBody(req) {
@@ -1155,10 +1158,10 @@ const server = http.createServer(async (req, res) => {
         indexCache = { mtime, html, gz: zlib.gzipSync(html) };
       }
       if (/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Content-Length': indexCache.gz.length });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, must-revalidate', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Content-Length': indexCache.gz.length });
         return res.end(indexCache.gz);
       }
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': indexCache.html.length }); return res.end(indexCache.html);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, must-revalidate', 'Content-Length': indexCache.html.length }); return res.end(indexCache.html);
     }
     // PWA installable : manifest, service worker, icônes (public/, noms seuls)
     if (req.method === 'GET' && url.pathname === '/manifest.webmanifest') {
