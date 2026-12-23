@@ -3,6 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
@@ -134,6 +135,7 @@ function themeMeta(t) {
   }
   return meta;
 }
+const THEME_META = THEMES.map(themeMeta);
 // Mini-questions de déblocage : faciles, amusantes, oui/non, sans points.
 // La bonne réponse reste côté serveur ; un seul essai par blocage.
 const UNBLOCK_QUESTIONS = [
@@ -200,6 +202,9 @@ const games = new Map();
 // (en mémoire serveur : effacé par le reset soirée admin ou un redémarrage).
 // Une entrée par manche terminée, même si la partie est ensuite supprimée.
 const scoreHistory = [];
+let scoreHistoryVersion = 0;
+let scoreHistoryCache = null;
+function touchScoreHistory(){ scoreHistoryVersion++; scoreHistoryCache = null; }
 // Écrans accueil famille et administrateur : liste des parties en temps réel.
 // Aucun jeton ni identifiant d'appareil n'est exposé dans cette liste.
 const gamesListClients = new Set();
@@ -450,10 +455,11 @@ function gameSummary(game) {
       proxy: !!waitingQ.live.proxy, proxyLabel: waitingQ.live.proxyLabel || null
     } : null,
     podium: game.phase === 'finished' ? leaderboard(game) : null,
-    recap: game.phase === 'finished' ? ((game.history[game.history.length-1]||{}).recap || game.roundRecap || []) : null
+    recapCount: game.phase === 'finished' ? (((game.history[game.history.length-1]||{}).recap || game.roundRecap || []).length) : 0
   };
 }
-function scoreHistoryState() {
+function scoreHistoryState(full=false) {
+  if (!full && scoreHistoryCache) return scoreHistoryCache;
   // Cumul soirée toutes parties confondues, regroupé par prénom
   // (accents/casse ignorés, suffixe « (2) » conservé comme joueur distinct
   // seulement s'il fait partie du prénom affiché normalisé).
@@ -504,13 +510,18 @@ function scoreHistoryState() {
       bestNames: rankings.length ? rankings.filter(x => x.points === rankings[0].points).map(x => x.name) : [],
       bestPoints: rankings.length ? rankings[0].points : 0 };
   }).sort((a,b) => a.label.localeCompare(b.label));
-  return {
-    // Plus récentes d'abord pour l'affichage.
-    entries: [...scoreHistory].reverse(),
+  const state = {
+    version: scoreHistoryVersion,
+    // Temps réel : métadonnées seulement. Les récaps détaillés (questions,
+    // explications, réponses) pèsent des centaines de Ko après quelques
+    // manches ; ils sont chargés une fois via GET /api/history, jamais
+    // renvoyés à chaque réponse/joker sur le SSE.
+    entries: [...scoreHistory].reverse().map(e => full ? e : { ...e, recap: undefined, recapCount: (e.recap||[]).length }),
     totalsByName, winnersByRound, superWinner, bestByCategory,
-    // Limite anti-perte : mémoire serveur seulement.
     persistence: 'memory-only'
   };
+  if (!full) scoreHistoryCache = state;
+  return state;
 }
 
 function cleanHistoryText(v, max=500) { return String(v == null ? '' : v).slice(0, max); }
@@ -576,6 +587,7 @@ function restoreScoreHistory(rawEntries) {
   if (!entries) return null;
   scoreHistory.length = 0;
   scoreHistory.push(...entries);
+  touchScoreHistory();
   // Resynchroniser les parties encore présentes sur le serveur.
   for (const g of games.values()) {
     g.history = entries.filter(e => e.code === g.code);
@@ -591,7 +603,7 @@ function restoreScoreHistory(rawEntries) {
     }
     broadcast(g);
   }
-  broadcastGamesList();
+  broadcastGamesList(true);
   return entries;
 }
 function gamesListState() {
@@ -599,17 +611,25 @@ function gamesListState() {
   return {
     games: [...games.values()].map(gameSummary)
       .sort((a, b) => order[a.status] - order[b.status] || (b.createdAt || 0) - (a.createdAt || 0)),
-    availableThemes: THEMES.map(themeMeta),
+    availableThemes: THEME_META,
     scoreHistory: scoreHistoryState(),
     serverNow: Date.now()
   };
 }
-function broadcastGamesList() {
+let gamesListTimer = null;
+function broadcastGamesList(force=false) {
   if (!gamesListClients.size) return;
-  const data = `data: ${JSON.stringify(gamesListState())}\n\n`;
-  for (const res of [...gamesListClients]) {
-    try { res.write(data); } catch (_) { gamesListClients.delete(res); }
-  }
+  const send = () => { gamesListTimer = null;
+    if (!gamesListClients.size) return;
+    const data = `data: ${JSON.stringify(gamesListState())}\n\n`;
+    for (const res of [...gamesListClients]) {
+      try { res.write(data); } catch (_) { gamesListClients.delete(res); }
+    } };
+  // Pendant une question, réponses et jokers ne changent presque rien à la
+  // liste : on regroupe ces mises à jour (750 ms) au lieu de renvoyer toute
+  // la liste à chaque clic. Les changements structurels forcent l'envoi.
+  if (force) { if (gamesListTimer) clearTimeout(gamesListTimer); send(); }
+  else if (!gamesListTimer) gamesListTimer = setTimeout(send, 750);
 }
 function eveningState(game) {
   const players = [...game.players.values()];
@@ -622,7 +642,7 @@ function eveningState(game) {
       rankings: players.map(p => ({ id: p.id, name: p.name, points: p.eveningThemePoints[tid] || 0 }))
         .sort((a,b) => b.points-a.points || a.name.localeCompare(b.name)) };
   });
-  return { rounds: game.history, totals, categories };
+  return { rounds: game.history.map(r => ({ ...r, recap: undefined, recapCount: (r.recap||[]).length })), totals, categories };
 }
 function recordRound(game) {
   if (game.roundRecorded) return;
@@ -644,6 +664,7 @@ function recordRound(game) {
     players: rankings.map(p => p.name), rankings, recap: [...(game.roundRecap || [])] };
   game.history.push(entry);
   scoreHistory.push(entry);
+  touchScoreHistory();
   // Lot mystère : le ou les gagnants ex æquo de CETTE manche, et eux seuls.
   const bestScore = rankings.length ? rankings[0].score : null;
   game.prize = rankings.length ? {
@@ -668,7 +689,7 @@ function publicState(game, me) {
   const q = ['question','reveal','family-waiting'].includes(game.phase) ? game.questions[game.qIndex] : null;
   const state = {
     code: game.code, phase: game.phase, hostId: game.hostId, duration: game.duration, questionDuration: game.currentDuration || game.duration, count: game.count,
-    themes: game.themes, availableThemes: THEMES.map(themeMeta),
+    themes: game.themes, availableThemes: game.phase === 'lobby' ? THEME_META : [],
     totalQuestions: game.questions.length || game.count,
     qIndex: game.qIndex, players: leaderboard(game),
     me: me ? { id: me.id, name: me.name, score: me.score, isHost: me.id === game.hostId, jokers: me.jokers,
@@ -683,7 +704,12 @@ function publicState(game, me) {
       // Lot mystère : présent uniquement dans l'état du/des gagnant(s).
       prize: prizeStateFor(game, me) } : null,
     notice: game.notice || null,
-    evening: eveningState(game), scoreHistory: scoreHistoryState(), currentRound: game.history.length + 1,
+    // Palmarès seulement là où il est affiché (lobby/podium). Pendant une
+    // question, une révélation ou une attente famille, l'état reste léger
+    // quel que soit le nombre de manches déjà jouées dans la soirée.
+    evening: ['lobby','finished'].includes(game.phase) ? eveningState(game) : null,
+    scoreHistory: ['lobby','finished'].includes(game.phase) ? scoreHistoryState() : { version: scoreHistoryVersion, entries: [] },
+    currentRound: game.history.length + 1,
     blockedIds: [...game.blockedNow],
     blockedDetails: [...game.blockChallenges.entries()].map(([targetId, ch]) => ({
       targetId, targetName: (game.players.get(targetId) || {}).name || 'Joueur',
@@ -705,7 +731,7 @@ function publicState(game, me) {
       // Blind test : notes synthétisées (domaine public) et/ou fichier audio personnel.
       // Jamais la bonne réponse ni l'explication avant la révélation.
       notes: q.notes || null, tempo: q.tempo || null, audio: q.audio || null } : null,
-    recap: game.phase === 'finished' ? ((game.history[game.history.length-1]||{}).recap || game.roundRecap || []) : null,
+    recapCount: game.phase === 'finished' ? (((game.history[game.history.length-1]||{}).recap || game.roundRecap || []).length) : 0,
     reveal: game.phase === 'reveal' || game.phase === 'finished' ? game.lastReveal : null
   };
   return state;
@@ -714,10 +740,10 @@ function sendEvent(player, game) {
   const data = `data: ${JSON.stringify(publicState(game, player))}\n\n`;
   for (const res of player.clients) { try { res.write(data); } catch (_) {} }
 }
-function broadcast(game) {
+function broadcast(game, forceList=false) {
   game.lastActivityAt = Date.now();
   for (const p of game.players.values()) sendEvent(p, game);
-  broadcastGamesList();
+  broadcastGamesList(forceList);
 }
 function deleteGame(game) {
   clearTimeout(game.timer); clearTimeout(game.revealTimer);
@@ -727,12 +753,12 @@ function deleteGame(game) {
     p.clients.clear(); p.connected = false;
   }
   games.delete(game.code);
-  broadcastGamesList();
+  broadcastGamesList(true);
 }
 function expireGames(){const now=Date.now();let changed=false;for(const [code,g] of [...games.entries()]){
   const anyConnected=[...g.players.values()].some(p=>p.connected||p.clients.size);
   if(!anyConnected && now-(g.lastActivityAt||0)>6*60*60*1000){clearTimeout(g.timer);clearTimeout(g.revealTimer);clearBlockChallenges(g);games.delete(code);changed=true;}
-} if(changed) broadcastGamesList();}
+} if(changed) broadcastGamesList(true);}
 setInterval(expireGames,10*60*1000).unref?.();
 
 function prepareQuestions(game) {
@@ -846,7 +872,7 @@ function beginTimedQuestion(game) {
   game.currentDuration = q && q.duration ? q.duration : game.duration;
   game.startedAt = Date.now(); game.endsAt = game.startedAt + game.currentDuration * 1000;
   game.timer = setTimeout(() => reveal(game), game.currentDuration * 1000 + 250);
-  broadcast(game);
+  broadcast(game, true);
 }
 function startQuestion(game) {
   clearTimeout(game.timer); clearTimeout(game.revealTimer);
@@ -861,7 +887,7 @@ function startQuestion(game) {
     // tant que la personne concernée n'a pas validé sa vraie réponse.
     game.phase = 'family-waiting';
     game.startedAt = 0; game.endsAt = 0;
-    broadcast(game);
+    broadcast(game, true);
     return;
   }
   beginTimedQuestion(game);
@@ -875,7 +901,7 @@ function skipFamilyQuestion(game, reason) {
   if (game.qIndex + 1 >= game.questions.length) {
     recordRound(game);
     game.phase = 'finished';
-    broadcast(game);
+    broadcast(game, true);
     return true;
   }
   game.qIndex++;
@@ -966,7 +992,7 @@ function reveal(game) {
     results: results.map(r => ({ ...r, choiceText: r.choice === null ? null : q.choices[r.choice] }))
   });
   game.phase = 'reveal';
-  broadcast(game);
+  broadcast(game, true);
   // Révélation commune, sans enchaînement automatique : l'hôte passe à la
   // question suivante quand tout le monde a lu l'explication et discuté.
 }
@@ -975,7 +1001,7 @@ function next(game) {
   if (game.phase !== 'reveal') return;
   if (game.qIndex + 1 >= game.questions.length) {
     recordRound(game);
-    game.phase = 'finished'; broadcast(game); return;
+    game.phase = 'finished'; broadcast(game, true); return;
   }
   game.qIndex++; startQuestion(game);
 }
@@ -1025,8 +1051,15 @@ function kickPlayer(game, target, actorLabel = "l'hôte") {
   return name;
 }
 
-function json(res, status, obj) {
+function json(req, res, status, obj) {
+  if (typeof req === 'number') { obj = status; status = res; res = req; req = null; }
   const body = JSON.stringify(obj);
+  const accept = String((req && req.headers && req.headers['accept-encoding']) || '');
+  if (body.length > 4096 && /\bgzip\b/.test(accept)) {
+    const gz = zlib.gzipSync(body);
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Content-Length': gz.length });
+    return res.end(gz);
+  }
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) });
   res.end(body);
 }
@@ -1045,14 +1078,24 @@ function auth(game, body) {
 }
 function playerByDevice(game,deviceId){const d=cleanDeviceId(deviceId);return d?[...game.players.values()].find(p=>p.deviceId===d)||null:null;}
 
+let indexCache = null;
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/admin' || url.pathname === '/admin/')) {
       // Même application : / = famille (liste + rejoindre),
       // /admin ou ?admin=1 = administrateur (sans mot de passe pour l'instant).
-      const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'));
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(html);
+      const file = path.join(ROOT, 'public', 'index.html');
+      const mtime = fs.statSync(file).mtimeMs;
+      if (!indexCache || indexCache.mtime !== mtime) {
+        const html = fs.readFileSync(file);
+        indexCache = { mtime, html, gz: zlib.gzipSync(html) };
+      }
+      if (/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Content-Length': indexCache.gz.length });
+        return res.end(indexCache.gz);
+      }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': indexCache.html.length }); return res.end(indexCache.html);
     }
     // PWA installable : manifest, service worker, icônes (public/, noms seuls)
     if (req.method === 'GET' && url.pathname === '/manifest.webmanifest') {
@@ -1074,7 +1117,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname.startsWith('/icons/')) {
       const file = path.basename(decodeURIComponent(url.pathname.slice('/icons/'.length)));
       const full = path.join(ROOT, 'public', 'icons', file);
-      if (!/\.png$/i.test(file) || !fs.existsSync(full)) return json(res, 404, { error: 'Icône introuvable' });
+      if (!/\.png$/i.test(file) || !fs.existsSync(full)) return json(req, res, 404, { error: 'Icône introuvable' });
       res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': fs.statSync(full).size, 'Cache-Control': 'public, max-age=86400' });
       return fs.createReadStream(full).pipe(res);
     }
@@ -1084,7 +1127,7 @@ const server = http.createServer(async (req, res) => {
       const types = { '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4' };
       const type = types[path.extname(file).toLowerCase()];
       const full = path.join(ROOT, 'public', 'audio', file);
-      if (!type || !fs.existsSync(full)) return json(res, 404, { error: 'Extrait audio introuvable' });
+      if (!type || !fs.existsSync(full)) return json(req, res, 404, { error: 'Extrait audio introuvable' });
       const size = fs.statSync(full).size;
       const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
       if (range) {
@@ -1102,26 +1145,31 @@ const server = http.createServer(async (req, res) => {
       // Photos de famille personnalisées (public/famille/, JPEG seul, pas de chemin)
       const file = path.basename(decodeURIComponent(url.pathname.slice('/famille/'.length)));
       const full = path.join(ROOT, 'public', 'famille', file);
-      if (!/\.jpe?g$/i.test(file) || !fs.existsSync(full)) return json(res, 404, { error: 'Photo introuvable' });
+      if (!/\.jpe?g$/i.test(file) || !fs.existsSync(full)) return json(req, res, 404, { error: 'Photo introuvable' });
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': fs.statSync(full).size, 'Cache-Control': 'public, max-age=86400' });
       return fs.createReadStream(full).pipe(res);
     }
-    if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, games: games.size, questions: ALL_QUESTIONS.length, fixedQuestions: ALL_QUESTIONS.length, familyLiveTemplates: FAMILY_LIVE_TEMPLATES.length, familyDynamic: true, familySpecialSubjects: FAMILY_SPECIAL_SUBJECTS.map(p=>p.name), themes: THEMES.map(themeMeta) });
+    if (req.method === 'GET' && url.pathname === '/health') return json(req, res, 200, { ok: true, games: games.size, questions: ALL_QUESTIONS.length, fixedQuestions: ALL_QUESTIONS.length, familyLiveTemplates: FAMILY_LIVE_TEMPLATES.length, familyDynamic: true, familySpecialSubjects: FAMILY_SPECIAL_SUBJECTS.map(p=>p.name), themes: THEME_META });
 
+    if (req.method === 'GET' && url.pathname === '/api/history') {
+      // Historique complet avec récaps : chargé une fois par version par le
+      // client (lobby, podium, liste), jamais dans le flux temps réel.
+      return json(req, res, 200, { scoreHistory: scoreHistoryState(true) });
+    }
     if (req.method === 'GET' && url.pathname === '/api/invite') {
       // Lien d'invitation : permet à la page de savoir si la partie existe et
       // si on peut encore la rejoindre, sans rien révéler d'autre.
       const game = games.get(String(url.searchParams.get('code') || '').toUpperCase());
-      if (!game) return json(res, 404, { exists: false, error: 'Cette partie n\'existe plus (ou le code est faux). Demandez un nouveau lien à l\'hôte.' });
+      if (!game) return json(req, res, 404, { exists: false, error: 'Cette partie n\'existe plus (ou le code est faux). Demandez un nouveau lien à l\'hôte.' });
       const host = game.players.get(game.hostId);
-      return json(res, 200, { exists: true, code: game.code, phase: game.phase,
+      return json(req, res, 200, { exists: true, code: game.code, phase: game.phase,
         joinable: game.phase === 'lobby' && game.players.size < 30,
         players: game.players.size, hostName: host ? host.name : null });
     }
 
     if (req.method === 'GET' && url.pathname === '/api/games') {
       for (const g of games.values()) cleanupLobby(g);
-      return json(res, 200, gamesListState());
+      return json(req, res, 200, gamesListState());
     }
     if (req.method === 'GET' && url.pathname === '/api/games/events') {
       // Liste temps réel pour l'accueil famille et le tableau administrateur.
@@ -1137,7 +1185,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/events') {
       const game = games.get(String(url.searchParams.get('code') || '').toUpperCase());
       const player = auth(game, { playerId: url.searchParams.get('playerId'), token: url.searchParams.get('token') });
-      if (!game || !player) return json(res, 404, { error: 'Partie ou joueur introuvable' });
+      if (!game || !player) return json(req, res, 404, { error: 'Partie ou joueur introuvable' });
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       res.write(': connecté\n\n');
       player.clients.add(res); player.connected = true; player.lastSeenAt=Date.now();
@@ -1151,29 +1199,30 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       if (url.pathname === '/api/create') {
         const { game, player } = makeGame(body.name, { duration: body.duration, count: body.count, themes: body.themes, deviceId: body.deviceId });
-        broadcastGamesList();
-        return json(res, 200, { code: game.code, playerId: player.id, token: player.token, state: publicState(game, player) });
+        broadcastGamesList(true);
+        return json(req, res, 200, { code: game.code, playerId: player.id, token: player.token, state: publicState(game, player) });
       }
       // ---- Administration sans mot de passe (pour l'instant) ----
       // L'accès se fait par /admin ou ?admin=1. Ne pas partager ce lien :
       // toute personne qui l'ouvre peut administrer les parties.
       if (url.pathname === '/api/admin/create') {
         const { game, player } = makeGame(body.name, { duration: body.duration, count: body.count, themes: body.themes, deviceId: body.deviceId, adminCreated: true });
-        broadcastGamesList();
-        return json(res, 200, { code: game.code, playerId: player.id, token: player.token, admin: true, state: publicState(game, player) });
+        broadcastGamesList(true);
+        return json(req, res, 200, { code: game.code, playerId: player.id, token: player.token, admin: true, state: publicState(game, player) });
       }
       if (url.pathname === '/api/admin/reset-evening') {
         // Reset soirée global (admin, sans mot de passe pour l'instant) :
         // historique toutes parties + cumuls de chaque partie.
         scoreHistory.length = 0;
+        touchScoreHistory();
         for (const g of games.values()) {
           g.history = [];
           for (const p of g.players.values()) { p.eveningTotal = 0; p.eveningThemePoints = {}; p.roundsPlayed = 0; }
           g.notice = '🧹 Historique et cumul de soirée remis à zéro par l\'administrateur.';
           broadcast(g);
         }
-        broadcastGamesList();
-        return json(res, 200, { ok: true, scoreHistory: scoreHistoryState() });
+        broadcastGamesList(true);
+        return json(req, res, 200, { ok: true, scoreHistory: scoreHistoryState(true) });
       }
       if (url.pathname === '/api/admin/restore-evening') {
         // Réinjection de la sauvegarde navigateur admin après un sommeil /
@@ -1182,81 +1231,81 @@ const server = http.createServer(async (req, res) => {
         const raw = body.scoreHistory && Array.isArray(body.scoreHistory.entries)
           ? body.scoreHistory.entries : body.entries;
         const restored = restoreScoreHistory(raw);
-        if (!restored) return json(res, 400, { error: 'Sauvegarde illisible : JSON du palmarès attendu.' });
-        return json(res, 200, { ok: true, restored: restored.length, scoreHistory: scoreHistoryState() });
+        if (!restored) return json(req, res, 400, { error: 'Sauvegarde illisible : JSON du palmarès attendu.' });
+        return json(req, res, 200, { ok: true, restored: restored.length, scoreHistory: scoreHistoryState(true) });
       }
       if (url.pathname.startsWith('/api/admin/')) {
         const adminGame = games.get(String(body.code || '').toUpperCase());
-        if (!adminGame) return json(res, 404, { error: 'Cette partie n\'existe plus (ou le code est faux).' });
+        if (!adminGame) return json(req, res, 404, { error: 'Cette partie n\'existe plus (ou le code est faux).' });
         if (url.pathname === '/api/admin/start') {
-          if (!startRound(adminGame)) return json(res, 409, { error: 'Partie déjà en cours : impossible de la démarrer une deuxième fois.' });
-          return json(res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase, players: adminGame.players.size });
+          if (!startRound(adminGame)) return json(req, res, 409, { error: 'Partie déjà en cours : impossible de la démarrer une deuxième fois.' });
+          return json(req, res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase, players: adminGame.players.size });
         }
         if (url.pathname === '/api/admin/stop') {
-          if (!stopRound(adminGame, "l'administrateur")) return json(res, 409, { error: 'Aucune manche en cours à arrêter.' });
-          return json(res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase });
+          if (!stopRound(adminGame, "l'administrateur")) return json(req, res, 409, { error: 'Aucune manche en cours à arrêter.' });
+          return json(req, res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase });
         }
         if (url.pathname === '/api/admin/family-skip') {
           if (!skipFamilyQuestion(adminGame, '⏭️ Question famille sautée par l’administrateur.'))
-            return json(res, 409, { error: 'Aucune question famille en attente à sauter.' });
-          return json(res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase });
+            return json(req, res, 409, { error: 'Aucune question famille en attente à sauter.' });
+          return json(req, res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase });
         }
         if (url.pathname === '/api/admin/reset') {
           if (['question','reveal','family-waiting'].includes(adminGame.phase))
-            return json(res, 409, { error: 'Manche en cours : arrêtez-la d\'abord pour revenir au lobby.' });
+            return json(req, res, 409, { error: 'Manche en cours : arrêtez-la d\'abord pour revenir au lobby.' });
           resetGame(adminGame, '↩️ Retour au lobby par l\'administrateur : les inscriptions sont rouvertes, même code et même lien.');
-          return json(res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase });
+          return json(req, res, 200, { ok: true, code: adminGame.code, phase: adminGame.phase });
         }
         if (url.pathname === '/api/admin/settings') {
-          if (adminGame.phase !== 'lobby') return json(res, 409, { error: 'Réglages possibles uniquement avant le démarrage, dans le lobby.' });
+          if (adminGame.phase !== 'lobby') return json(req, res, 409, { error: 'Réglages possibles uniquement avant le démarrage, dans le lobby.' });
           adminGame.themes = cleanThemes(body.themes);
           if ([10, 20, 30].includes(body.duration)) adminGame.duration = body.duration;
           adminGame.count = Math.max(1, Math.min(poolSizeFor(adminGame.themes), Number(body.count) || adminGame.count));
           broadcast(adminGame);
-          return json(res, 200, { ok: true, themes: adminGame.themes, count: adminGame.count, duration: adminGame.duration });
+          return json(req, res, 200, { ok: true, themes: adminGame.themes, count: adminGame.count, duration: adminGame.duration });
         }
         if (url.pathname === '/api/admin/kick') {
           const target = adminGame.players.get(body.targetId);
-          if (!target) return json(res, 404, { error: 'Joueur introuvable' });
-          if (target.id === adminGame.hostId) return json(res, 409, { error: "L'hôte/administrateur ne peut pas être retiré ainsi ; supprimez la partie si besoin." });
+          if (!target) return json(req, res, 404, { error: 'Joueur introuvable' });
+          if (target.id === adminGame.hostId) return json(req, res, 409, { error: "L'hôte/administrateur ne peut pas être retiré ainsi ; supprimez la partie si besoin." });
           const kicked = kickPlayer(adminGame, target, "l'administrateur");
-          return json(res, 200, { ok: true, kicked, players: adminGame.players.size });
+          return json(req, res, 200, { ok: true, kicked, players: adminGame.players.size });
         }
         if (url.pathname === '/api/admin/delete') {
           const code = adminGame.code;
           deleteGame(adminGame);
-          return json(res, 200, { ok: true, deleted: code });
+          return json(req, res, 200, { ok: true, deleted: code });
         }
-        return json(res, 404, { error: 'Route administrateur inconnue' });
+        return json(req, res, 404, { error: 'Route administrateur inconnue' });
       }
       const game = games.get(String(body.code || '').toUpperCase());
-      if (!game) return json(res, 404, { error: 'Cette partie n\'existe plus (ou le code est faux). Demandez un nouveau lien à l\'hôte.' });
+      if (!game) return json(req, res, 404, { error: 'Cette partie n\'existe plus (ou le code est faux). Demandez un nouveau lien à l\'hôte.' });
 
       if (url.pathname === '/api/join') {
         // Reconnexion si playerId+token valides, sinon nouveau joueur (lobby uniquement)
         cleanupLobby(game);
         const existing = auth(game, body) || playerByDevice(game, body.deviceId);
-        if (existing) { existing.lastSeenAt=Date.now(); broadcast(game); return json(res, 200, { code: game.code, playerId: existing.id, token: existing.token, rejoined: true, state: publicState(game, existing) }); }
-        if (body.probe) return json(res, 404, { error: 'Aucun joueur connu sur cet appareil pour cette partie' });
-        if (game.phase === 'finished') return json(res, 409, { error: 'Cette partie est terminée. Demandez à l\'hôte de relancer et de vous renvoyer le lien.' });
-        if (game.phase !== 'lobby') return json(res, 409, { error: 'La partie a déjà commencé, on ne peut plus la rejoindre. Attendez la prochaine manche.' });
-        if (game.players.size >= 30) return json(res, 409, { error: 'Partie complète (30 joueurs max)' });
+        if (existing) { existing.lastSeenAt=Date.now(); broadcast(game); return json(req, res, 200, { code: game.code, playerId: existing.id, token: existing.token, rejoined: true, state: publicState(game, existing) }); }
+        if (body.probe) return json(req, res, 404, { error: 'Aucun joueur connu sur cet appareil pour cette partie' });
+        if (game.phase === 'finished') return json(req, res, 409, { error: 'Cette partie est terminée. Demandez à l\'hôte de relancer et de vous renvoyer le lien.' });
+        if (game.phase !== 'lobby') return json(req, res, 409, { error: 'La partie a déjà commencé, on ne peut plus la rejoindre. Attendez la prochaine manche.' });
+        if (game.players.size >= 30) return json(req, res, 409, { error: 'Partie complète (30 joueurs max)' });
         const player = newPlayer(body.name, body.deviceId, game);
         game.players.set(player.id, player); broadcast(game);
-        return json(res, 200, { code: game.code, playerId: player.id, token: player.token, state: publicState(game, player) });
+        return json(req, res, 200, { code: game.code, playerId: player.id, token: player.token, state: publicState(game, player) });
       }
 
       const player = auth(game, body);
-      if (!player) return json(res, 401, { error: 'Joueur non reconnu, rejoignez la partie' });
+      if (!player) return json(req, res, 401, { error: 'Joueur non reconnu, rejoignez la partie' });
 
       if (url.pathname === '/api/family-answer') {
-        if (game.phase !== 'family-waiting') return json(res, 409, { error: 'Aucune question famille en attente de vraie réponse.' });
+        if (game.phase !== 'family-waiting') return json(req, res, 409, { error: 'Aucune question famille en attente de vraie réponse.' });
         const q = currentFamilyLive(game);
-        if (!q) return json(res, 409, { error: 'Aucune question famille en cours.' });
+        if (!q) return json(req, res, 409, { error: 'Aucune question famille en cours.' });
         if (player.id !== q.live.respondentId)
-          return json(res, 403, { error: 'Seule la personne concernée peut donner la vraie réponse. Les autres joueurs sont en attente.' });
+          return json(req, res, 403, { error: 'Seule la personne concernée peut donner la vraie réponse. Les autres joueurs sont en attente.' });
         const built = buildFamilyChoices(q, body.answer);
-        if (!built) return json(res, 400, { error: 'Réponse trop courte ou incompréhensible. ' + q.live.prompt });
+        if (!built) return json(req, res, 400, { error: 'Réponse trop courte ou incompréhensible. ' + q.live.prompt });
         q.choices = built.choices; q.answer = built.answer; q.live.trueAnswer = built.trueAnswer;
         q.live.status = 'ready'; q.live.submittedAt = Date.now();
         q.explanation = 'La vraie réponse a été donnée en direct par ' + q.live.respondentName +
@@ -1266,28 +1315,28 @@ const server = http.createServer(async (req, res) => {
           q.live.respondentName + ' saisissait la vraie réponse. Le jeu a ensuite généré trois fausses réponses plausibles, mélangées avec la vraie.';
         if (![...game.players.values()].some(p => p.id !== player.id)) {
           skipFamilyQuestion(game, '⏭️ Question famille sautée : il ne reste aucun autre joueur pour répondre.');
-          return json(res, 200, { ok: true, skipped: true });
+          return json(req, res, 200, { ok: true, skipped: true });
         }
         game.notice = null;
         beginTimedQuestion(game);
-        return json(res, 200, { ok: true, choices: q.choices.length });
+        return json(req, res, 200, { ok: true, choices: q.choices.length });
       }
       if (url.pathname === '/api/family-skip') {
-        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte/administrateur peut sauter une question famille en attente." });
+        if (player.id !== game.hostId) return json(req, res, 403, { error: "Seul l'hôte/administrateur peut sauter une question famille en attente." });
         if (!skipFamilyQuestion(game, '⏭️ Question famille sautée par l’hôte.'))
-          return json(res, 409, { error: 'Aucune question famille en attente à sauter.' });
-        return json(res, 200, { ok: true, phase: game.phase });
+          return json(req, res, 409, { error: 'Aucune question famille en attente à sauter.' });
+        return json(req, res, 200, { ok: true, phase: game.phase });
       }
       if (url.pathname === '/api/prize-photo') {
         // Photo du lot : gagnant authentifié de la manche terminée uniquement.
-        if (!prizeStateFor(game, player)) return json(res, 403, { error: 'Le lot mystère est réservé au gagnant de la manche.' });
-        if (!fs.existsSync(PRIZE_PHOTO_FILE)) return json(res, 404, { error: 'Photo du lot introuvable' });
+        if (!prizeStateFor(game, player)) return json(req, res, 403, { error: 'Le lot mystère est réservé au gagnant de la manche.' });
+        if (!fs.existsSync(PRIZE_PHOTO_FILE)) return json(req, res, 404, { error: 'Photo du lot introuvable' });
         res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': fs.statSync(PRIZE_PHOTO_FILE).size,
           'Cache-Control': 'private, no-store' });
         return fs.createReadStream(PRIZE_PHOTO_FILE).pipe(res);
       }
       if (url.pathname === '/api/prize-answer') {
-        if (!prizeStateFor(game, player)) return json(res, 403, { error: 'Le lot mystère est réservé au gagnant de la manche.' });
+        if (!prizeStateFor(game, player)) return json(req, res, 403, { error: 'Le lot mystère est réservé au gagnant de la manche.' });
         const result = checkPrizeAnswer(body.answer);
         if (!result.correct) {
           const hint = result.hasCitron && !result.hasAchard
@@ -1295,75 +1344,75 @@ const server = http.createServer(async (req, res) => {
             : result.hasAchard && !result.hasCitron
               ? 'Indice : il manque le deuxième mot, celui de l’ingrédient en photo.'
               : 'Indice : la réponse tient en deux mots, dont l’ingrédient en photo.';
-          return json(res, 200, { ok: true, correct: false, hint });
+          return json(req, res, 200, { ok: true, correct: false, hint });
         }
         if (!game.prize.solvedIds.includes(player.id)) game.prize.solvedIds.push(player.id);
         broadcast(game);
-        return json(res, 200, { ok: true, correct: true,
+        return json(req, res, 200, { ok: true, correct: true,
           message: 'Le lot que vous avez gagné va vous être remis par papy Nicolas!' });
       }
       if (url.pathname === '/api/kick') {
-        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut expulser un joueur" });
+        if (player.id !== game.hostId) return json(req, res, 403, { error: "Seul l'hôte peut expulser un joueur" });
         const target=game.players.get(body.targetId);
-        if(!target) return json(res,404,{error:'Joueur introuvable'});
-        if(target.id===game.hostId) return json(res,409,{error:"L'hôte ne peut pas s'expulser"});
+        if(!target) return json(req, res,404,{error:'Joueur introuvable'});
+        if(target.id===game.hostId) return json(req, res,409,{error:"L'hôte ne peut pas s'expulser"});
         const name=kickPlayer(game,target,"l'hôte");
-        return json(res,200,{ok:true,kicked:name,players:game.players.size});
+        return json(req, res,200,{ok:true,kicked:name,players:game.players.size});
       }
       if (url.pathname === '/api/leave') {
-        if(player.id===game.hostId) return json(res,409,{error:"L'hôte ne peut pas quitter ainsi"});
-        if(['question','reveal','family-waiting'].includes(game.phase)) return json(res,409,{error:'Quitter possible dans le lobby ou au podium'});
+        if(player.id===game.hostId) return json(req, res,409,{error:"L'hôte ne peut pas quitter ainsi"});
+        if(['question','reveal','family-waiting'].includes(game.phase)) return json(req, res,409,{error:'Quitter possible dans le lobby ou au podium'});
         removePlayer(game,player); broadcast(game);
-        return json(res,200,{ok:true});
+        return json(req, res,200,{ok:true});
       }
       if (url.pathname === '/api/settings') {
-        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut régler la partie" });
-        if (game.phase !== 'lobby') return json(res, 409, { error: 'Réglages possibles uniquement dans le lobby' });
+        if (player.id !== game.hostId) return json(req, res, 403, { error: "Seul l'hôte peut régler la partie" });
+        if (game.phase !== 'lobby') return json(req, res, 409, { error: 'Réglages possibles uniquement dans le lobby' });
         game.themes = cleanThemes(body.themes);
         if ([10, 20, 30].includes(body.duration)) game.duration = body.duration;
         game.count = Math.max(1, Math.min(poolSizeFor(game.themes), Number(body.count) || game.count));
         broadcast(game);
-        return json(res, 200, { ok: true, themes: game.themes, count: game.count, duration: game.duration });
+        return json(req, res, 200, { ok: true, themes: game.themes, count: game.count, duration: game.duration });
       }
       if (url.pathname === '/api/start') {
-        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut lancer" });
-        if (!startRound(game)) return json(res, 409, { error: 'Partie déjà en cours' });
-        return json(res, 200, { ok: true });
+        if (player.id !== game.hostId) return json(req, res, 403, { error: "Seul l'hôte peut lancer" });
+        if (!startRound(game)) return json(req, res, 409, { error: 'Partie déjà en cours' });
+        return json(req, res, 200, { ok: true });
       }
       if (url.pathname === '/api/answer') {
-        if (game.phase !== 'question') return json(res, 409, { error: 'Pas de question en cours' });
-        if (Date.now() > game.endsAt + 250) return json(res, 409, { error: 'Temps écoulé' });
-        if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué sur cette question' });
+        if (game.phase !== 'question') return json(req, res, 409, { error: 'Pas de question en cours' });
+        if (Date.now() > game.endsAt + 250) return json(req, res, 409, { error: 'Temps écoulé' });
+        if (game.blockedNow.has(player.id)) return json(req, res, 403, { error: 'Vous êtes bloqué sur cette question' });
         const liveAnswerQ = currentFamilyLive(game);
         if (liveAnswerQ && player.id === liveAnswerQ.live.respondentId)
-          return json(res, 403, { error: 'C’est votre question famille : vous avez donné la vraie réponse, vous ne répondez pas et ne marquez pas de point sur celle-ci.' });
-        if (game.answers.has(player.id)) return json(res, 409, { error: 'Réponse déjà envoyée' });
+          return json(req, res, 403, { error: 'C’est votre question famille : vous avez donné la vraie réponse, vous ne répondez pas et ne marquez pas de point sur celle-ci.' });
+        if (game.answers.has(player.id)) return json(req, res, 409, { error: 'Réponse déjà envoyée' });
         const choice = Number(body.choice);
         const qNow = game.questions[game.qIndex];
-        if (!Number.isInteger(choice) || choice < 0 || choice >= qNow.choices.length) return json(res, 400, { error: 'Choix invalide' });
+        if (!Number.isInteger(choice) || choice < 0 || choice >= qNow.choices.length) return json(req, res, 400, { error: 'Choix invalide' });
         game.answers.set(player.id, { choice, at: Date.now() });
         broadcast(game); maybeEarlyReveal(game);
-        return json(res, 200, { ok: true });
+        return json(req, res, 200, { ok: true });
       }
       if (url.pathname === '/api/joker') {
         const type = body.type;
-        if (!['double', 'block', 'fifty', 'steal'].includes(type)) return json(res, 400, { error: 'Joker inconnu' });
-        if (!player.jokers[type]) return json(res, 409, { error: type === 'block' ? 'Plus de blocage : les 2 blocages de la manche sont utilisés' : 'Joker déjà utilisé' });
-        if (game.phase !== 'question') return json(res, 409, { error: 'Jokers utilisables pendant une question' });
+        if (!['double', 'block', 'fifty', 'steal'].includes(type)) return json(req, res, 400, { error: 'Joker inconnu' });
+        if (!player.jokers[type]) return json(req, res, 409, { error: type === 'block' ? 'Plus de blocage : les 2 blocages de la manche sont utilisés' : 'Joker déjà utilisé' });
+        if (game.phase !== 'question') return json(req, res, 409, { error: 'Jokers utilisables pendant une question' });
         const liveJokerQ = currentFamilyLive(game);
         if (liveJokerQ && player.id === liveJokerQ.live.respondentId)
-          return json(res, 403, { error: 'C’est votre question famille : pas de joker pour la personne qui a donné la vraie réponse, joker conservé.' });
-        if (Date.now() > game.endsAt + 250) return json(res, 409, { error: 'Temps écoulé : joker conservé' });
+          return json(req, res, 403, { error: 'C’est votre question famille : pas de joker pour la personne qui a donné la vraie réponse, joker conservé.' });
+        if (Date.now() > game.endsAt + 250) return json(req, res, 409, { error: 'Temps écoulé : joker conservé' });
         // Bloquer et Voleur restent jouables après avoir répondu, tant que la
         // question est active et que la révélation n'a pas eu lieu.
-        if (game.answers.has(player.id) && type !== 'block' && type !== 'steal') return json(res, 409, { error: 'Trop tard, vous avez déjà répondu' });
+        if (game.answers.has(player.id) && type !== 'block' && type !== 'steal') return json(req, res, 409, { error: 'Trop tard, vous avez déjà répondu' });
         if (type === 'double') {
-          if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué' });
+          if (game.blockedNow.has(player.id)) return json(req, res, 403, { error: 'Vous êtes bloqué' });
           game.doubleNow.add(player.id);
         } else if (type === 'fifty') {
-          if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué' });
+          if (game.blockedNow.has(player.id)) return json(req, res, 403, { error: 'Vous êtes bloqué' });
           const q = game.questions[game.qIndex];
-          if (q.choices.length <= 2) return json(res, 409, { error: '50/50 impossible sur une question Vrai ou faux (2 choix) : joker conservé' });
+          if (q.choices.length <= 2) return json(req, res, 409, { error: '50/50 impossible sur une question Vrai ou faux (2 choix) : joker conservé' });
           const wrong = shuffle(q.choices.map((_, i) => i).filter(i => i !== q.answer)).slice(0, 2);
           game.fiftyHidden.set(player.id, wrong);
         } else if (type === 'block') {
@@ -1373,15 +1422,15 @@ const server = http.createServer(async (req, res) => {
           // qui est fort sur ce sujet. Jamais de report sur la question suivante.
           const windowSeconds = Math.min(10, game.currentDuration || game.duration);
           if (Date.now() > game.startedAt + windowSeconds * 1000)
-            return json(res, 409, { error: `Trop tard pour bloquer : le délai de ${windowSeconds} secondes après le début de la question est dépassé. Joker conservé.` });
+            return json(req, res, 409, { error: `Trop tard pour bloquer : le délai de ${windowSeconds} secondes après le début de la question est dépassé. Joker conservé.` });
           const target = game.players.get(body.targetId);
-          if (!target || target.id === player.id) return json(res, 400, { error: 'Choisissez un adversaire' });
+          if (!target || target.id === player.id) return json(req, res, 400, { error: 'Choisissez un adversaire' });
           if (liveJokerQ && target.id === liveJokerQ.live.respondentId)
-            return json(res, 409, { error: target.name + ' a donné la vraie réponse à cette question famille et ne marque pas de point : impossible de le bloquer, joker conservé.' });
+            return json(req, res, 409, { error: target.name + ' a donné la vraie réponse à cette question famille et ne marque pas de point : impossible de le bloquer, joker conservé.' });
           if (game.answers.has(target.id))
-            return json(res, 409, { error: `${target.name} a déjà répondu à cette question : trop tard pour le bloquer, joker conservé. Choisissez un autre adversaire.` });
+            return json(req, res, 409, { error: `${target.name} a déjà répondu à cette question : trop tard pour le bloquer, joker conservé. Choisissez un autre adversaire.` });
           if (game.blockedNow.has(target.id))
-            return json(res, 409, { error: `${target.name} est déjà bloqué sur cette question par ${(game.players.get(game.blockedBy.get(target.id)) || {}).name || 'un adversaire'} : joker conservé.` });
+            return json(req, res, 409, { error: `${target.name} est déjà bloqué sur cette question par ${(game.players.get(game.blockedBy.get(target.id)) || {}).name || 'un adversaire'} : joker conservé.` });
           game.blockedNow.add(target.id);
           game.blockedBy.set(target.id, player.id);
           const mini = UNBLOCK_QUESTIONS[Math.floor(Math.random() * UNBLOCK_QUESTIONS.length)];
@@ -1395,7 +1444,7 @@ const server = http.createServer(async (req, res) => {
           game.blockChallenges.set(target.id, challenge);
           player.jokers.block -= 1;
           broadcast(game); maybeEarlyReveal(game);
-          return json(res, 200, { ok: true, blockedNow: true, targetId: target.id, targetName: target.name, blocksLeft: player.jokers.block });
+          return json(req, res, 200, { ok: true, blockedNow: true, targetId: target.id, targetName: target.name, blocksLeft: player.jokers.block });
         } else if (type === 'steal') {
           // 🥷 Voleur de points, 1 fois par manche : cible choisie en SECRET
           // pendant la question (avant ou après sa réponse, tant que la
@@ -1403,76 +1452,77 @@ const server = http.createServer(async (req, res) => {
           // rien : aucun état public ne le mentionne avant la révélation, où
           // les points gagnés par la cible sur cette question sont transférés
           // au voleur. Premier voleur sur une cible = tout le butin.
-          if (game.blockedNow.has(player.id)) return json(res, 403, { error: 'Vous êtes bloqué : joker conservé' });
+          if (game.blockedNow.has(player.id)) return json(req, res, 403, { error: 'Vous êtes bloqué : joker conservé' });
           const target = game.players.get(body.targetId);
-          if (!target || target.id === player.id) return json(res, 400, { error: 'Choisissez un adversaire à voler' });
+          if (!target || target.id === player.id) return json(req, res, 400, { error: 'Choisissez un adversaire à voler' });
           if (liveJokerQ && target.id === liveJokerQ.live.respondentId)
-            return json(res, 409, { error: target.name + ' a donné la vraie réponse à cette question famille et ne marque pas de point : vol impossible, joker conservé.' });
+            return json(req, res, 409, { error: target.name + ' a donné la vraie réponse à cette question famille et ne marque pas de point : vol impossible, joker conservé.' });
           game.steals.push({ thiefId: player.id, targetId: target.id, at: Date.now() });
           player.jokers.steal = false;
           // Broadcast nécessaire pour que le voleur voie sa confirmation ;
           // l'état des autres ne contient aucune trace du vol.
           broadcast(game);
-          return json(res, 200, { ok: true, stealArmed: true, targetId: target.id, targetName: target.name });
+          return json(req, res, 200, { ok: true, stealArmed: true, targetId: target.id, targetName: target.name });
         }
         player.jokers[type] = false;
         broadcast(game);
-        return json(res, 200, { ok: true });
+        return json(req, res, 200, { ok: true });
       }
       if (url.pathname === '/api/unblock-answer') {
-        if (game.phase !== 'question') return json(res, 409, { error: 'Trop tard : la question principale est terminée' });
-        if (Date.now() > game.endsAt + 250) return json(res, 409, { error: 'Trop tard : le temps de la question principale est écoulé' });
+        if (game.phase !== 'question') return json(req, res, 409, { error: 'Trop tard : la question principale est terminée' });
+        if (Date.now() > game.endsAt + 250) return json(req, res, 409, { error: 'Trop tard : le temps de la question principale est écoulé' });
         const ch = game.blockChallenges.get(player.id);
-        if (!ch || !game.blockedNow.has(player.id)) return json(res, 409, { error: 'Vous n’êtes pas bloqué sur cette question' });
-        if (ch.attempted || ch.status === 'failed') return json(res, 409, { error: 'Mini-question déjà tentée : un seul essai, vous restez bloqué jusqu’à la révélation' });
-        if (ch.status === 'photo' || Date.now() < ch.availableAt) return json(res, 409, { error: 'Regardez encore la photo quelques secondes avant la mini-question' });
-        if (typeof body.answer !== 'boolean') return json(res, 400, { error: 'Répondez par oui ou par non' });
+        if (!ch || !game.blockedNow.has(player.id)) return json(req, res, 409, { error: 'Vous n’êtes pas bloqué sur cette question' });
+        if (ch.attempted || ch.status === 'failed') return json(req, res, 409, { error: 'Mini-question déjà tentée : un seul essai, vous restez bloqué jusqu’à la révélation' });
+        if (ch.status === 'photo' || Date.now() < ch.availableAt) return json(req, res, 409, { error: 'Regardez encore la photo quelques secondes avant la mini-question' });
+        if (typeof body.answer !== 'boolean') return json(req, res, 400, { error: 'Répondez par oui ou par non' });
         ch.attempted = true; clearTimeout(ch.timer);
         if (body.answer === ch.answer) {
           ch.status = 'unblocked'; game.blockedNow.delete(player.id);
           broadcast(game);
-          return json(res, 200, { ok: true, unblocked: true, remainingMs: Math.max(0, game.endsAt - Date.now()) });
+          return json(req, res, 200, { ok: true, unblocked: true, remainingMs: Math.max(0, game.endsAt - Date.now()) });
         }
         ch.status = 'failed'; broadcast(game); maybeEarlyReveal(game);
-        return json(res, 200, { ok: true, unblocked: false, remainingMs: Math.max(0, game.endsAt - Date.now()) });
+        return json(req, res, 200, { ok: true, unblocked: false, remainingMs: Math.max(0, game.endsAt - Date.now()) });
       }
       if (url.pathname === '/api/next') {
-        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut continuer" });
+        if (player.id !== game.hostId) return json(req, res, 403, { error: "Seul l'hôte peut continuer" });
         if (game.phase === 'family-waiting') {
           const waitingQ = currentFamilyLive(game);
-          return json(res, 409, { error: 'Question famille en attente : ' +
+          return json(req, res, 409, { error: 'Question famille en attente : ' +
             (waitingQ ? waitingQ.live.respondentName : 'la personne concernée') +
             ' doit d’abord valider sa vraie réponse. Les autres joueurs sont bloqués et le minuteur n’a pas démarré.' });
         }
-        if (game.phase !== 'reveal') return json(res, 409, { error: 'Question suivante possible seulement après la révélation.' });
-        next(game); return json(res, 200, { ok: true, phase: game.phase });
+        if (game.phase !== 'reveal') return json(req, res, 409, { error: 'Question suivante possible seulement après la révélation.' });
+        next(game); return json(req, res, 200, { ok: true, phase: game.phase });
       }
       if (url.pathname === '/api/stop') {
-        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut arrêter la partie" });
-        if (!stopRound(game, "l'hôte")) return json(res, 409, { error: 'Aucune partie en cours à arrêter' });
-        return json(res, 200, { ok: true, code: game.code, phase: game.phase });
+        if (player.id !== game.hostId) return json(req, res, 403, { error: "Seul l'hôte peut arrêter la partie" });
+        if (!stopRound(game, "l'hôte")) return json(req, res, 409, { error: 'Aucune partie en cours à arrêter' });
+        return json(req, res, 200, { ok: true, code: game.code, phase: game.phase });
       }
       if (url.pathname === '/api/reset-evening') {
-        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut remettre les compteurs de soirée à zéro" });
-        if (game.phase !== 'lobby' && game.phase !== 'finished') return json(res, 409, { error: 'Remise à zéro de la soirée possible uniquement dans le lobby ou au podium' });
+        if (player.id !== game.hostId) return json(req, res, 403, { error: "Seul l'hôte peut remettre les compteurs de soirée à zéro" });
+        if (game.phase !== 'lobby' && game.phase !== 'finished') return json(req, res, 409, { error: 'Remise à zéro de la soirée possible uniquement dans le lobby ou au podium' });
         game.history = [];
         for (let i = scoreHistory.length - 1; i >= 0; i--) if (scoreHistory[i].code === game.code) scoreHistory.splice(i, 1);
+        touchScoreHistory();
         game.seenQids = new Set(); game.lastRoundQids = new Set(); game.currentRoundQids = new Set();
         for (const p of game.players.values()) { p.eveningTotal = 0; p.eveningThemePoints = {}; p.roundsPlayed = 0; }
         game.notice = '🧹 Compteurs de soirée remis à zéro par l\'hôte.';
         broadcast(game);
-        return json(res, 200, { ok: true });
+        return json(req, res, 200, { ok: true });
       }
       if (url.pathname === '/api/reset') {
-        if (player.id !== game.hostId) return json(res, 403, { error: "Seul l'hôte peut relancer" });
-        resetGame(game); return json(res, 200, { ok: true });
+        if (player.id !== game.hostId) return json(req, res, 403, { error: "Seul l'hôte peut relancer" });
+        resetGame(game); return json(req, res, 200, { ok: true });
       }
-      return json(res, 404, { error: 'Route inconnue' });
+      return json(req, res, 404, { error: 'Route inconnue' });
     }
-    json(res, 404, { error: 'Introuvable' });
+    json(req, res, 404, { error: 'Introuvable' });
   } catch (e) {
     console.error(e);
-    json(res, 500, { error: 'Erreur serveur' });
+    json(req, res, 500, { error: 'Erreur serveur' });
   }
 });
 

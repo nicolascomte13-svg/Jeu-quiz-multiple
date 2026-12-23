@@ -8032,6 +8032,435 @@
       ]
     },
     {
+      "id": "culture-idees",
+      "label": "Culture / grandes idées",
+      "icon": "🧠",
+      "questions": [
+        {
+          "category": "Culture / grandes idées",
+          "question": "Quel philosophe est célèbre pour la formule « Je pense, donc je suis » ?",
+          "choices": [
+            "Platon",
+            "René Descartes",
+            "Jean-Jacques Rousseau",
+            "Friedrich Nietzsche"
+          ],
+          "answer": 1,
+          "explanation": "Descartes cherche une certitude qui résiste au doute : même si tout le trompe, il faut bien qu’il existe pour penser.",
+          "detail": "Dans le Discours de la méthode puis les Méditations métaphysiques, Descartes doute méthodiquement de ses sens et de ses anciennes opinions. Il découvre alors une première évidence : l’acte même de douter ou de penser suppose un sujet qui pense. Ce n’est pas encore une preuve de tout le reste, mais le point de départ de sa reconstruction du savoir.",
+          "source": {
+            "label": "Encyclopædia Universalis — Intériorité, de saint Augustin à Descartes et à Kant",
+            "url": "https://www.universalis.fr/encyclopedie/interiorite/2-a-l-ombre-du-christianisme/"
+          }
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Dans l’allégorie de la caverne de Platon, que prennent les prisonniers pour la réalité ?",
+          "choices": [
+            "Le soleil lui-même",
+            "Les livres de la bibliothèque",
+            "Les ombres projetées sur le mur",
+            "Leur propre reflet dans l’eau"
+          ],
+          "answer": 2,
+          "explanation": "Enchaînés face à un mur, ils ne voient que des ombres et les confondent avec les choses réelles.",
+          "detail": "Platon imagine des prisonniers qui n’ont jamais vu autre chose que des ombres. Sortir de la caverne fait d’abord mal aux yeux, comme apprendre oblige parfois à abandonner des évidences confortables. L’allégorie oppose donc l’opinion immédiate à la connaissance patiemment conquise."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Selon Kant, avant d’agir, que demande son impératif catégorique de se demander ?",
+          "choices": [
+            "Si ma règle d’action pourrait valoir pour tout le monde",
+            "Si elle me rapporte le plus d’argent",
+            "Si elle plaît à la majorité du moment",
+            "Si elle est la plus ancienne"
+          ],
+          "answer": 0,
+          "explanation": "Kant invite à universaliser sa maxime : une action morale doit pouvoir devenir une règle commune sans se contredire.",
+          "detail": "Par exemple, mentir pour se tirer d’affaire semble pratique une fois. Mais si tout le monde mentait dès que cela l’arrange, la confiance dans la parole disparaîtrait et le mensonge perdrait même son utilité. Kant ajoute qu’il ne faut jamais traiter une personne seulement comme un moyen.",
+          "source": {
+            "label": "Encyclopædia Universalis — Intériorité, de saint Augustin à Descartes et à Kant",
+            "url": "https://www.universalis.fr/encyclopedie/interiorite/2-a-l-ombre-du-christianisme/"
+          }
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Pour Épicure, le bonheur ressemble surtout à quoi ?",
+          "choices": [
+            "À l’accumulation de richesses",
+            "À la recherche permanente de sensations fortes",
+            "À la gloire devant la foule",
+            "À une vie simple, sans trouble ni peur inutile"
+          ],
+          "answer": 3,
+          "explanation": "Épicure vise l’ataraxie, la tranquillité de l’âme, obtenue en distinguant les désirs nécessaires des désirs superflus.",
+          "detail": "Contrairement à l’image du fêtard, l’épicurien ne court pas après tous les plaisirs. Il privilégie l’amitié, une nourriture simple et la suppression des peurs qui gâchent l’existence, notamment la peur des dieux et de la mort. Le plaisir le plus sûr est souvent l’absence de douleur."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Chez Rousseau, la « volonté générale » vise avant tout…",
+          "choices": [
+            "La somme des intérêts particuliers",
+            "La volonté du plus riche",
+            "L’intérêt commun des citoyens",
+            "L’opinion du jour dans les journaux"
+          ],
+          "answer": 2,
+          "explanation": "Elle ne se réduit pas à additionner les envies privées : elle cherche ce qui peut être voulu pour le bien de tous.",
+          "detail": "Dans Du contrat social, Rousseau distingue la volonté de tous, simple addition d’intérêts particuliers, de la volonté générale, orientée vers l’intérêt commun. Une loi juste doit donc pouvoir s’appliquer également à chacun, au lieu de favoriser un groupe aux dépens des autres."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "D’après la relativité restreinte d’Einstein, qu’est-ce qui reste identique pour tous les observateurs ?",
+          "choices": [
+            "La durée entre deux événements",
+            "La vitesse de la lumière dans le vide",
+            "La longueur d’un objet en mouvement",
+            "L’heure indiquée par toutes les horloges"
+          ],
+          "answer": 1,
+          "explanation": "La lumière dans le vide avance toujours à environ 300 000 km/s, même si la source ou l’observateur se déplace.",
+          "detail": "Cette constance a une conséquence étonnante : ce sont le temps et les longueurs qui s’ajustent selon le mouvement de l’observateur. À nos vitesses quotidiennes, l’effet est minuscule ; il devient mesurable pour les particules très rapides et doit être corrigé dans les systèmes de navigation par satellite."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Dans l’ADN, avec quelle base l’adénine (A) s’associe-t-elle normalement ?",
+          "choices": [
+            "La cytosine (C)",
+            "La guanine (G)",
+            "L’uracile (U)",
+            "La thymine (T)"
+          ],
+          "answer": 3,
+          "explanation": "Les paires habituelles sont A–T et C–G, comme les barreaux réguliers d’une échelle torsadée.",
+          "detail": "La double hélice de l’ADN repose sur deux brins complémentaires. Connaître la séquence d’un brin permet donc de déduire celle de l’autre, ce qui aide la cellule à copier son information génétique. L’uracile remplace la thymine dans l’ARN, un cousin de l’ADN.",
+          "source": {
+            "label": "CEA — ADN et ARN : mesurer la diversité de leurs formes",
+            "url": "https://www.cea.fr/drf/Pages/Actualites/En-direct-des-labos/2026/ADN-ARN-mesurer-diversite-formes-lumiere-UV.aspx"
+          }
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Que signifie la sélection naturelle chez Darwin ?",
+          "choices": [
+            "Les caractères héréditaires favorables tendent à se répandre",
+            "Chaque animal décide de transformer son espèce",
+            "Les plus forts gagnent toujours individuellement",
+            "La nature choisit consciemment un but final"
+          ],
+          "answer": 0,
+          "explanation": "Dans un milieu donné, les individus porteurs de variations avantageuses laissent en moyenne plus de descendants.",
+          "detail": "Il ne s’agit ni d’un plan conscient ni simplement de la loi du plus fort. Une couleur discrète, une meilleure résistance au froid ou un bec adapté à la nourriture disponible peuvent suffire. Répétés sur de nombreuses générations, ces petits avantages transforment les populations.",
+          "source": {
+            "label": "Cité des sciences et de l’industrie — Darwin, l’original",
+            "url": "https://www.cite-sciences.fr/fileadmin/_migrated/content_uploads/CP_Darwin_VF.pdf"
+          }
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Où se trouvent les protons et les neutrons d’un atome ?",
+          "choices": [
+            "Sur ses couches de lumière",
+            "Uniquement dans ses liaisons chimiques",
+            "Autour de lui, comme des satellites lointains",
+            "Dans son noyau central"
+          ],
+          "answer": 3,
+          "explanation": "Le noyau, minuscule et dense, contient protons et neutrons ; les électrons occupent l’espace autour.",
+          "detail": "Si le noyau avait la taille d’une bille au centre d’un stade, l’atome entier serait à peu près de la taille du stade. Pourtant, presque toute la masse est concentrée dans cette bille. Le nombre de protons détermine l’élément : un pour l’hydrogène, six pour le carbone, huit pour l’oxygène."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Que produit principalement la photosynthèse chez une plante verte ?",
+          "choices": [
+            "Des sucres, en libérant de l’oxygène",
+            "De l’azote, en absorbant de l’oxygène",
+            "Du sel, en transformant la lumière en chaleur",
+            "Du pétrole, en brûlant du dioxyde de carbone"
+          ],
+          "answer": 0,
+          "explanation": "Grâce à la lumière, la plante transforme l’eau et le dioxyde de carbone en sucres, et rejette de l’oxygène.",
+          "detail": "La chlorophylle capte l’énergie lumineuse dans les feuilles. Cette énergie sert à fabriquer des molécules riches en carbone qui nourrissent la plante, puis presque tous les êtres vivants qui la mangent. L’oxygène libéré provient de l’eau décomposée pendant la réaction.",
+          "source": {
+            "label": "CNRS Le journal — La photosynthèse, une réaction largement méconnue",
+            "url": "https://lejournal.cnrs.fr/nos-blogs/focus-sciences/la-photosynthese-une-reaction-largement-meconnue"
+          }
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Pourquoi l’effet de serre réchauffe-t-il la Terre ?",
+          "choices": [
+            "Ils transforment directement la lumière en feu",
+            "Ils empêchent la Terre de tourner",
+            "Certains gaz retiennent une partie de la chaleur repartant vers l’espace",
+            "Ils attirent le Soleil plus près de nous"
+          ],
+          "answer": 2,
+          "explanation": "L’atmosphère laisse entrer une grande partie du rayonnement solaire, mais certains gaz absorbent le rayonnement infrarouge émis par le sol.",
+          "detail": "Sans effet de serre naturel, la Terre serait beaucoup plus froide. Le problème actuel vient de l’augmentation rapide de gaz comme le dioxyde de carbone et le méthane, qui renforcent ce phénomène. Ce n’est donc pas l’existence de l’effet de serre qui est anormale, mais son intensification."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Quelle innovation Gutenberg a-t-il perfectionnée en Europe au XVe siècle ?",
+          "choices": [
+            "La photographie en couleurs",
+            "L’imprimerie à caractères mobiles métalliques",
+            "Le papier fabriqué à partir de bois",
+            "La reliure cousue à la main"
+          ],
+          "answer": 1,
+          "explanation": "Des lettres métalliques réutilisables permettaient de composer, imprimer puis recomposer rapidement les pages.",
+          "detail": "Gutenberg n’a pas tout inventé à partir de rien : l’impression existait déjà, notamment en Asie, et des caractères mobiles métalliques étaient connus en Corée. Son atelier de Mayence a combiné efficacement caractères, encre, papier et presse. Les livres sont alors devenus beaucoup plus nombreux et moins coûteux en Europe.",
+          "source": {
+            "label": "Bibliothèques de Genève — Qui a inventé l’imprimerie ?",
+            "url": "https://www.geneve.ch/themes/culture/bibliotheques/interroge/reponses/qui-invente-imprimerie"
+          }
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Quelle idée Copernic a-t-il remise au centre de son système du monde ?",
+          "choices": [
+            "Le Soleil, autour duquel tourne la Terre",
+            "La Terre, immobile au centre de tout",
+            "La Lune, autour de laquelle tourne le Soleil",
+            "Mars, centre de toutes les orbites"
+          ],
+          "answer": 0,
+          "explanation": "Dans le modèle héliocentrique, la Terre devient une planète parmi d’autres, en orbite autour du Soleil.",
+          "detail": "Copernic ne plaçait pas le Soleil au centre de l’Univers entier, mais au centre du système planétaire qu’il décrivait. Son modèle expliquait élégamment certains mouvements apparents des planètes. Il a fallu ensuite les observations de Galilée et les lois de Kepler puis Newton pour le confirmer et le préciser."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Au XVIIIe siècle, les philosophes des Lumières défendent surtout…",
+          "choices": [
+            "Le retour aux superstitions",
+            "L’interdiction de publier des livres",
+            "Le pouvoir absolu sans discussion",
+            "La raison, la critique et la diffusion des connaissances"
+          ],
+          "answer": 3,
+          "explanation": "Ils veulent examiner les traditions et les autorités à la lumière de la raison, et rendre le savoir accessible.",
+          "detail": "L’Encyclopédie de Diderot et d’Alembert symbolise ce projet : rassembler les connaissances et les mettre entre les mains du public. Les Lumières ne forment pas un bloc uniforme, mais elles partagent une méfiance envers l’arbitraire, l’intolérance et les préjugés non examinés."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Selon l’article premier de la Déclaration de 1789, les hommes naissent et demeurent…",
+          "choices": [
+            "Égaux en fortune et en talents",
+            "Libres et égaux en droits",
+            "Libres de désobéir à toutes les lois",
+            "Égaux seulement devant le roi"
+          ],
+          "answer": 1,
+          "explanation": "Le texte proclame l’égalité en droits, tout en admettant des distinctions fondées sur l’utilité commune.",
+          "detail": "Adoptée pendant la Révolution française, la Déclaration des droits de l’homme et du citoyen affirme aussi la liberté, la propriété, la sûreté et la résistance à l’oppression. Elle n’a pas immédiatement rendu tous les habitants égaux dans les faits, notamment les femmes et les personnes esclavagisées, mais elle a fourni un principe durable pour contester les privilèges.",
+          "source": {
+            "label": "Légifrance — Déclaration du 26 août 1789 des droits de l’homme et du citoyen",
+            "url": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000697056/2026-02-13"
+          }
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Pourquoi la grande bibliothèque d’Alexandrie est-elle célèbre ?",
+          "choices": [
+            "Elle contenait uniquement des cartes marines",
+            "Elle interdisait l’étude des sciences",
+            "Elle voulait rassembler les savoirs du monde connu",
+            "Elle servait de trésor pour les pièces d’or"
+          ],
+          "answer": 2,
+          "explanation": "Dans l’Égypte hellénistique, Alexandrie attirait savants, copistes et traducteurs autour d’une immense collection de rouleaux.",
+          "detail": "On y étudiait mathématiques, astronomie, médecine, géographie et littérature. Sa disparition n’a probablement pas été un seul incendie spectaculaire, mais un déclin progressif, entre destructions, pertes et transformations de la ville. Elle reste le symbole d’un savoir rassemblé et partagé."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Chez Proust, le goût d’une madeleine trempée dans du thé réveille surtout…",
+          "choices": [
+            "Une recette oubliée de sa grand-mère",
+            "Le nom exact d’un village inconnu",
+            "Un souvenir d’enfance par la mémoire involontaire",
+            "Une théorie scientifique sur le goût"
+          ],
+          "answer": 2,
+          "explanation": "Une sensation présente fait surgir le passé sans effort volontaire de mémoire.",
+          "detail": "Le narrateur ne retrouve pas seulement une information : tout un monde de sensations revient avec la madeleine. Proust distingue ainsi la mémoire volontaire, souvent sèche, de la mémoire involontaire, déclenchée par un goût, une odeur ou un son. C’est devenu l’un des épisodes les plus célèbres de la littérature française."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Qui prononce « Être ou ne pas être, telle est la question » ?",
+          "choices": [
+            "Hamlet, dans la pièce de Shakespeare",
+            "Don Quichotte, chez Cervantes",
+            "Cyrano, chez Edmond Rostand",
+            "Faust, chez Goethe"
+          ],
+          "answer": 0,
+          "explanation": "Hamlet hésite entre vivre malgré la souffrance et mettre fin à ses jours.",
+          "detail": "Prince du Danemark, Hamlet vient d’apprendre par un spectre que son père aurait été assassiné. Son célèbre monologue dépasse l’intrigue : il interroge la peur de la mort, l’incertitude de l’au-delà et la difficulté d’agir. La pièce mêle ainsi vengeance, folie feinte ou réelle et réflexion philosophique."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Dans Notre-Dame de Paris de Victor Hugo, qui est Quasimodo ?",
+          "choices": [
+            "L’archidiacre de Notre-Dame",
+            "Le capitaine des gardes du roi",
+            "Le père adoptif d’Esmeralda",
+            "Le sonneur de cloches bossu de la cathédrale"
+          ],
+          "answer": 3,
+          "explanation": "Rejeté pour son apparence, Quasimodo vit dans la cathédrale et s’attache profondément à Esmeralda.",
+          "detail": "Hugo fait de la cathédrale un personnage à part entière et dénonce les préjugés envers ceux qui diffèrent. Le roman, publié en 1831, a aussi contribué à éveiller l’intérêt pour la restauration du patrimoine médiéval parisien. Frollo, lui, est l’archidiacre tourmenté par son désir pour Esmeralda."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Contre quoi Don Quichotte charge-t-il en les prenant pour des géants ?",
+          "choices": [
+            "Des navires de guerre",
+            "Des moulins à vent",
+            "Des statues de chevaliers",
+            "Des tours de château"
+          ],
+          "answer": 1,
+          "explanation": "Imprégné de romans de chevalerie, il transforme des moulins ordinaires en ennemis fabuleux.",
+          "detail": "Cervantes oppose l’idéalisme délirant de Don Quichotte au bon sens terre à terre de Sancho Panza. Mais le roman ne se moque pas seulement de son héros : il interroge aussi la frontière entre illusion, imagination et réalité. L’expression « se battre contre des moulins à vent » vient de cet épisode."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "On lance deux pièces équilibrées. Quelle est la probabilité d’obtenir deux fois pile ?",
+          "choices": [
+            "1 chance sur 2",
+            "1 chance sur 4",
+            "1 chance sur 3",
+            "2 chances sur 3"
+          ],
+          "answer": 1,
+          "explanation": "Il y a quatre résultats également possibles : pile-pile, pile-face, face-pile et face-face.",
+          "detail": "Le piège est de confondre pile-face et face-pile : ce sont deux résultats différents, même s’ils donnent le même total d’un pile et d’un face. Un seul des quatre cas est pile-pile, d’où une probabilité de 1/4, soit 25 %."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Tous les humains sont mortels. Socrate est un humain. Que peut-on conclure ?",
+          "choices": [
+            "Socrate est immortel",
+            "Tous les mortels sont Socrate",
+            "On ne peut rien conclure",
+            "Socrate est mortel"
+          ],
+          "answer": 3,
+          "explanation": "C’est l’exemple classique du syllogisme : la conclusion découle nécessairement des deux prémisses.",
+          "detail": "Le raisonnement est valide parce que Socrate appartient à l’ensemble des humains, lui-même inclus dans celui des mortels. Attention : un raisonnement peut avoir une forme valide tout en partant de prémisses fausses. La logique contrôle le passage des idées, pas automatiquement la vérité des faits de départ."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Lequel de ces nombres est un nombre premier ?",
+          "choices": [
+            "17",
+            "21",
+            "27",
+            "33"
+          ],
+          "answer": 0,
+          "explanation": "17 n’est divisible que par 1 et par lui-même ; 21, 27 et 33 sont divisibles par 3.",
+          "detail": "Un nombre premier possède exactement deux diviseurs positifs : 1 et lui-même. Le nombre 1 n’est donc pas premier. Ces nombres sont les briques de l’arithmétique, car tout entier supérieur à 1 peut se décomposer en produit de nombres premiers, par exemple 60 = 2 × 2 × 3 × 5."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Dans la suite 1, 1, 2, 3, 5, 8, quel nombre vient ensuite ?",
+          "choices": [
+            "10",
+            "11",
+            "13",
+            "16"
+          ],
+          "answer": 2,
+          "explanation": "C’est la suite de Fibonacci : chaque nombre est la somme des deux précédents, donc 5 + 8 = 13.",
+          "detail": "Fibonacci l’a présentée au XIIIe siècle dans un problème idéalisé de reproduction de lapins. On retrouve des rapports proches de cette suite dans certaines dispositions de graines ou de feuilles, sans qu’elle explique magiquement toute la nature. Le rapport entre deux termes successifs tend vers le nombre d’or, environ 1,618."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Que cherchent surtout les peintres impressionnistes comme Monet ?",
+          "choices": [
+            "Copier les statues antiques au millimètre",
+            "Peindre uniquement des scènes de bataille",
+            "Éviter toute couleur vive",
+            "Saisir les effets changeants de la lumière et de l’atmosphère"
+          ],
+          "answer": 3,
+          "explanation": "Ils peignent souvent dehors, par touches visibles, pour rendre une impression visuelle plutôt qu’un dessin parfaitement lisse.",
+          "detail": "Le nom du mouvement vient d’Impression, soleil levant de Monet, exposé en 1874. Monet a ensuite peint le même motif à différentes heures, comme les meules ou la cathédrale de Rouen : le sujet change peu, mais la lumière transforme tout. Les contours deviennent moins nets, comme dans notre vision réelle d’un paysage éblouissant."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Dans un tableau, à quoi sert principalement le point de fuite ?",
+          "choices": [
+            "À indiquer le prix de l’œuvre",
+            "À cacher la signature du peintre",
+            "À créer une illusion de profondeur",
+            "À séparer les couleurs chaudes et froides"
+          ],
+          "answer": 2,
+          "explanation": "Les lignes parallèles qui s’éloignent semblent converger vers ce point, comme les rails vers l’horizon.",
+          "detail": "La perspective linéaire, développée à la Renaissance, donne une méthode géométrique pour représenter l’espace sur une surface plane. Elle ne reproduit pas exactement la vision humaine, qui est plus mobile et complexe, mais elle crée une profondeur convaincante. Certains artistes modernes la déformeront volontairement pour exprimer autre chose."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Qu’appelle-t-on le sfumato, technique associée à Léonard de Vinci ?",
+          "choices": [
+            "Une peinture réalisée uniquement au doigt",
+            "Des contours fondus, sans lignes dures",
+            "Un vernis qui rend les couleurs fluorescentes",
+            "Des mosaïques de verre coloré"
+          ],
+          "answer": 1,
+          "explanation": "Le sfumato adoucit les transitions entre lumière et ombre, comme une légère fumée.",
+          "detail": "Dans La Joconde, les coins de la bouche et des yeux ne sont pas dessinés par un trait net. Ce flou subtil rend l’expression difficile à fixer : le sourire semble changer selon l’endroit du visage que l’on regarde. Le mot italien sfumato évoque ce qui s’est dissipé comme de la fumée."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Le détroit de Gibraltar sépare principalement…",
+          "choices": [
+            "L’Europe et l’Afrique",
+            "L’Asie et l’Océanie",
+            "L’Amérique du Nord et l’Amérique du Sud",
+            "L’Europe et l’Asie"
+          ],
+          "answer": 0,
+          "explanation": "Entre l’Espagne et le Maroc, il relie aussi l’océan Atlantique à la mer Méditerranée.",
+          "detail": "À son endroit le plus étroit, le détroit mesure environ 14 kilomètres. C’est un passage maritime stratégique, mais aussi une frontière géographique et culturelle très ancienne entre deux continents. Par beau temps, les côtes opposées peuvent s’apercevoir l’une depuis l’autre.",
+          "source": {
+            "label": "Encyclopædia Universalis — Détroits et isthmes",
+            "url": "https://www.universalis.fr/encyclopedie/detroits-et-isthmes/"
+          }
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Où se situe approximativement la ligne de changement de date ?",
+          "choices": [
+            "Dans l’océan Pacifique, près du méridien 180°",
+            "Sur le méridien de Greenwich",
+            "Le long de l’équateur",
+            "Au centre de l’océan Atlantique"
+          ],
+          "answer": 0,
+          "explanation": "En la franchissant, on avance ou on recule d’un jour dans le calendrier, selon le sens du voyage.",
+          "detail": "La ligne n’est pas parfaitement droite : elle contourne certains archipels pour éviter qu’un même pays vive à deux dates différentes. Elle est le pendant du méridien de Greenwich, situé à l’opposé du globe. Sans elle, faire le tour de la Terre créerait un décalage d’un jour dans les dates."
+        },
+        {
+          "category": "Culture / grandes idées",
+          "question": "Qu’est-ce qu’un bassin versant ?",
+          "choices": [
+            "Un réservoir artificiel pour les bateaux",
+            "Le territoire dont les eaux s’écoulent vers un même cours d’eau ou exutoire",
+            "Une plaine inondée seulement par la mer",
+            "Le fond le plus profond d’un océan"
+          ],
+          "answer": 1,
+          "explanation": "Pluie et ruisseaux d’un bassin versant convergent vers une même rivière, un lac ou une sortie commune.",
+          "detail": "Une ligne de crête sépare deux bassins : une goutte tombée d’un côté peut rejoindre la Méditerranée, l’autre l’Atlantique. Comprendre les bassins versants aide à prévoir les crues, protéger l’eau potable et savoir comment une pollution se propage. Les limites administratives ne coïncident pas toujours avec ces limites naturelles."
+        }
+      ]
+    },
+    {
       "id": "famille",
       "label": "Questionnaire famille",
       "icon": "👨‍👩‍👧",
