@@ -365,14 +365,14 @@ document.addEventListener('click',async e=>{
   try{
     if(restoreBtn){
       const backup=loadScoreHistoryBackup(); if(!backup){alert('Aucune sauvegarde soirée dans ce navigateur.');return;}
-      if(!confirm('Restaurer la sauvegarde soirée dans le serveur ?\n\nElle remplacera l\\'historique actuellement sur le serveur par les '+backup.scoreHistory.entries.length+' manche(s) sauvegardées dans ce navigateur.'))return;
+      if(!confirm('Restaurer la sauvegarde soirée dans le serveur ?\n\nElle remplacera l\'historique actuellement sur le serveur par les '+backup.scoreHistory.entries.length+' manche(s) sauvegardées dans ce navigateur.'))return;
       const d=await restoreScoreHistoryData(backup);
       alert('✅ Soirée restaurée : '+d.restored+' manche(s) réinjectée(s) dans le serveur.');
     }
     if(copyJsonBtn){
       const text=scoreHistoryJsonText();
       try{await navigator.clipboard.writeText(text);copyJsonBtn.textContent='✅ Export JSON copié';}
-      catch(_){prompt('Copiez l\\'export JSON du palmarès :',text);}
+      catch(_){prompt('Copiez l\'export JSON du palmarès :',text);}
     }
     if(dlJsonBtn){
       const blob=new Blob([scoreHistoryJsonText()],{type:'application/json;charset=utf-8'});
@@ -380,7 +380,7 @@ document.addEventListener('click',async e=>{
       document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
     }
     if(importBtn){
-      const text=prompt('Collez ici l\\'export JSON du palmarès à importer :');
+      const text=prompt('Collez ici l\'export JSON du palmarès à importer :');
       if(!text)return;
       const d=await restoreScoreHistoryData(JSON.parse(text));
       alert('✅ Import terminé : '+d.restored+' manche(s) réinjectée(s) dans le serveur.');
