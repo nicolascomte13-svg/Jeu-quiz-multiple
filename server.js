@@ -112,7 +112,62 @@ const FAMILY_LIVE_TEMPLATES = [
   { id:'lieu-vacances', kind:'text', placeholder:'Ex. la mer', kinds:['adult','child'],
     decoys:['la mer','la montagne','la campagne','la Provence','la Corse','l’Italie','l’Espagne','le bord d’un lac'],
     question:p=>`Quel est le lieu de vacances préféré ${deName(p)}${relSuffix(p)} ?`,
-    prompt:p=>p.kind==='adult'?'Écris ton lieu de vacances préféré en quelques mots.':'Écris son lieu de vacances préféré en quelques mots.' }
+    prompt:p=>p.kind==='adult'?'Écris ton lieu de vacances préféré en quelques mots.':'Écris son lieu de vacances préféré en quelques mots.' },
+  // ---- Questions directes rigolotes, sans risque (adultes connectés) ----
+  // Fausses réponses toujours du même type que la vraie (plat, excuse,
+  // folie, surnom, titre, talent, aliment, animal, cadeau, phobie, métier,
+  // célébrité) et plausibles, pour ne pas deviner par élimination.
+  // Aucune ne désigne une personne de la famille absente de la soirée.
+  // Volontairement exclues : échanger sa vie avec quelqu'un de la famille
+  // et les circonstances d'une rencontre amoureuse.
+  { id:'plat-honteux', kind:'text', placeholder:'Ex. les pâtes au ketchup', kinds:['adult'],
+    decoys:['les pâtes au ketchup','les frites à la mayonnaise','le sandwich au chocolat','les chips au vinaigre','la pizza à l’ananas','les sardines à l’huile','le fromage fondu sur tout','les cornichons au petit déjeuner','le riz au lait de la cantine','les knacks froides'],
+    question:p=>`Quel est le plat honteux que ${p.name}${relSuffix(p)} adore en secret ?`,
+    prompt:()=>'Écris juste le nom de ton plat honteux préféré, en quelques mots.' },
+  { id:'pire-excuse-retard', kind:'text', placeholder:'Ex. mon réveil n’a pas sonné', kinds:['adult'],
+    decoys:['mon réveil n’a pas sonné','j’étais coincé dans les embouteillages','mon chat a caché mes clés','je me suis trompé de jour','ma voiture ne démarrait plus','j’ai raté le bus de justesse','mon téléphone était déchargé','je cherchais mes lunettes partout','le chien a mangé mon agenda','je pensais que c’était demain'],
+    question:p=>`Quelle est la pire excuse que ${p.name}${relSuffix(p)} a inventée pour arriver en retard ?`,
+    prompt:()=>'Écris ta pire excuse en quelques mots, comme tu la raconterais.' },
+  { id:'premiere-folie-loto', kind:'text', placeholder:'Ex. une maison avec piscine', kinds:['adult'],
+    decoys:['une maison avec piscine','un voyage autour du monde','une voiture de sport','un bateau pour la Méditerranée','une villa avec vue sur la mer','un tour du monde en première classe','une maison à la campagne','un camping-car tout équipé','une piscine chauffée toute l’année','un appartement face à la mer'],
+    question:p=>`Si ${p.name}${relSuffix(p)} gagnait au loto demain, quelle serait sa première folie ?`,
+    prompt:()=>'Écris ta première folie en quelques mots, par exemple une maison avec piscine.' },
+  { id:'surnom-enfant', kind:'text', placeholder:'Ex. Loulou', kinds:['adult'],
+    decoys:['Minou','Loulou','Chouchou','Titi','Bibi','Doudou','Nanou','Mimi','Coco','Pépito','Fifi','Riri'],
+    question:p=>`Quel surnom donnait-on à ${p.name}${relSuffix(p)} quand il ou elle était enfant ?`,
+    prompt:()=>'Écris juste ton surnom d’enfant.' },
+  { id:'chanson-honteuse', kind:'text', placeholder:'Ex. La Macarena', kinds:['adult'],
+    decoys:['La Macarena','La danse des canards','Alexandrie Alexandra','Les démons de minuit','Voyage voyage','La chenille','Le petit bonhomme en mousse','Waka Waka','Dragostea Din Tei','Barbie Girl','La lambada','Le twist'],
+    question:p=>`Quelle chanson honteuse ${p.name}${relSuffix(p)} connaît par cœur ?`,
+    prompt:()=>'Écris juste le titre de cette chanson honteuse.' },
+  { id:'talent-inutile', kind:'text', placeholder:'Ex. remuer les oreilles', kinds:['adult'],
+    decoys:['remuer les oreilles','jongler avec des oranges','imiter le cri du coq','siffler très fort','faire tenir une cuillère sur son nez','plier la langue en tube','imiter les accents','faire des bulles avec un chewing-gum','marcher sur les mains','rouler les yeux dans tous les sens'],
+    question:p=>`Quel est le talent inutile préféré ${deName(p)}${relSuffix(p)} ?`,
+    prompt:()=>'Écris ton talent inutile en quelques mots.' },
+  { id:'chose-bizarre-mangee', kind:'text', placeholder:'Ex. des escargots', kinds:['adult'],
+    decoys:['des escargots','des cuisses de grenouille','des tripes','du fromage très fort','des insectes grillés','des huîtres','de la cervelle','des pieds de porc','du boudin noir','des anchois entiers'],
+    question:p=>`Quelle est la chose la plus bizarre que ${p.name}${relSuffix(p)} a mangée ?`,
+    prompt:()=>'Écris juste ce que tu as mangé de plus bizarre, en quelques mots.' },
+  { id:'animal-rigolo', kind:'text', placeholder:'Ex. le renard', kinds:['adult'],
+    decoys:['le renard','le chat','le chien','le cheval','le dauphin','le lion','le panda','le loup','l’aigle','le singe','la tortue','le hibou'],
+    question:p=>`Si ${p.name}${relSuffix(p)} était un animal, lequel serait-il ou serait-elle ?`,
+    prompt:()=>'Écris juste le nom de l’animal, par exemple le renard.' },
+  { id:'pire-cadeau-noel', kind:'text', placeholder:'Ex. des chaussettes', kinds:['adult'],
+    decoys:['des chaussettes','un pull trop petit','un parfum qui ne lui plaisait pas','un livre déjà lu','une bougie parfumée','un mug rigolo','des gants trop grands','un agenda de l’année passée','une cravate à motifs','un coffret de savons'],
+    question:p=>`Quel est le pire cadeau de Noël que ${p.name}${relSuffix(p)} a reçu ?`,
+    prompt:()=>'Écris juste le nom de ce cadeau, en quelques mots.' },
+  { id:'phobie-ridicule', kind:'text', placeholder:'Ex. les araignées', kinds:['adult'],
+    decoys:['les araignées','les clowns','les pigeons','le vide','les serpents','les aiguilles','les souris','les guêpes','les orages','les ascenseurs'],
+    question:p=>`Quelle est la phobie la plus ridicule ${deName(p)}${relSuffix(p)} ?`,
+    prompt:()=>'Écris juste ce qui te fait peur, en quelques mots.' },
+  { id:'metier-reve-enfant', kind:'text', placeholder:'Ex. astronaute', kinds:['adult'],
+    decoys:['astronaute','pompier','vétérinaire','chanteur','footballeur','explorateur','pilote d’avion','médecin','pâtissier','archéologue'],
+    question:p=>`Quel métier ${p.name}${relSuffix(p)} rêvait de faire quand il ou elle était enfant ?`,
+    prompt:()=>'Écris juste le nom de ce métier rêvé.' },
+  { id:'celebrite-diner', kind:'text', placeholder:'Ex. Omar Sy', kinds:['adult'],
+    decoys:['Omar Sy','Jean Dujardin','Marion Cotillard','Gad Elmaleh','Sophie Marceau','Zinédine Zidane','Céline Dion','Johnny Hallyday','Dany Boon','Juliette Binoche','Jean Reno','Mylène Farmer'],
+    question:p=>`Quelle célébrité ${p.name}${relSuffix(p)} aimerait inviter à dîner ?`,
+    prompt:()=>'Écris juste le nom de cette célébrité.' }
 ];
 function familyTemplatesFor(person) {
   return FAMILY_LIVE_TEMPLATES.filter(t => !t.kinds || t.kinds.includes(person.kind));
@@ -345,7 +400,7 @@ function buildFamilyChoices(q, rawAnswer) {
     trueAnswer = cleanFamilyTextAnswer(rawAnswer);
     if (!trueAnswer) return null;
     // Même casse que les fausses réponses, sinon la vraie se repère à sa majuscule.
-    if (!['chanson-preferee','film-prefere','ville'].includes(template.id))
+    if (!['chanson-preferee','film-prefere','ville','surnom-enfant','chanson-honteuse','celebrite-diner'].includes(template.id))
       trueAnswer = trueAnswer.charAt(0).toLowerCase() + trueAnswer.slice(1);
     const normTrue = normalizeFamilyName(trueAnswer);
     decoys = shuffle(template.decoys || []).filter(d => {

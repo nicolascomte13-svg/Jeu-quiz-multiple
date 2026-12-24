@@ -8474,6 +8474,820 @@
       ]
     },
     {
+      "id": "intrus",
+      "label": "Quel est l'intrus ?",
+      "icon": "🕵️",
+      "questions": [
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Le Caire, Paris, Berlin ou Madrid ?",
+          "choices": [
+            "Le Caire",
+            "Paris",
+            "Berlin",
+            "Madrid"
+          ],
+          "answer": 0,
+          "explanation": "Paris, Berlin et Madrid sont des capitales européennes ; Le Caire est la capitale de l'Égypte, en Afrique.",
+          "detail": "Le point commun est géographique : trois capitales d'Europe occidentale, et une capitale d'Afrique du Nord."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Le camembert, Le cheddar, Le roquefort ou Le comté ?",
+          "choices": [
+            "Le camembert",
+            "Le cheddar",
+            "Le roquefort",
+            "Le comté"
+          ],
+          "answer": 1,
+          "explanation": "Camembert, roquefort et comté sont français ; le cheddar est originaire d'Angleterre.",
+          "detail": "Trois fromages emblématiques de terroirs français, contre un fromage anglais devenu mondial."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Que je t'aime, L'Envie, La Maladie d'amour ou Allumer le feu ?",
+          "choices": [
+            "« Que je t'aime »",
+            "« L'Envie »",
+            "« La Maladie d'amour »",
+            "« Allumer le feu »"
+          ],
+          "answer": 2,
+          "explanation": "« La Maladie d'amour » est une chanson de Michel Sardou, pas de Johnny Hallyday.",
+          "detail": "Les trois autres sont de grands titres du répertoire de Johnny ; Sardou est le voisin de scène qui s'est glissé dans la liste."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Le berger, Le meunier, Le ravi ou Le Père Noël ?",
+          "choices": [
+            "Le berger",
+            "Le meunier",
+            "Le ravi",
+            "Le Père Noël"
+          ],
+          "answer": 3,
+          "explanation": "Berger, meunier et ravi appartiennent à la crèche provençale traditionnelle ; le Père Noël n'en fait pas partie.",
+          "detail": "Les santons représentent les métiers et personnages du village provençal d'autrefois qui viennent adorer l'Enfant Jésus."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Banane, Chaussette, Fourchette ou Brouette ?",
+          "choices": [
+            "Banane",
+            "Chaussette",
+            "Fourchette",
+            "Brouette"
+          ],
+          "answer": 0,
+          "explanation": "Chaussette, fourchette et brouette riment en « -ette » ; banane casse la rime.",
+          "detail": "Ici, le point commun n'est pas le sens mais le son : trois mots en -ette, un intrus en -ane."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Mercure, Jupiter, Vénus ou Mars ?",
+          "choices": [
+            "Mercure",
+            "Jupiter",
+            "Vénus",
+            "Mars"
+          ],
+          "answer": 1,
+          "explanation": "Mercure, Vénus et Mars sont des planètes rocheuses ; Jupiter est une géante gazeuse.",
+          "detail": "Les quatre planètes rocheuses sont Mercure, Vénus, Terre et Mars ; Jupiter est surtout faite d'hydrogène et d'hélium."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? La Loire, La Seine, Le Danube ou La Garonne ?",
+          "choices": [
+            "La Loire",
+            "La Seine",
+            "Le Danube",
+            "La Garonne"
+          ],
+          "answer": 2,
+          "explanation": "Loire, Seine et Garonne traversent la France ; le Danube, non.",
+          "detail": "Le Danube traverse l'Europe centrale et orientale, de l'Allemagne à la mer Noire, sans passer par la France."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Claude Monet, Pierre-Auguste Renoir, Edgar Degas ou Pablo Picasso ?",
+          "choices": [
+            "Claude Monet",
+            "Pierre-Auguste Renoir",
+            "Edgar Degas",
+            "Pablo Picasso"
+          ],
+          "answer": 3,
+          "explanation": "Monet, Renoir et Degas sont associés à l'impressionnisme ; Picasso est le maître du cubisme.",
+          "detail": "Picasso arrive une génération plus tard et décompose les formes au lieu de saisir la lumière."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? La clarinette, Le violon, L'alto ou Le violoncelle ?",
+          "choices": [
+            "La clarinette",
+            "Le violon",
+            "L'alto",
+            "Le violoncelle"
+          ],
+          "answer": 0,
+          "explanation": "Violon, alto et violoncelle sont des instruments à cordes frottées ; la clarinette est un instrument à vent.",
+          "detail": "Trois membres de la famille des cordes de l'orchestre, et une clarinette qui souffle au milieu."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Le kangourou, L'ornithorynque, Le koala ou Le wombat ?",
+          "choices": [
+            "Le kangourou",
+            "L'ornithorynque",
+            "Le koala",
+            "Le wombat"
+          ],
+          "answer": 1,
+          "explanation": "Kangourou, koala et wombat sont des marsupiaux ; l'ornithorynque est un monotrème, un mammifère qui pond des œufs.",
+          "detail": "L'ornithorynque est l'un des très rares mammifères ovipares, avec les échidnés. Son bec de canard et sa queue de castor en font l'un des animaux les plus déroutants de la planète."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? L'Allemagne, L'Espagne, La Suisse ou L'Italie ?",
+          "choices": [
+            "L'Allemagne",
+            "L'Espagne",
+            "La Suisse",
+            "L'Italie"
+          ],
+          "answer": 2,
+          "explanation": "Allemagne, Espagne et Italie utilisent l'euro ; la Suisse a gardé le franc suisse.",
+          "detail": "La Suisse, pourtant entourée de pays de la zone euro, n'a jamais adopté la monnaie unique."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Honoré de Balzac, Gustave Flaubert, Émile Zola ou Molière ?",
+          "choices": [
+            "Honoré de Balzac",
+            "Gustave Flaubert",
+            "Émile Zola",
+            "Molière"
+          ],
+          "answer": 3,
+          "explanation": "Balzac, Flaubert et Zola sont des romanciers du XIXe siècle ; Molière est un dramaturge du XVIIe siècle.",
+          "detail": "Deux siècles séparent l'auteur du Tartuffe des grands romanciers réalistes et naturalistes."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Le golf, Le tennis, Le badminton ou Le squash ?",
+          "choices": [
+            "Le golf",
+            "Le tennis",
+            "Le badminton",
+            "Le squash"
+          ],
+          "answer": 0,
+          "explanation": "Tennis, badminton et squash se jouent avec une raquette ; au golf, on utilise des clubs.",
+          "detail": "Trois sports de raquette et de filet ou de mur, contre un sport de clubs et de parcours."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Les Bouches-du-Rhône, Le Gard, Le Var ou Le Vaucluse ?",
+          "choices": [
+            "Les Bouches-du-Rhône",
+            "Le Gard",
+            "Le Var",
+            "Le Vaucluse"
+          ],
+          "answer": 1,
+          "explanation": "Bouches-du-Rhône, Var et Vaucluse sont en Provence-Alpes-Côte d'Azur ; le Gard est en Occitanie.",
+          "detail": "Le Gard, pourtant voisin de la Provence et de culture très proche, appartient administrativement à l'Occitanie."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Le Bélier, Le Taureau, Le Serpentaire ou Les Gémeaux ?",
+          "choices": [
+            "Le Bélier",
+            "Le Taureau",
+            "Le Serpentaire",
+            "Les Gémeaux"
+          ],
+          "answer": 2,
+          "explanation": "Bélier, Taureau et Gémeaux sont des signes du zodiaque ; le Serpentaire est une constellation que le Soleil traverse, mais pas un signe astrologique.",
+          "detail": "L'astrologie occidentale garde ses douze signes hérités de l'Antiquité, même si l'astronomie compte treize constellations sur l'écliptique."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? 12, 18, 27 ou 25 ?",
+          "choices": [
+            "12",
+            "18",
+            "27",
+            "25"
+          ],
+          "answer": 3,
+          "explanation": "12, 18 et 27 sont des multiples de 3 ; 25 ne l'est pas.",
+          "detail": "12 = 3×4, 18 = 3×6, 27 = 3×9 ; 25 est le carré de 5, mais pas un multiple de 3. C'est le genre de point commun qu'on ne voit qu'en cherchant la table de multiplication cachée dans la liste."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? La chauve-souris, La poule, La tortue ou La grenouille ?",
+          "choices": [
+            "La chauve-souris",
+            "La poule",
+            "La tortue",
+            "La grenouille"
+          ],
+          "answer": 0,
+          "explanation": "Poule, tortue et grenouille pondent des œufs ; la chauve-souris est un mammifère qui allaite ses petits.",
+          "detail": "Malgré ses ailes, la chauve-souris n'est pas un oiseau : c'est le seul mammifère capable de vol actif."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? La Manche, La mer Baltique, La Méditerranée ou La mer du Nord ?",
+          "choices": [
+            "La Manche",
+            "La mer Baltique",
+            "La Méditerranée",
+            "La mer du Nord"
+          ],
+          "answer": 1,
+          "explanation": "La France est bordée par la Manche, la Méditerranée et la mer du Nord, mais pas par la mer Baltique.",
+          "detail": "La Baltique borde l'Europe du Nord, loin des côtes françaises. La Baltique, presque fermée, est l'une des mers les moins salées du monde."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Jean-Sébastien Bach, Georg Friedrich Haendel, Ludwig van Beethoven ou Antonio Vivaldi ?",
+          "choices": [
+            "Jean-Sébastien Bach",
+            "Georg Friedrich Haendel",
+            "Ludwig van Beethoven",
+            "Antonio Vivaldi"
+          ],
+          "answer": 2,
+          "explanation": "Bach, Haendel et Vivaldi sont des compositeurs baroques ; Beethoven ouvre l'ère romantique.",
+          "detail": "Beethoven, né en 1770, fait le pont entre classicisme et romantisme, un demi-siècle après la mort de Bach."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? La Corse, La Sardaigne, La Sicile ou Madère ?",
+          "choices": [
+            "La Corse",
+            "La Sardaigne",
+            "La Sicile",
+            "Madère"
+          ],
+          "answer": 3,
+          "explanation": "Corse, Sardaigne et Sicile sont en Méditerranée ; Madère est dans l'océan Atlantique.",
+          "detail": "Madère, île portugaise au large du Maroc, est atlantique, pas méditerranéenne. Ses paysages volcaniques et son vin de Madère la rendent célèbre bien au-delà de l'Atlantique."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Le bois, Le fer, Le cuivre ou L'aluminium ?",
+          "choices": [
+            "Le bois",
+            "Le fer",
+            "Le cuivre",
+            "L'aluminium"
+          ],
+          "answer": 0,
+          "explanation": "Fer, cuivre et aluminium sont des métaux ; le bois est un matériau végétal.",
+          "detail": "Trois métaux conducteurs d'électricité, et un matériau qui pousse dans les forêts."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? La carotte, La tomate, Le navet ou La betterave ?",
+          "choices": [
+            "La carotte",
+            "La tomate",
+            "Le navet",
+            "La betterave"
+          ],
+          "answer": 1,
+          "explanation": "Carotte, navet et betterave sont des légumes-racines ; la tomate est un fruit au sens botanique.",
+          "detail": "En cuisine on la traite en légume, mais botaniquement la tomate est le fruit du plant, avec des graines à l'intérieur."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Dakar, Bamako, Lima ou Abidjan ?",
+          "choices": [
+            "Dakar",
+            "Bamako",
+            "Lima",
+            "Abidjan"
+          ],
+          "answer": 2,
+          "explanation": "Dakar, Bamako et Abidjan sont des capitales africaines ; Lima est la capitale du Pérou, en Amérique du Sud.",
+          "detail": "Trois capitales d'Afrique de l'Ouest francophone, et une capitale andine de l'autre côté de l'Atlantique."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Tintin, Spirou, Lucky Luke ou Astérix ?",
+          "choices": [
+            "Tintin",
+            "Spirou",
+            "Lucky Luke",
+            "Astérix"
+          ],
+          "answer": 3,
+          "explanation": "Tintin, Spirou et Lucky Luke sont des créations belges ; Astérix est français.",
+          "detail": "La Belgique est le pays de Hergé, Franquin et Morris ; Astérix est né sous les crayons de Goscinny et Uderzo, en France."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Le pigeon domestique, L'hirondelle, La cigogne ou Le coucou ?",
+          "choices": [
+            "Le pigeon domestique",
+            "L'hirondelle",
+            "La cigogne",
+            "Le coucou"
+          ],
+          "answer": 0,
+          "explanation": "Hirondelle, cigogne et coucou sont de grands migrateurs ; le pigeon domestique reste sur place toute l'année.",
+          "detail": "Ces trois migrateurs traversent la Méditerranée pour hiverner en Afrique, quand le pigeon se contente de la place du village."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Le tango, Le judo, La salsa ou La valse ?",
+          "choices": [
+            "Le tango",
+            "Le judo",
+            "La salsa",
+            "La valse"
+          ],
+          "answer": 1,
+          "explanation": "Tango, salsa et valse sont des danses ; le judo est un art martial.",
+          "detail": "Trois danses de couple, et un sport de combat japonais qui s'est invité sur la piste."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Le mètre, Le kilomètre, Le litre ou Le centimètre ?",
+          "choices": [
+            "Le mètre",
+            "Le kilomètre",
+            "Le litre",
+            "Le centimètre"
+          ],
+          "answer": 2,
+          "explanation": "Mètre, kilomètre et centimètre mesurent des longueurs ; le litre mesure un volume.",
+          "detail": "Trois unités de distance, et une unité de contenance bonne pour la soupe. Un litre, c'est exactement le volume d'un cube de dix centimètres de côté."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Charles de Gaulle, Georges Pompidou, François Mitterrand ou Georges Clemenceau ?",
+          "choices": [
+            "Charles de Gaulle",
+            "Georges Pompidou",
+            "François Mitterrand",
+            "Georges Clemenceau"
+          ],
+          "answer": 3,
+          "explanation": "De Gaulle, Pompidou et Mitterrand ont été présidents de la Ve République ; Clemenceau, chef du gouvernement sous la IIIe, ne l'a jamais été.",
+          "detail": "Clemenceau a dirigé le gouvernement pendant la Première Guerre mondiale sans jamais accéder à la présidence de la République."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? La pomme, Le citron, L'orange ou Le pamplemousse ?",
+          "choices": [
+            "La pomme",
+            "Le citron",
+            "L'orange",
+            "Le pamplemousse"
+          ],
+          "answer": 0,
+          "explanation": "Citron, orange et pamplemousse sont des agrumes ; la pomme n'en est pas un.",
+          "detail": "Les agrumes appartiennent au genre Citrus ; la pomme est le fruit du pommier, famille des rosacées."
+        },
+        {
+          "category": "Quel est l'intrus ?",
+          "question": "Quel est l'intrus ? Aix-en-Provence, Montpellier, Arles ou Avignon ?",
+          "choices": [
+            "Aix-en-Provence",
+            "Montpellier",
+            "Arles",
+            "Avignon"
+          ],
+          "answer": 1,
+          "explanation": "Aix, Arles et Avignon sont en Provence ; Montpellier est en Languedoc.",
+          "detail": "Montpellier, grande ville du Sud elle aussi, est la capitale historique du Languedoc, pas de la Provence."
+        }
+      ]
+    },
+    {
+      "id": "champion",
+      "label": "Questions pour un champion",
+      "icon": "🏆",
+      "questions": [
+        {
+          "category": "Questions pour un champion",
+          "question": "Qui a démontré, en 1931, qu'un système mathématique cohérent contient des propositions vraies mais indémontrables ?",
+          "choices": [
+            "Kurt Gödel",
+            "Alan Turing",
+            "Bertrand Russell",
+            "David Hilbert"
+          ],
+          "answer": 0,
+          "explanation": "C'est Kurt Gödel, avec ses théorèmes d'incomplétude publiés en 1931.",
+          "detail": "Gödel montre qu'un système formel assez riche pour contenir l'arithmétique ne peut pas démontrer toutes les vérités ni prouver sa propre cohérence de l'intérieur. Il ruine ainsi le programme de Hilbert, qui rêvait de fonder les mathématiques une fois pour toutes.",
+          "source": {
+            "label": "Encyclopædia Universalis — Kurt Gödel",
+            "url": "https://www.universalis.fr/encyclopedie/kurt-godel/"
+          }
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Dans quel organe se trouvent les îlots de Langerhans, qui produisent l'insuline ?",
+          "choices": [
+            "Le foie",
+            "Le pancréas",
+            "La rate",
+            "Le rein"
+          ],
+          "answer": 1,
+          "explanation": "Les îlots de Langerhans sont de petits amas de cellules du pancréas ; leurs cellules bêta sécrètent l'insuline.",
+          "detail": "L'insuline régule la glycémie en permettant au glucose d'entrer dans les cellules. Quand les cellules bêta sont détruites, comme dans le diabète de type 1, il faut apporter l'insuline de l'extérieur."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "À Marignan, en 1515, les troupes de François Ier battent principalement…",
+          "choices": [
+            "Les Anglais",
+            "Les Espagnols",
+            "Les Suisses",
+            "Les Ottomans"
+          ],
+          "answer": 2,
+          "explanation": "À Marignan, François Ier écrase les mercenaires suisses au service du duché de Milan.",
+          "detail": "La bataille dure deux jours, les 13 et 14 septembre 1515, et l'artillerie française y joue un rôle décisif. Elle ouvre au roi le contrôle du Milanais et le fameux « 1515 » des livres d'histoire."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quels traités, signés en 1648, mettent fin à la guerre de Trente Ans ?",
+          "choices": [
+            "Le traité de Versailles",
+            "Le traité d'Utrecht",
+            "Le traité des Pyrénées",
+            "Les traités de Westphalie"
+          ],
+          "answer": 3,
+          "explanation": "Les traités de Westphalie, signés à Münster et Osnabrück en 1648, terminent la guerre de Trente Ans.",
+          "detail": "Ils consacrent la souveraineté des princes allemands, reconnaissent trois confessions chrétiennes dans l'Empire et affaiblissent durablement les Habsbourg. La France y gagne notamment une partie de l'Alsace.",
+          "source": {
+            "label": "Encyclopædia Universalis — Traités de Westphalie",
+            "url": "https://www.universalis.fr/encyclopedie/traites-de-westphalie/"
+          }
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quel élément chimique a pour symbole W ?",
+          "choices": [
+            "Le tungstène",
+            "Le zinc",
+            "Le zirconium",
+            "Le xénon"
+          ],
+          "answer": 0,
+          "explanation": "W est le symbole du tungstène, de son ancien nom allemand Wolfram.",
+          "detail": "Le tungstène possède le point de fusion le plus élevé des métaux, vers 3 422 °C : c'est pour cela qu'on l'utilisait dans les filaments d'ampoules et qu'on le retrouve dans les tokamaks de fusion.",
+          "source": {
+            "label": "CEA — présentation du tokamak WEST",
+            "url": "https://irfm.cea.fr/presentation-de-west/"
+          }
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "À quel philosophe attribue-t-on la formule « l'homme est un loup pour l'homme » ?",
+          "choices": [
+            "John Locke",
+            "Thomas Hobbes",
+            "Jean-Jacques Rousseau",
+            "Baruch Spinoza"
+          ],
+          "answer": 1,
+          "explanation": "La formule est associée à Thomas Hobbes, théoricien de l'état de nature violent.",
+          "detail": "Dans le Léviathan (1651), Hobbes soutient que sans pouvoir commun, les hommes vivent dans une guerre de tous contre tous. Le contrat social et l'État souverain servent précisément à sortir de cette insécurité."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "« Longtemps, je me suis couché de bonne heure » : c'est l'incipit de quel roman ?",
+          "choices": [
+            "Madame Bovary",
+            "Le Rouge et le Noir",
+            "Du côté de chez Swann",
+            "Germinal"
+          ],
+          "answer": 2,
+          "explanation": "C'est la première phrase de Du côté de chez Swann, premier tome d'À la recherche du temps perdu de Marcel Proust.",
+          "detail": "Publié en 1913 à compte d'auteur après des refus d'éditeurs, le roman contient le célèbre épisode de la madeleine. La Recherche entière comptera sept tomes et plus de trois mille pages."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quel détroit sépare la Russie de l'Alaska ?",
+          "choices": [
+            "Le détroit de Gibraltar",
+            "Le détroit de Magellan",
+            "Le détroit de Malacca",
+            "Le détroit de Béring"
+          ],
+          "answer": 3,
+          "explanation": "Le détroit de Béring sépare l'Extrême-Orient russe de l'Alaska, sur une largeur d'environ 85 kilomètres.",
+          "detail": "C'est par cette région, alors émergée pendant les glaciations, que les premiers humains seraient passés d'Asie en Amérique. Le détroit porte le nom de l'explorateur danois Vitus Bering."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quelle vitamine la peau fabrique-t-elle sous l'effet du soleil ?",
+          "choices": [
+            "La vitamine D",
+            "La vitamine C",
+            "La vitamine B12",
+            "La vitamine K"
+          ],
+          "answer": 0,
+          "explanation": "Les ultraviolets B déclenchent dans la peau la synthèse de la vitamine D.",
+          "detail": "Indispensable à l'absorption du calcium et à la santé des os, elle est aussi présente dans les poissons gras. En hiver, sous nos latitudes, la synthèse cutanée devient souvent insuffisante."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Qui a peint « La Liberté guidant le peuple » en 1830 ?",
+          "choices": [
+            "Théodore Géricault",
+            "Eugène Delacroix",
+            "Jacques-Louis David",
+            "Gustave Courbet"
+          ],
+          "answer": 1,
+          "explanation": "C'est Eugène Delacroix, au lendemain des Trois Glorieuses de juillet 1830.",
+          "detail": "Le tableau, immense, mêle allégorie et scène de barricade parisienne. Il est devenu l'une des images les plus célèbres de la République, jusqu'à figurer sur les billets de 100 francs."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quel gaz constitue environ 78 % de l'atmosphère terrestre ?",
+          "choices": [
+            "Le dioxygène",
+            "Le dioxyde de carbone",
+            "Le diazote",
+            "L'argon"
+          ],
+          "answer": 2,
+          "explanation": "L'air sec est composé d'environ 78 % de diazote et 21 % de dioxygène.",
+          "detail": "Le dioxyde de carbone, pourtant au cœur des débats climatiques, ne représente qu'environ 0,04 % de l'atmosphère : un gaz rare, mais au puissant effet de serre."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quelle écrivaine française reçoit le prix Nobel de littérature en 2022 ?",
+          "choices": [
+            "Marguerite Duras",
+            "Simone de Beauvoir",
+            "Colette",
+            "Annie Ernaux"
+          ],
+          "answer": 3,
+          "explanation": "Annie Ernaux reçoit le Nobel de littérature 2022 pour son œuvre sur la mémoire personnelle et collective.",
+          "detail": "Autrice de La Place, Une femme et Les Années, elle écrit une prose dépouillée, entre autobiographie et sociologie. Elle est la première Française à recevoir ce prix.",
+          "source": {
+            "label": "Prix Nobel — Annie Ernaux, faits 2022",
+            "url": "https://www.nobelprize.org/prizes/literature/2022/ernaux/facts/"
+          }
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Qui découvre la radioactivité naturelle en 1896, en étudiant les sels d'uranium ?",
+          "choices": [
+            "Henri Becquerel",
+            "Pierre Curie",
+            "Marie Curie",
+            "Wilhelm Röntgen"
+          ],
+          "answer": 0,
+          "explanation": "Henri Becquerel découvre en 1896 que les sels d'uranium impressionnent une plaque photographique dans le noir.",
+          "detail": "Les Curie prolongeront ses travaux et découvriront le polonium et le radium. Becquerel, Pierre et Marie Curie partageront le prix Nobel de physique 1903."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Dans quel océan se trouve la fosse des Mariannes, le point le plus profond des mers ?",
+          "choices": [
+            "L'océan Atlantique",
+            "L'océan Pacifique",
+            "L'océan Indien",
+            "L'océan Arctique"
+          ],
+          "answer": 1,
+          "explanation": "La fosse des Mariannes, dans le Pacifique occidental, descend à près de 11 000 mètres.",
+          "detail": "Son point le plus bas, le Challenger Deep, est plus profond que l'Everest n'est haut. En 1960, le bathyscaphe Trieste y descend avec Jacques Piccard et Don Walsh."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "À quelle date le mur de Berlin s'ouvre-t-il, en 1989 ?",
+          "choices": [
+            "Le 14 juillet",
+            "Le 25 décembre",
+            "Le 9 novembre",
+            "Le 1er mai"
+          ],
+          "answer": 2,
+          "explanation": "Le mur de Berlin s'ouvre le soir du 9 novembre 1989, après l'annonce confuse d'une libéralisation des voyages.",
+          "detail": "Des milliers de Berlinois de l'Est franchissent les postes-frontières sous les caméras du monde entier. La réunification allemande suivra moins d'un an plus tard, le 3 octobre 1990.",
+          "source": {
+            "label": "Élysée — allocution de François Mitterrand, 22 novembre 1989",
+            "url": "https://www.elysee.fr/francois-mitterrand/1989/11/22/allocution-de-m-francois-mitterrand-president-de-la-republique-sur-la-necessite-de-renforcer-leurope-des-douze-notamment-en-matiere-de-politique-economique-et-monetaire-en-vue-de-laide-aux-pays-de-lest-et-le-projet-de-creation-dune-banque-pour"
+          }
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Qui est l'auteur de Gargantua et de Pantagruel ?",
+          "choices": [
+            "Michel de Montaigne",
+            "Pierre de Ronsard",
+            "Clément Marot",
+            "François Rabelais"
+          ],
+          "answer": 3,
+          "explanation": "François Rabelais publie Pantagruel en 1532 puis Gargantua en 1534.",
+          "detail": "Médecin et humaniste, Rabelais y mêle farce, érudition et critique des institutions. Son « Fais ce que voudras » de l'abbaye de Thélème reste la devise des humanistes de la Renaissance."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quel est le plus haut sommet d'Afrique ?",
+          "choices": [
+            "Le Kilimandjaro",
+            "Le mont Kenya",
+            "Le mont Cameroun",
+            "Le Ras Dashen"
+          ],
+          "answer": 0,
+          "explanation": "Le Kilimandjaro, en Tanzanie, culmine à 5 895 mètres : c'est le plus haut sommet d'Afrique.",
+          "detail": "Volcan isolé près de l'équateur, il porte des glaciers sommitaux en recul rapide. Contrairement à l'Himalaya, son ascension ne demande pas d'escalade technique, mais une acclimatation sérieuse à l'altitude."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quel poète publie « Les Fleurs du mal » en 1857 et se fait condamner pour outrage aux bonnes mœurs ?",
+          "choices": [
+            "Paul Verlaine",
+            "Charles Baudelaire",
+            "Arthur Rimbaud",
+            "Victor Hugo"
+          ],
+          "answer": 1,
+          "explanation": "Charles Baudelaire est condamné en 1857, et six poèmes des Fleurs du mal sont censurés.",
+          "detail": "Ils ne seront réhabilités qu'en 1949. Baudelaire, poète de la modernité parisienne, y explore le spleen, l'idéal et les correspondances entre les sens."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Combien d'années dure en réalité la guerre de Cent Ans ?",
+          "choices": [
+            "100 ans",
+            "87 ans",
+            "116 ans",
+            "142 ans"
+          ],
+          "answer": 2,
+          "explanation": "La guerre de Cent Ans s'étend de 1337 à 1453, soit 116 ans, avec de longues trêves.",
+          "detail": "Elle oppose les rois de France aux rois d'Angleterre, prétendants au trône français. Jeanne d'Arc renverse le cours du conflit à Orléans en 1429, et les Anglais ne gardent finalement que Calais."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quelle est la planète la plus chaude du système solaire ?",
+          "choices": [
+            "Mercure",
+            "Mars",
+            "Jupiter",
+            "Vénus"
+          ],
+          "answer": 3,
+          "explanation": "Vénus, avec environ 465 °C en surface, est plus chaude que Mercure malgré son éloignement plus grand du Soleil.",
+          "detail": "Son atmosphère épaisse de dioxyde de carbone produit un effet de serre extrême. C'est l'exemple extrême de ce qu'un emballement climatique peut donner."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Le symbole chimique de l'or, Au, vient de quel mot latin ?",
+          "choices": [
+            "Aurum",
+            "Argentum",
+            "Aes",
+            "Alumen"
+          ],
+          "answer": 0,
+          "explanation": "Au vient d'aurum, le nom latin de l'or, qui a aussi donné « aurore » et « doré ».",
+          "detail": "Plusieurs symboles gardent ainsi la mémoire du latin : Fe pour ferrum (fer), Pb pour plumbum (plomb), Ag pour argentum (argent)."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quelle est la capitale du Canada ?",
+          "choices": [
+            "Toronto",
+            "Ottawa",
+            "Montréal",
+            "Vancouver"
+          ],
+          "answer": 1,
+          "explanation": "La capitale du Canada est Ottawa, en Ontario, et non Toronto, sa plus grande ville.",
+          "detail": "La reine Victoria choisit Ottawa en 1857, ville frontalière entre Canada anglais et français, jugée moins exposée à une attaque américaine que Montréal ou Toronto."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quel compositeur, devenu sourd, achève sa Neuvième Symphonie avec l'« Ode à la joie » ?",
+          "choices": [
+            "Wolfgang Amadeus Mozart",
+            "Franz Schubert",
+            "Ludwig van Beethoven",
+            "Johannes Brahms"
+          ],
+          "answer": 2,
+          "explanation": "Beethoven compose sa Neuvième Symphonie, créée en 1824, alors qu'il est presque totalement sourd.",
+          "detail": "Le finale fait chanter un chœur sur l'Ode à la joie de Schiller : une première dans l'histoire de la symphonie. L'air est devenu l'hymne européen."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quel est le plus petit État du monde ?",
+          "choices": [
+            "Monaco",
+            "Saint-Marin",
+            "Le Liechtenstein",
+            "Le Vatican"
+          ],
+          "answer": 3,
+          "explanation": "Le Vatican, avec environ 0,44 km², est le plus petit État du monde.",
+          "detail": "Enclavé dans Rome, il est le siège de l'Église catholique et du pape. Monaco, deuxième plus petit, est déjà plus de quatre fois plus grand."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quel animal atteint les plus grandes vitesses en piqué ?",
+          "choices": [
+            "Le faucon pèlerin",
+            "Le guépard",
+            "L'aigle royal",
+            "Le martinet noir"
+          ],
+          "answer": 0,
+          "explanation": "Le faucon pèlerin dépasse 320 km/h en piqué sur sa proie : c'est l'animal le plus rapide du monde.",
+          "detail": "Le guépard reste le champion au sol, autour de 100 km/h sur de courtes distances. Le faucon, lui, replie ses ailes et tombe comme une flèche."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quelle langue compte le plus de locuteurs natifs dans le monde ?",
+          "choices": [
+            "L'anglais",
+            "Le mandarin",
+            "L'hindi",
+            "L'espagnol"
+          ],
+          "answer": 1,
+          "explanation": "Le mandarin compte le plus de locuteurs natifs, devant l'espagnol et l'anglais.",
+          "detail": "L'anglais domine en nombre total de locuteurs grâce aux non-natifs, mais en langue maternelle, le mandarin reste loin devant."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quelle est l'unité de force du système international ?",
+          "choices": [
+            "Le joule",
+            "Le watt",
+            "Le newton",
+            "Le pascal"
+          ],
+          "answer": 2,
+          "explanation": "La force se mesure en newtons ; le joule mesure l'énergie, le watt la puissance, le pascal la pression.",
+          "detail": "Un newton, c'est la force qui accélère une masse d'un kilogramme de 1 m/s². Le poids d'une pomme de 100 grammes vaut environ un newton, clin d'œil à la légende du pommier."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Constantinople était la capitale de quel empire ?",
+          "choices": [
+            "L'Empire ottoman",
+            "L'Empire romain d'Occident",
+            "L'Empire perse",
+            "L'Empire byzantin"
+          ],
+          "answer": 3,
+          "explanation": "Constantinople est la capitale de l'Empire byzantin, héritier oriental de Rome, jusqu'en 1453.",
+          "detail": "Fondée par Constantin en 330 sur le site de Byzance, elle devient Istanbul après sa conquête par les Ottomans de Mehmed II. Elle fut pendant des siècles la plus grande ville de la chrétienté."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Qui découvre par hasard, en 1928, les propriétés antibactériennes de la pénicilline ?",
+          "choices": [
+            "Alexander Fleming",
+            "Louis Pasteur",
+            "Robert Koch",
+            "Edward Jenner"
+          ],
+          "answer": 0,
+          "explanation": "Alexander Fleming remarque en 1928 qu'une moisissure, Penicillium, tue les bactéries autour d'elle.",
+          "detail": "Il faudra les travaux de Florey et Chain, pendant la Seconde Guerre mondiale, pour en faire un médicament produit en masse. Tous trois partageront le Nobel de médecine 1945."
+        },
+        {
+          "category": "Questions pour un champion",
+          "question": "Quelle est, depuis 2022, la capitale du Kazakhstan ?",
+          "choices": [
+            "Almaty",
+            "Astana",
+            "Bichkek",
+            "Tachkent"
+          ],
+          "answer": 1,
+          "explanation": "La capitale du Kazakhstan est Astana, qui a retrouvé ce nom en 2022 après s'être appelée Noursoultan.",
+          "detail": "Almaty, l'ancienne capitale, reste la plus grande ville du pays. Bichkek et Tachkent sont les capitales voisines du Kirghizistan et de l'Ouzbékistan."
+        }
+      ]
+    },
+    {
       "id": "famille",
       "label": "Questionnaire famille",
       "icon": "👨‍👩‍👧",
@@ -8545,7 +9359,7 @@
         },
         {
           "category": "Questionnaire famille",
-          "question": "Qui Clara accusait-elle quand, enfant, on lui prenait ses affaires ?",
+          "question": "Qui Clara accusait-elle quand, enfant, elle volait des affaires ?",
           "choices": [
             "La souris rose",
             "Le chat botté en pyjama",
