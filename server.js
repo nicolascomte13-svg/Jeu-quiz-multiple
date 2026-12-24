@@ -221,12 +221,147 @@ const UNBLOCK_QUESTIONS = [
 ].map(([question, answer], i) => ({ id: 'unblock#' + i, question, answer }));
 const BLOCK_PHOTO_MS = 8000;
 const BLOCKS_PER_ROUND = 2;
-// Lot mystère du gagnant : la photo vit dans public/lot/, mais elle n'est
-// JAMAIS servie en statique. Seul un gagnant authentifié de la manche
-// terminée peut la recevoir, via POST /api/prize-photo. La réponse attendue
-// reste côté serveur : les deux mots « achard » et « citron » (ordre libre,
-// accents/casse/pluriels ignorés).
-const PRIZE_PHOTO_FILE = path.join(ROOT, 'public', 'lot', 'ingredient-lot.jpg');
+// Lots du gagnant : les photos vivent dans public/lot/, mais elles ne sont
+// JAMAIS servies en statique. À la fin de chaque manche, le gagnant voit
+// d'abord la bannière « Bravo, vous avez gagné ! » et attend : l'administrateur
+// voit tous les lots disponibles (photos) et choisit celui adapté au gagnant.
+// Le gagnant ne découvre le lot choisi qu'après ce choix, via
+// POST /api/prize-photo (gagnant authentifié uniquement).
+// Catalogue automatique : chaque photo déposée dans public/lot/ devient un
+// lot (nom de fichier parlant = libellé, ex. bouteille-de-vin.jpg).
+// Cas spéciaux mystère : ingredient-lot.jpg = achard citron (réponse serveur :
+// « achard » + « citron », ordre libre, accents/casse/pluriels ignorés) et
+// lot-mystere-2.jpg et lot-mystere-3.jpg = écorces de chocolat Jeff de
+// Bruges (toute réponse contenant « chocolat » est acceptée : chocolat,
+// tablette de chocolat, pain de chocolat…) et lot-mystere-4.jpg = sucette
+// Père Noël en chocolat (réponse : « Père Noël » ET « chocolat »,
+// « chocolat » seul refusé), lot-mystere-5.jpg = bonbons menthe pastèque
+// (menthe/mints/bonbon(s)/pastèque/watermelon acceptés) et
+// lot-mystere-6.jpg = M&M's cookie dough (m&m/mms/bonbon chocolat acceptés),
+// lot-mystere-7.jpg = mochi fraise cheesecake (réponse « mochi »).
+// Les autres lots se révèlent directement.
+const PRIZE_DIR = path.join(ROOT, 'public', 'lot');
+const MYSTERY_PRIZES = {
+  'ingredient-lot.jpg': {
+    id: 'achard-citron',
+    label: 'Achard citron maison (ingrédient mystère)',
+    question: "Cet ingrédient a participé au lot que vous avez gagné. Trouvez ce que c'est.",
+    answerHint: 'Réponse en deux mots. Accents, majuscules et pluriels ne comptent pas.',
+    photoAlt: 'Photo de l’ingrédient mystère du lot',
+    solvedText: 'Vous avez trouvé l’ingrédient mystère.',
+    adminNote: 'Lot mystère : le gagnant devra deviner l’ingrédient'
+  },
+  'lot-mystere-2.jpg': {
+    id: 'lot-mystere-2',
+    label: 'Écorce de chocolat Jeff de Bruges — groseilles, fraises, noisettes (lot mystère)',
+    question: 'Des groseilles, des fraises et des noisettes sont collées sur moi. Devinez ce que c’est.',
+    answerHint: 'Un mot suffit, si vous trouvez de quoi je suis faite.',
+    photoAlt: 'Photo du lot mystère à deviner',
+    solvedText: 'Vous avez trouvé : c’est du chocolat !',
+    adminNote: 'Lot mystère : le gagnant devra deviner ce que c’est'
+  },
+  'lot-mystere-3.jpg': {
+    id: 'lot-mystere-3',
+    label: 'Écorce de chocolat Jeff de Bruges — fraises, mangues, kiwi, noisettes (lot mystère)',
+    question: 'Des fraises, des mangues, du kiwi, des noisettes sont collés sur moi. Devinez ce que c’est.',
+    answerHint: 'Un mot suffit, si vous trouvez de quoi je suis faite.',
+    photoAlt: 'Photo du lot mystère à deviner',
+    solvedText: 'Vous avez trouvé : c’est du chocolat !',
+    adminNote: 'Lot mystère : le gagnant devra deviner ce que c’est'
+  },
+  'lot-mystere-4.jpg': {
+    id: 'lot-mystere-4',
+    label: 'Sucette Père Noël en chocolat (lot mystère)',
+    question: 'J’ai une barbe blanche mais je fonds à la chaleur. Devinez ce que c’est.',
+    answerHint: 'Réponse en deux idées : qui suis-je, et de quoi suis-je fait ?',
+    photoAlt: 'Photo du lot mystère à deviner',
+    solvedText: 'Vous avez trouvé : un Père Noël en chocolat !',
+    adminNote: 'Lot mystère : le gagnant devra deviner ce que c’est'
+  },
+  'lot-mystere-5.jpg': {
+    id: 'lot-mystere-5',
+    label: 'Bonbons menthe pastèque (lot mystère)',
+    question: 'Ça arrache ma bouche. Devinez ce que c’est.',
+    answerHint: 'Un mot suffit, si vous trouvez ce que je suis.',
+    photoAlt: 'Photo du lot mystère à deviner',
+    solvedText: 'Vous avez trouvé : des bonbons menthe pastèque !',
+    adminNote: 'Lot mystère : le gagnant devra deviner ce que c’est'
+  },
+  'lot-mystere-6.jpg': {
+    id: 'lot-mystere-6',
+    label: "M&M's cookie dough (lot mystère)",
+    question: 'Je suis rond, coloré, et je croque sous la dent. Devinez ce que c’est.',
+    answerHint: 'Un mot suffit, si vous trouvez ce que je suis.',
+    photoAlt: 'Photo du lot mystère à deviner',
+    solvedText: "Vous avez trouvé : des M&M's cookie dough !",
+    adminNote: 'Lot mystère : le gagnant devra deviner ce que c’est'
+  },
+  'lot-mystere-7.jpg': {
+    id: 'lot-mystere-7',
+    label: 'Mochi fraise cheesecake (lot mystère)',
+    question: 'Je suis moelleux, je viens d’Asie et je cache un cœur fondant. Devinez ce que c’est.',
+    answerHint: 'Un mot suffit, si vous trouvez ce que je suis.',
+    photoAlt: 'Photo du lot mystère à deviner',
+    solvedText: 'Vous avez trouvé : un mochi fraise cheesecake !',
+    adminNote: 'Lot mystère : le gagnant devra deviner ce que c’est'
+  }
+};
+const PRIZE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+function prizeLabelFromFile(file) {
+  const base = file.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+  return base ? base.charAt(0).toUpperCase() + base.slice(1) : file;
+}
+// Stock des lots : achard citron en 3 exemplaires, les autres lots en 1.
+// Le stock est décompté au choix de l'administrateur et rendu s'il change
+// de lot avant que le lot mystère soit trouvé. Lot épuisé = désactivé.
+// Remis à plein par le reset soirée administrateur ; perdu au redémarrage.
+const PRIZE_STOCK_TOTAL = { 'achard-citron': 3 };
+const prizeStockUsed = new Map();
+function prizeStockRemaining(id) {
+  const total = PRIZE_STOCK_TOTAL[id] || 1;
+  return Math.max(0, total - (prizeStockUsed.get(id) || 0));
+}
+function prizeCatalog(chosenId) {
+  let files = [];
+  try { files = fs.readdirSync(PRIZE_DIR); } catch (_) {}
+  const lots = [];
+  for (const file of files.sort((a, b) => a.localeCompare(b))) {
+    const ext = path.extname(file).toLowerCase();
+    if (!PRIZE_TYPES[ext] || file.startsWith('.')) continue;
+    const id = file.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!id || lots.some(l => l.id === id)) continue;
+    const mystery = MYSTERY_PRIZES[file.toLowerCase()] || null;
+    const lotId = mystery ? mystery.id : id;
+    const stockTotal = PRIZE_STOCK_TOTAL[lotId] || 1;
+    const stockRemaining = prizeStockRemaining(lotId);
+    lots.push({ id: lotId, file,
+      label: mystery ? mystery.label : prizeLabelFromFile(file),
+      kind: mystery ? 'mystery' : 'direct',
+      // Épuisé = désactivé, sauf le lot déjà choisi pour cette manche
+      // (sa photo doit rester visible côté admin et gagnant).
+      available: stockRemaining > 0 || lotId === chosenId,
+      stockTotal, stockRemaining,
+      ...(mystery ? { question: mystery.question, answerHint: mystery.answerHint,
+        photoAlt: mystery.photoAlt, solvedText: mystery.solvedText, adminNote: mystery.adminNote } : {}) });
+  }
+  lots.sort((a, b) => (a.kind === 'mystery' ? -1 : b.kind === 'mystery' ? 1 : a.label.localeCompare(b.label)));
+  // Emplacements des lots à venir : photos que Nicolas enverra/déposera.
+  // Un fichier lot-2.jpg (etc.) déposé dans public/lot/ remplace l'emplacement.
+  for (const n of [2, 3, 4]) {
+    if (!lots.some(l => l.id === 'lot-' + n))
+      lots.push({ id: 'lot-' + n, file: null, label: 'Lot ' + n + ' — photo à venir', kind: 'direct', available: false, stockTotal: 0, stockRemaining: 0 });
+  }
+  return lots;
+}
+function prizeById(id) { return prizeCatalog().find(l => l.id === String(id || '')) || null; }
+function servePrizePhoto(res, lot) {
+  const full = path.join(PRIZE_DIR, path.basename(lot.file));
+  if (!fs.existsSync(full)) return false;
+  res.writeHead(200, { 'Content-Type': PRIZE_TYPES[path.extname(lot.file).toLowerCase()] || 'image/jpeg',
+    'Content-Length': fs.statSync(full).size, 'Cache-Control': 'private, no-store' });
+  fs.createReadStream(full).pipe(res);
+  return true;
+}
 function normalizePrizeAnswer(value) {
   return String(value || '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -234,21 +369,88 @@ function normalizePrizeAnswer(value) {
     .split(/\s+/).filter(Boolean)
     .map(word => word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word);
 }
-function checkPrizeAnswer(value) {
+function checkPrizeAnswer(lot, value) {
   const words = normalizePrizeAnswer(value);
+  if (lot && lot.id === 'lot-mystere-4') {
+    // Sucette : « Père Noël » ET « chocolat » obligatoires,
+    // « chocolat » seul (ou « Père Noël » seul) refusé.
+    const joined = words.join(' ');
+    const hasPereNoel = joined.includes('pere noel');
+    const hasChocolat = joined.includes('chocolat');
+    const correct = hasPereNoel && hasChocolat;
+    return { correct, hint: correct ? null : hasChocolat && !hasPereNoel
+      ? 'Indice : ce n’est pas seulement du chocolat… qui suis-je, avec ma barbe blanche ?'
+      : hasPereNoel && !hasChocolat
+        ? 'Indice : oui pour le personnage à la barbe blanche, mais de quoi suis-je fait, moi qui fonds à la chaleur ?'
+        : 'Indice : ma barbe blanche fond à la chaleur… qui suis-je, et de quoi suis-je fait ?' };
+  }
+  if (lot && (lot.id === 'lot-mystere-2' || lot.id === 'lot-mystere-3')) {
+    // Écorces de chocolat : toute réponse contenant « chocolat » gagne
+    // (chocolat, tablette de chocolat, pain de chocolat…).
+    const correct = words.join(' ').includes('chocolat');
+    const toppings = lot.id === 'lot-mystere-3'
+      ? 'les fraises, les mangues, le kiwi et les noisettes'
+      : 'les groseilles, les fraises et les noisettes';
+    return { correct,
+      hint: correct ? null : 'Indice : regardez bien de quoi je suis faite, sous ' + toppings + '.' };
+  }
+  if (lot && lot.id === 'lot-mystere-5') {
+    const joined = words.join(' ');
+    const correct = ['menthe', 'mint', 'bonbon', 'pasteque', 'watermelon'].some(w => joined.includes(w));
+    return { correct, hint: correct ? null : 'Indice : ça arrache la bouche, c’est frais et fruité…' };
+  }
+  if (lot && lot.id === 'lot-mystere-6') {
+    const raw = String(value || '').toLowerCase();
+    const joined = words.join(' ');
+    const correct = raw.includes('m&m') || joined.includes('mms') || joined.includes('bonbon chocolat');
+    return { correct, hint: correct ? null : 'Indice : rond, coloré, et ça croque sous la dent…' };
+  }
+  if (lot && lot.id === 'lot-mystere-7') {
+    const correct = words.join(' ').includes('mochi');
+    return { correct, hint: correct ? null : 'Indice : moelleux, venu d’Asie, avec un cœur fondant…' };
+  }
   const hasAchard = words.includes('achard') || words.includes('hachard');
   const hasCitron = words.includes('citron');
-  return { correct: hasAchard && hasCitron, hasAchard, hasCitron };
+  const correct = hasAchard && hasCitron;
+  return { correct, hasAchard, hasCitron,
+    hint: correct ? null : hasCitron && !hasAchard
+      ? 'Indice : ce n’est pas seulement « citron ». Il faut nommer la préparation complète, en deux mots.'
+      : hasAchard && !hasCitron
+        ? 'Indice : il manque le deuxième mot, celui de l’ingrédient en photo.'
+        : 'Indice : la réponse tient en deux mots, dont l’ingrédient en photo.' };
 }
 function prizeStateFor(game, me) {
   if (!game || game.phase !== 'finished' || !game.prize || !me) return null;
   if (!game.prize.winnerIds.includes(me.id)) return null;
+  const chosen = game.prize.chosenId ? prizeById(game.prize.chosenId) : null;
   return {
     isWinner: true,
     tied: game.prize.winnerIds.length > 1,
     winnerNames: game.prize.winnerIds.map(pid => (game.players.get(pid) || {}).name).filter(Boolean),
     round: game.prize.round,
+    // Tant que l'administrateur n'a pas choisi, le gagnant ne voit que la
+    // bannière de victoire et l'attente : ni photo, ni libellé, ni question.
+    status: chosen ? 'chosen' : 'waiting-choice',
+    // Pour le lot mystère, le libellé reste caché jusqu'à la bonne réponse.
+    chosen: chosen ? { id: chosen.id, kind: chosen.kind,
+      label: chosen.kind === 'mystery' ? 'Lot mystère' : chosen.label,
+      ...(chosen.kind === 'mystery' ? { question: chosen.question, answerHint: chosen.answerHint,
+        photoAlt: chosen.photoAlt, solvedText: chosen.solvedText } : {}) } : null,
     solved: game.prize.solvedIds.includes(me.id)
+  };
+}
+// Vue administrateur/hôte : tous les lots disponibles avec photos, pour
+// choisir celui adapté au gagnant. Jamais envoyée aux autres joueurs.
+function adminPrizeStateFor(game, me) {
+  if (!game || game.phase !== 'finished' || !game.prize || !me || me.id !== game.hostId) return null;
+  return {
+    round: game.prize.round,
+    winnerNames: game.prize.winnerIds.map(pid => (game.players.get(pid) || {}).name).filter(Boolean),
+    chosenId: game.prize.chosenId || null,
+    solvedNames: game.prize.solvedIds.map(pid => (game.players.get(pid) || {}).name).filter(Boolean),
+    catalog: prizeCatalog(game.prize.chosenId).map(l => ({ id: l.id, label: l.label, kind: l.kind, available: l.available,
+      stockTotal: l.stockTotal, stockRemaining: l.stockRemaining, hasPhoto: !!l.file,
+      ...(l.adminNote ? { adminNote: l.adminNote } : {}) }))
   };
 }
 function freshJokers() { return { double: true, block: BLOCKS_PER_ROUND, fifty: true, steal: true }; }
@@ -543,6 +745,11 @@ function gameSummary(game) {
       proxy: !!waitingQ.live.proxy, proxyLabel: waitingQ.live.proxyLabel || null
     } : null,
     podium: game.phase === 'finished' ? leaderboard(game) : null,
+    // Lot : statut seulement (aucun libellé/photo) pour que le tableau
+    // administrateur sache qu'un choix est en attente.
+    prize: game.phase === 'finished' && game.prize ? {
+      winnerNames: game.prize.winnerIds.map(pid => (game.players.get(pid) || {}).name).filter(Boolean),
+      waitingChoice: !game.prize.chosenId, chosen: !!game.prize.chosenId } : null,
     recapCount: game.phase === 'finished' ? (((game.history[game.history.length-1]||{}).recap || game.roundRecap || []).length) : 0
   };
 }
@@ -761,7 +968,7 @@ function recordRound(game) {
   game.prize = rankings.length ? {
     round: roundNumber,
     winnerIds: rankings.filter(p => p.score === bestScore).map(p => p.id),
-    solvedIds: []
+    solvedIds: [], chosenId: null, chosenAt: null
   } : null;
 }
 function publicBlockChallenge(game, me) {
@@ -795,7 +1002,8 @@ function publicState(game, me) {
       familyConcerned: isFamilyConcerned(game, me.id),
       familyAnecdoteConcerned: !!(q && q.familyAnecdote && q.familyAnecdote.concernedIds.includes(me.id)),
       // Lot mystère : présent uniquement dans l'état du/des gagnant(s).
-      prize: prizeStateFor(game, me) } : null,
+      prize: prizeStateFor(game, me),
+      adminPrize: adminPrizeStateFor(game, me) } : null,
     notice: game.notice || null,
     // Palmarès seulement là où il est affiché (lobby/podium). Pendant une
     // question, une révélation ou une attente famille, l'état reste léger
@@ -1347,11 +1555,19 @@ const server = http.createServer(async (req, res) => {
         broadcastGamesList(true);
         return json(req, res, 200, { code: game.code, playerId: player.id, token: player.token, admin: true, state: publicState(game, player) });
       }
+      if (url.pathname === '/api/admin/prize-restock') {
+        // Remet le stock des lots à plein (erreur de choix, nouvelle soirée)
+        // sans toucher à l'historique ni aux parties.
+        prizeStockUsed.clear();
+        for (const g of games.values()) broadcast(g);
+        return json(req, res, 200, { ok: true });
+      }
       if (url.pathname === '/api/admin/reset-evening') {
         // Reset soirée global (admin, sans mot de passe pour l'instant) :
         // historique toutes parties + cumuls de chaque partie.
         scoreHistory.length = 0;
         touchScoreHistory();
+        prizeStockUsed.clear();
         for (const g of games.values()) {
           g.history = [];
           for (const p of g.players.values()) { p.eveningTotal = 0; p.eveningThemePoints = {}; p.roundsPlayed = 0; }
@@ -1407,6 +1623,42 @@ const server = http.createServer(async (req, res) => {
           if (target.id === adminGame.hostId) return json(req, res, 409, { error: "L'hôte/administrateur ne peut pas être retiré ainsi ; supprimez la partie si besoin." });
           const kicked = kickPlayer(adminGame, target, "l'administrateur");
           return json(req, res, 200, { ok: true, kicked, players: adminGame.players.size });
+        }
+        if (url.pathname === '/api/admin/prize-state') {
+          const host = adminGame.players.get(adminGame.hostId);
+          return json(req, res, 200, { ok: true, code: adminGame.code,
+            adminPrize: adminPrizeStateFor(adminGame, host) });
+        }
+        if (url.pathname === '/api/admin/prize-photo') {
+          // Photo d'un lot du catalogue : écran administrateur uniquement
+          // (même modèle sans mot de passe que le reste de /admin).
+          const lot = prizeCatalog(adminGame.prize && adminGame.prize.chosenId)
+            .find(l => l.id === String(body.prizeId || '')) || null;
+          if (!lot || !lot.file) return json(req, res, 404, { error: 'Lot introuvable ou photo pas encore déposée.' });
+          if (!servePrizePhoto(res, lot)) return json(req, res, 404, { error: 'Photo du lot introuvable' });
+          return;
+        }
+        if (url.pathname === '/api/admin/prize-choose') {
+          if (adminGame.phase !== 'finished' || !adminGame.prize)
+            return json(req, res, 409, { error: 'Aucun lot à choisir : la manche n’est pas terminée.' });
+          if (adminGame.prize.solvedIds.length)
+            return json(req, res, 409, { error: 'Le lot mystère a déjà été trouvé : choix verrouillé.' });
+          const lot = prizeById(body.prizeId);
+          if (!lot || !lot.file)
+            return json(req, res, 400, { error: 'Lot indisponible : déposez d’abord sa photo dans public/lot/.' });
+          if (adminGame.prize.chosenId !== lot.id && prizeStockRemaining(lot.id) <= 0)
+            return json(req, res, 409, { error: 'Lot épuisé : il n’en reste plus en stock.' });
+          if (adminGame.prize.chosenId && adminGame.prize.chosenId !== lot.id)
+            prizeStockUsed.set(adminGame.prize.chosenId,
+              Math.max(0, (prizeStockUsed.get(adminGame.prize.chosenId) || 0) - 1));
+          if (adminGame.prize.chosenId !== lot.id)
+            prizeStockUsed.set(lot.id, (prizeStockUsed.get(lot.id) || 0) + 1);
+          adminGame.prize.chosenId = lot.id;
+          adminGame.prize.chosenAt = Date.now();
+          broadcast(adminGame, true);
+          const host = adminGame.players.get(adminGame.hostId);
+          return json(req, res, 200, { ok: true, code: adminGame.code, chosenId: lot.id,
+            adminPrize: adminPrizeStateFor(adminGame, host) });
         }
         if (url.pathname === '/api/admin/delete') {
           const code = adminGame.code;
@@ -1465,24 +1717,23 @@ const server = http.createServer(async (req, res) => {
         return json(req, res, 200, { ok: true, phase: game.phase });
       }
       if (url.pathname === '/api/prize-photo') {
-        // Photo du lot : gagnant authentifié de la manche terminée uniquement.
-        if (!prizeStateFor(game, player)) return json(req, res, 403, { error: 'Le lot mystère est réservé au gagnant de la manche.' });
-        if (!fs.existsSync(PRIZE_PHOTO_FILE)) return json(req, res, 404, { error: 'Photo du lot introuvable' });
-        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': fs.statSync(PRIZE_PHOTO_FILE).size,
-          'Cache-Control': 'private, no-store' });
-        return fs.createReadStream(PRIZE_PHOTO_FILE).pipe(res);
+        // Photo du lot CHOISI : gagnant authentifié uniquement, et seulement
+        // après le choix de l'administrateur.
+        const ps = prizeStateFor(game, player);
+        if (!ps) return json(req, res, 403, { error: 'Le lot est réservé au gagnant de la manche.' });
+        if (!ps.chosen) return json(req, res, 409, { error: 'L’administrateur n’a pas encore choisi votre lot.' });
+        const lot = prizeById(ps.chosen.id);
+        if (!lot || !servePrizePhoto(res, lot)) return json(req, res, 404, { error: 'Photo du lot introuvable' });
+        return;
       }
       if (url.pathname === '/api/prize-answer') {
-        if (!prizeStateFor(game, player)) return json(req, res, 403, { error: 'Le lot mystère est réservé au gagnant de la manche.' });
-        const result = checkPrizeAnswer(body.answer);
-        if (!result.correct) {
-          const hint = result.hasCitron && !result.hasAchard
-            ? 'Indice : ce n’est pas seulement « citron ». Il faut nommer la préparation complète, en deux mots.'
-            : result.hasAchard && !result.hasCitron
-              ? 'Indice : il manque le deuxième mot, celui de l’ingrédient en photo.'
-              : 'Indice : la réponse tient en deux mots, dont l’ingrédient en photo.';
-          return json(req, res, 200, { ok: true, correct: false, hint });
-        }
+        const ps = prizeStateFor(game, player);
+        if (!ps) return json(req, res, 403, { error: 'Le lot est réservé au gagnant de la manche.' });
+        if (!ps.chosen || ps.chosen.kind !== 'mystery')
+          return json(req, res, 409, { error: 'Aucune question mystère sur le lot choisi.' });
+        const result = checkPrizeAnswer(prizeById(ps.chosen.id), body.answer);
+        if (!result.correct)
+          return json(req, res, 200, { ok: true, correct: false, hint: result.hint });
         if (!game.prize.solvedIds.includes(player.id)) game.prize.solvedIds.push(player.id);
         broadcast(game);
         return json(req, res, 200, { ok: true, correct: true,
